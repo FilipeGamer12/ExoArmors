@@ -29,16 +29,17 @@ public final class DockModel implements BlockEntityRenderer<DockBlockEntity> {
             new Bit("right_boot", 3, -2, 21, 0, 0), new Bit("left_boot", 3, 2, 21, 0, 1),
             new Bit("right_thigh", 2, -2, 15, 0, 0), new Bit("left_thigh", 2, 2, 15, 0, 1), new Bit("waist", 2, 0, 11, 0, 2),
             new Bit("chest", 1, 0, 5, 0, 3), new Bit("right_arm", 1, -6, 6, 0, 0), new Bit("left_arm", 1, 6, 6, 0, 1), new Bit("head", 0, 0, -4, 0, 1)};
-    private final ModelPart root;
-    DockModel(ModelPart root) { this.root = root; }
+    static final ModelLayerLocation NANO = new ModelLayerLocation(ExoArmors.id("nano_dock"), "main");
+    private final ModelPart root; private final NanoDockModel nano;
+    DockModel(ModelPart root, ModelPart nano) { this.root = root; this.nano = new NanoDockModel(nano); }
 
-    private static float ease(float v) { v = Mth.clamp(v, 0, 1); return v * v * (3 - 2 * v); }
+    static float ease(float v) { v = Mth.clamp(v, 0, 1); return v * v * (3 - 2 * v); }
     private static float cx(int arm) { return (arm % 2 == 0 ? -1 : 1) * 16; }
     private static float cz(int arm) { return arm < 2 ? -16 : 16; }
 
     /** Progresso do transporte de um slot: 0 = guardada no alcapao, 1 = no corpo. */
     private static float carry(DockBlockEntity d, int slot, float t) {
-        return d.mode == DockBlockEntity.DRESS ? (t - DockBlockEntity.LOCK[slot] + DockBlockEntity.CARRY) / DockBlockEntity.CARRY : 1 - (t - DockBlockEntity.RELEASE[slot] - DockBlockEntity.HANDOVER) / DockBlockEntity.STOW;
+        return d.mode == DockBlockEntity.DRESS ? (t - d.times().lock()[slot] + d.times().carry()) / d.times().carry() : 1 - (t - d.times().release()[slot] - DockBlockEntity.HANDOVER) / d.times().stow();
     }
     /** Deslocamento da peca em relacao ao corpo: sobe do alcapao, para ao lado e entao encosta. */
     private static float[] offset(Bit b, float u) {
@@ -49,7 +50,7 @@ public final class DockModel implements BlockEntityRenderer<DockBlockEntity> {
     }
 
     @Override public void render(DockBlockEntity d, float pt, PoseStack ps, MultiBufferSource buf, int light, int overlay) {
-        var level = d.getLevel(); if (level == null) return;
+        var level = d.getLevel(); if (level == null) return; if (d.nano()) { nano.render(d, pt, ps, buf); return; }
         long now = SuitAnim.now(level); pt = SuitAnim.part(level, pt);
         float t = d.mode == 0 ? 0 : now - d.begun + pt, clock = now % 24000 + pt;
         boolean moves = d.mode == DockBlockEntity.DRESS || d.mode == DockBlockEntity.UNDRESS, paints = d.mode == DockBlockEntity.PAINT;
@@ -115,15 +116,15 @@ public final class DockModel implements BlockEntityRenderer<DockBlockEntity> {
             }
         }
         if (paints && d.paint != null && t > 50 && t < end - 18) for (int i = 0; i < 4; i++) { // cada braco varre um lado do traje com o jato
-            float an = Mth.PI * (.25f + .5f * i) + Mth.sin(clock * .16f + i) * .55f, y = -16 + Mth.sin(clock * .11f + i * 1.9f) * 11;
-            grip[i] = new float[]{Mth.sin(an) * 13, y, Mth.cos(an) * 13}; hold[i] = true;
+            float an = (float) Mth.atan2(cx(i), cz(i)) + Mth.sin(clock * .16f + i) * .5f, y = -16 + Mth.sin(clock * .11f + i * 1.9f) * 11;
+            grip[i] = new float[]{Mth.sin(an) * 14.5f, y, Mth.cos(an) * 14.5f}; hold[i] = true;
             float[] p = d.arms[i]; if (p == null || t < 58 || t > DockBlockEntity.PAINT_AT + 4) continue;
             int c = i % 2 == 0 ? d.paint.primary() : d.paint.secondary();
             ps.pushPose(); ps.translate(p[0] / 16, p[1] / 16, p[2] / 16); org.joml.Vector3f dir = ps.last().pose().transformDirection(new org.joml.Vector3f(-p[0], 0, -p[2]).normalize());
             for (int k = 0; k < 3; k++) ShieldFx.trail(ps, buf, new net.minecraft.world.phys.Vec3(dir.x, dir.y + Mth.sin(clock * 1.7f + k * 2) * .12, dir.z).scale(.55), .06f + .05f * k, c, .85f);
             ps.popPose();
         }
-        if (rise > 0) for (int i = 0; i < 4; i++) arm(ps, buf, l, i, rise, grip[i], hold[i], weld[i], clock, d.arms, dt);
+        if (rise > 0) for (int i = 0; i < 4; i++) arm(ps, buf, root, TEX, GLOW, l, i, cx(i), cz(i), rise, grip[i], hold[i], weld[i], clock, d.arms, dt);
         if (power) {
             if (open > .05f) for (int i = 0; i < 4; i++) ShieldFx.glowWell(ps, buf, cx(i), cz(i), 4.8f, 4.8f, 15, TEAL, .34f * open);
             float w = d.door * (1 - .75f * ease(d.lift)); if (w > .05f) ShieldFx.glowWell(ps, buf, 0, 0, 6.8f, 6.8f, 20, TEAL, .4f * w);
@@ -131,14 +132,14 @@ public final class DockModel implements BlockEntityRenderer<DockBlockEntity> {
         ps.popPose();
     }
     /** Estado da vaga selecionada: carga, casco, pecas, vagas ocupadas e energia da doca. Em operacao, o andamento. */
-    private static void screen(DockBlockEntity d, PoseStack ps, MultiBufferSource buf, float t, float end, float clock, boolean power) {
+    static void screen(DockBlockEntity d, PoseStack ps, MultiBufferSource buf, float t, float end, float clock, boolean power) {
         ps.pushPose(); ps.translate(0, -12.4f / 16, 0); ps.mulPose(Axis.XP.rotationDegrees(-32)); ps.translate(-4.5f / 16, -2.8f / 16, -1.09f / 16); float k = .075f / 16; ps.scale(k, k, k); // 120 x 75
         Panel q = new Panel(ps, buf); int on = 0xFF7FF4E4, dim = 0xFF3E9C92, off = 0xFF12302E, hot = 0xFFFFC25A;
         if (!power) { String s = tr("bench.exoarmors.off"); q.text(s, 60 - q.font.width(s) / 2f, 33, 1, 0xFF000000 | Hud.mix(0x5A2A22, 0xE06A50, .5f + .5f * Mth.sin(clock * .15f))); ps.popPose(); return; } // sem energia: so o aviso, em luz fraca
         ItemStack f = d.face(d.selected); SuitType s = Suit.type(f); long fe = 0, max = 0; int dur = 0, dm = 0, n = d.pieces(d.selected), used = 0; for (int i = 0; i < d.bays; i++) if (d.pieces(i) > 0) used++;
         for (int i = 0; i < 4; i++) if (d.cur(i).getItem() instanceof ExoArmorItem a) { ItemStack c = d.cur(i); fe += ExoArmorItem.energy(c); max += a.capacity(c); dur += c.getMaxDamage() - c.getDamageValue(); dm += c.getMaxDamage(); }
         q.fit(s != null ? s.title().getString() : tr("dock.exoarmors.empty", d.selected + 1), 0, 0, 1, 98, on); q.right((d.selected + 1) + "/" + d.bays, 120, 1, .75f, dim); q.fill(0, 11, 120, 12, dim);
-        String[] modes = {"", "dress", "undress", "pack", "paint"};
+        String[] modes = {"", "dress", "undress", "pack", "paint", "undress"};
         if (d.mode > 0 && d.mode < modes.length) {
             q.text(tr("dock.exoarmors." + modes[d.mode]), 0, 24, 1, hot); q.bar(0, 38, 120, 8, end <= 0 ? 0 : t / end, hot, off); q.right(Math.round(100 * Mth.clamp(t / Math.max(1, end), 0, 1)) + "%", 120, 50, 1, hot);
         } else if (s != null) {
@@ -153,7 +154,7 @@ public final class DockModel implements BlockEntityRenderer<DockBlockEntity> {
     private static void row(Panel q, String k, float v, float y, int c, int dim, int off) { q.text(tr(k), 0, y, .85f, dim); q.bar(44, y, 48, 6, v, c, off); q.right(Math.round(v * 100) + "%", 120, y, .85f, c); }
     private static String tr(String k, Object... a) { return net.minecraft.network.chat.Component.translatable(k, a).getString(); }
     /** A tela acompanha quem estiver a ate 3,5 blocos do centro e puder usar a doca; sem ninguem, volta para a frente. */
-    private static float turn(DockBlockEntity d, net.minecraft.world.level.Level level, float dt) {
+    static float turn(DockBlockEntity d, net.minecraft.world.level.Level level, float dt) {
         var c = d.stand(); net.minecraft.world.entity.player.Player who = null; double best = 3.5 * 3.5;
         for (var p : level.players()) { double x = p.getX() - c.x, z = p.getZ() - c.z, r = x * x + z * z; if (r <= best && Math.abs(p.getY() - c.y) < 3 && !p.isSpectator() && d.owner.allows(p)) { best = r; who = p; } }
         float want = DockBlockEntity.FRONT;
@@ -167,13 +168,13 @@ public final class DockModel implements BlockEntityRenderer<DockBlockEntity> {
     }
     private static final int TEAL = 0x46D6C4;
     private static int mix(int a, int b, float k) { return (int) Mth.lerp(k, a >> 16 & 255, b >> 16 & 255) << 16 | (int) Mth.lerp(k, a >> 8 & 255, b >> 8 & 255) << 8 | (int) Mth.lerp(k, a & 255, b & 255); }
-    private static Paint mix(Paint a, Paint b, float k) { return new Paint(mix(a.primary(), b.primary(), k), mix(a.secondary(), b.secondary(), k), mix(a.light(), b.light(), k)); }
+    static Paint mix(Paint a, Paint b, float k) { return new Paint(mix(a.primary(), b.primary(), k), mix(a.secondary(), b.secondary(), k), mix(a.light(), b.light(), k), k < .5f ? a.design() : b.design()); }
 
     /** Porta e elevador: decide o que deveria estar erguido e anda um pouco nessa direcao a cada quadro. */
-    private static void lift(DockBlockEntity d, net.minecraft.world.level.Level level, long now, float dt) {
+    static void lift(DockBlockEntity d, net.minecraft.world.level.Level level, long now, float dt) {
         boolean busy = d.mode == DockBlockEntity.DRESS || d.mode == DockBlockEntity.UNDRESS;
         boolean near = level.players().stream().anyMatch(p -> !p.isSpectator() && p.position().distanceToSqr(d.stand()) < 1.7);
-        int want = d.crate || d.mode == DockBlockEntity.PACK ? 2 : d.mode == DockBlockEntity.PAINT ? 1 : d.display && !busy && !near && d.pieces(d.selected) > 0 ? 1 : 0;
+        int want = d.mode == DockBlockEntity.ABSORB ? 0 : d.crate || d.mode == DockBlockEntity.PACK ? 2 : d.mode == DockBlockEntity.PAINT ? 1 : d.display && !busy && !near && d.pieces(d.selected) > 0 ? 1 : 0;
         if (d.lift <= 0) { d.shown = want; d.shownBay = d.selected; }
         boolean up = want != 0 && d.shown == want && (want == 2 || d.shownBay == d.selected);
         if (up) { d.door = Math.min(1, d.door + dt * .1f); if (d.door >= 1) d.lift = Math.min(1, d.lift + dt * .026f); }
@@ -183,11 +184,11 @@ public final class DockModel implements BlockEntityRenderer<DockBlockEntity> {
         }
     }
 
-    private void arm(PoseStack ps, MultiBufferSource buf, int l, int i, float rise, float[] target, boolean hold, boolean weld, float clock, float[][] arms, float dt) {
+    static void arm(PoseStack ps, MultiBufferSource buf, ModelPart root, ResourceLocation tex, ResourceLocation glow, int l, int i, float bx, float bz, float rise, float[] target, boolean hold, boolean weld, float clock, float[][] arms, float dt) {
         float[] p = arms[i];
         ModelPart a = root.getChild("arm"), u = a.getChild("upper"), f = u.getChild("fore"), g = f.getChild("grip");
         a.resetPose(); u.resetPose(); f.resetPose(); g.resetPose();
-        float bx = cx(i), bz = cz(i), base = (1 - rise) * 34;
+        float base = (1 - rise) * 34;
         float sway = Mth.sin(clock * .11f + i * 1.7f);
         float tx = target == null ? bx * .72f : target[0], ty = target == null ? -27 + sway * 1.5f : target[1], tz = target == null ? bz * .72f : target[2];
         // cada braco persegue o alvo com atraso, o que suaviza a troca de tarefas
@@ -199,11 +200,11 @@ public final class DockModel implements BlockEntityRenderer<DockBlockEntity> {
         a.x = bx; a.z = bz; a.y = base; a.yRot = (float) Math.atan2(-dx, -dz);
         u.xRot = (float) Math.atan2(flat, h) - alpha; f.xRot = Mth.PI - elbow;
         float grab = hold ? .1f : .5f + sway * .1f; g.getChild("claw1").zRot = -grab; g.getChild("claw2").zRot = grab;
-        a.render(ps, buf.getBuffer(RenderType.entityCutoutNoCull(TEX)), l, OverlayTexture.NO_OVERLAY);
+        a.render(ps, buf.getBuffer(RenderType.entityCutoutNoCull(tex)), l, OverlayTexture.NO_OVERLAY); if (tex != TEX) a.render(ps, buf.getBuffer(RenderType.eyes(glow)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
         if (weld) { // ponta acesa enquanto trava a peca
             float s = .7f + .3f * Mth.sin(clock * 5);
-            a.render(ps, buf.getBuffer(RenderType.eyes(GLOW)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
-            ps.pushPose(); ps.translate(p[0] / 16, p[1] / 16, p[2] / 16); ShieldFx.orb(ps, buf, .11f * s, 0xFFB050, .9f); ps.popPose();
+            if (tex == TEX) a.render(ps, buf.getBuffer(RenderType.eyes(glow)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+            ps.pushPose(); ps.translate(p[0] / 16, p[1] / 16, p[2] / 16); ShieldFx.orb(ps, buf, .11f * s, tex == TEX ? 0xFFB050 : 0x8CFFDC, .9f); ps.popPose();
         }
     }
 

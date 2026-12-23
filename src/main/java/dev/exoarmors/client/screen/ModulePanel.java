@@ -18,7 +18,9 @@ import net.neoforged.neoforge.network.PacketDistributor;
 /** Quadro de modulos, 152x194: peca, o que esta instalado e o que ha no inventario para instalar. */
 final class ModulePanel {
     private record Zone(int x, int y, int w, int h, Runnable run) {}
-    private final List<Zone> zones = new ArrayList<>(); private int slot = 1; private boolean picked;
+    private final List<Zone> zones = new ArrayList<>(); private int slot = 1, from, over; private boolean picked;
+    /** Rolagem da lista quando ha mais de seis modulos. */
+    boolean scroll(double v) { if (over <= 0) return false; from = Math.clamp(from - (int) Math.signum(v), 0, over); return true; }
     List<Component> tip = List.of();
 
     private static boolean in(double mx, double my, int x, int y, int w, int h) { return mx >= x && my >= y && mx < x + w && my < y + h; }
@@ -32,25 +34,27 @@ final class ModulePanel {
             int bx = x + i * 38, k = i; ItemStack s = piece.apply(i); boolean on = i == slot && !s.isEmpty(), h = in(mx, my, bx, y, 36, 22);
             g.fill(bx, y, bx + 36, y + 22, on ? Ui.ON : h && !s.isEmpty() ? Ui.HOVER : Ui.PANEL); g.renderOutline(bx, y, 36, 22, on ? Ui.ACC : Ui.LINE);
             if (s.isEmpty()) { g.drawCenteredString(font, "-", bx + 18, y + 7, 0x33404D); continue; }
-            g.renderItem(s, bx + 2, y + 3); String n = Modules.of(s).levels().size() + "/" + Modules.room(Suit.type(s)); small(g, font, n, bx + 20, y + 8, Ui.DIM);
-            zones.add(new Zone(bx, y, 36, 22, () -> { slot = k; picked = true; }));
+            g.renderItem(s, bx + 2, y + 3); String n = Modules.of(s).used() + "/" + Modules.room(Suit.type(s)); small(g, font, n, bx + 20, y + 8, Ui.DIM);
+            zones.add(new Zone(bx, y, 36, 22, () -> { slot = k; from = 0; picked = true; }));
         }
         ItemStack s = piece.apply(slot); y += 28;
         if (Suit.type(s) == null) { wrap(g, font, "module.none", x, y); return; }
         Modules m = Modules.of(s); List<SuitModule> l = m.list();
         if (l.isEmpty()) wrap(g, font, "module.empty", x, y);
+        over = Math.max(0, l.size() - 6); from = Math.min(from, over); if (over > 0) { int bar = 108 * 6 / l.size(), at = y + (108 - bar) * from / over; g.fill(x + 153, y, x + 155, y + 107, Ui.PANEL); g.fill(x + 153, at, x + 155, at + bar, Ui.ACC); }
+        boolean powered = Modules.of(piece.apply(1)).powered();
         for (int i = 0; i < Math.min(6, l.size()); i++) {
-            SuitModule k = l.get(i); int ry = y + i * 18; boolean on = m.on(k), h = in(mx, my, x, ry, 152, 17);
+            SuitModule k = l.get(i + from); int ry = y + i * 18; boolean idle = k == SuitModule.SOLAR && powered, on = m.on(k) && !idle, h = in(mx, my, x, ry, 152, 17);
             g.fill(x, ry, x + 152, ry + 17, h ? Ui.HOVER : Ui.PANEL); g.fill(x, ry, x + 2, ry + 17, 0xFF000000 | (on ? k.color : 0x33404D));
             g.renderItem(new ItemStack(Reg.MODULE.get(k).get()), x + 3, ry);
             String nm = k.title().getString(); float f = Math.min(1, 80f / font.width(nm));
             g.pose().pushPose(); g.pose().translate(x + 21, ry + 2 + (1 - f) * 4, 0); g.pose().scale(f, f, 1); g.drawString(font, nm, 0, 0, on ? Ui.TEXT : 0x55606C, false); g.pose().popPose();
             int max = ExoConfig.get(k.config().max); for (int q = 0; q < Math.min(max, 12); q++) g.fill(x + 21 + q * 6, ry + 12, x + 26 + q * 6, ry + 14, 0xFF000000 | (q < m.level(k) ? on ? k.color : 0x55606C : 0x232C36));
             int tx = x + (pos == null ? 126 : 112); // liga/desliga
-            Ui.toggle(g, tx, ry + 3, on);
+            Ui.toggle(g, tx, ry + 3, m.on(k));
             zones.add(new Zone(tx, ry, 22, 17, () -> send(Net.ModuleAction.TOGGLE, pos, k)));
             if (pos != null) { boolean o = in(mx, my, x + 137, ry, 14, 17); g.drawCenteredString(font, "x", x + 144, ry + 4, !free ? 0x33404D : o ? Ui.BAD : Ui.DIM); if (free) zones.add(new Zone(x + 137, ry, 14, 17, () -> send(Net.ModuleAction.REMOVE, pos, k))); if (o) tip = List.of(Component.translatable("screen.exoarmors.module.remove")); }
-            if (h && tip.isEmpty()) tip = named(k);
+            if (h && tip.isEmpty()) { tip = named(k); if (idle) tip.add(Component.translatable("screen.exoarmors.module.solar_off").withColor(0xFFB050)); }
         }
         if (pos == null) { wrap(g, font, "module.worn", x, y + 118); return; }
         y += 112; g.drawString(font, Component.translatable("screen.exoarmors.module.stock"), x, y, Ui.DIM, false); y += 11;

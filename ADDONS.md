@@ -57,8 +57,10 @@ A **base** (`MK1`, `MK2` ou `MK3`) define o que não for trocado: ataques, estil
 | MK2 | íons | feixe carregado | visor digital |
 | MK3 | plasma teleguiado, feixe | zangões, escudo | cyberpunk |
 
-- `tier` vai de 1 a 3: dados que ela coleta e módulos que aceita.
-- `stats` tem todos os números, em `SuitStats`. Eles viram valores padrão em `config/<addon>-exoarmors.toml`.
+- `tier` vai de 1 a 4: módulos que aceita e dados que ela coleta (na 3 e na 4, os da MK3).
+- `stats` tem todos os números, em `SuitStats`. `hoverCost` e `boostCost` são o gasto do voo em FE/t, e `energyUse` multiplica o custo de todas as outras ações.
+- `SuitModule.Builder.free()` cria um módulo que não ocupa vaga na peça.
+- Os números de `stats` viram valores padrão em `config/<addon>-exoarmors.toml`.
 - `primary` e `secondary` trocam as habilidades. Rodam no servidor, com energia e espera já cobradas. O dano configurado está em `suit.config().secondaryDamage`.
 - `paint(null)`: não aceita pintura.
 - A Doca MK1 guarda só a MK1. As armaduras de addons usam a Doca MK2.
@@ -133,7 +135,7 @@ Pesquisa, em `data/<addon>/exoarmors/research/falcon_frame.json`:
 }
 ```
 
-`x` e `y` são a posição na árvore. O mod usa `x` de 0 a 8 e `y` de -1 a 2. `tier` 0 são os dados de campo. A planta da armadura aparece na tela da bancada quando a pesquisa `<armadura>_frame` for concluída; para usar outra, chame `.research(...)`.
+`x` e `y` são a posição na árvore. O mod usa `x` de 0 a 14 e `y` de -1 a 2. `tier` é o tipo de dado: 0 Mecatrônica (sem armadura), 1 Armaduras Motorizadas (MK1), 2 Automação (MK2), 3 Inteligência Artificial (MK3 em diante). A planta da armadura aparece na tela da bancada quando a pesquisa `<armadura>_frame` for concluída; para usar outra, chame `.research(...)`.
 
 Receitas e pesquisas também funcionam em datapacks comuns, sem código.
 

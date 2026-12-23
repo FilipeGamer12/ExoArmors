@@ -1,0 +1,46 @@
+{
+ "type": "exoarmors:assembly",
+ "ingredients": [
+  {
+   "item": "exoarmors:ai_chip",
+   "count": 1
+  },
+  {
+   "item": "exoarmors:nano_link",
+   "count": 1
+  },
+  {
+   "item": "exoarmors:ceramic_plate",
+   "count": 1
+  },
+  {
+   "choose": [
+    {
+     "mod": "create",
+     "items": [
+      {
+       "item": "create:electron_tube",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "items": [
+      {
+       "item": "minecraft:amethyst_shard",
+       "count": 2
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "result": {
+  "id": "exoarmors:communicator",
+  "count": 1
+ },
+ "energy": 60000,
+ "time": 160,
+ "order": 28,
+ "research": "exoarmors:ai_theory"
+}

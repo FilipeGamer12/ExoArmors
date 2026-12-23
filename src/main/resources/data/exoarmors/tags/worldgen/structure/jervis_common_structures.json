@@ -1,0 +1,10 @@
+{
+ "values": [
+  "#minecraft:mineshaft",
+  "#minecraft:ruined_portal",
+  "#minecraft:ocean_ruin",
+  "#minecraft:shipwreck",
+  "minecraft:nether_fossil",
+  "minecraft:buried_treasure"
+ ]
+}

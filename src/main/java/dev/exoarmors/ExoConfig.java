@@ -11,8 +11,8 @@ public final class ExoConfig {
     public static final ModConfigSpec CLIENT;
 
     public static final class Suit {
-        public IntValue beamTicks, beamCost, beamCooldown, capacity, chargeRate, primaryCost, secondaryCost, primaryCooldown, secondaryCooldown, energyPerDamage;
-        public DoubleValue beamDamage, primaryDamage, secondaryDamage, punch, reduction, mineSpeed, moveSpeed, flightSpeed;
+        public IntValue beamTicks, beamCost, beamCooldown, hoverCost, boostCost, capacity, chargeRate, primaryCost, secondaryCost, primaryCooldown, secondaryCooldown, energyPerDamage;
+        public DoubleValue energyUse, beamDamage, primaryDamage, secondaryDamage, punch, reduction, mineSpeed, moveSpeed, flightSpeed;
         public ConfigValue<String> mineTier;
         public BooleanValue callable;
         public IntValue moduleSlots;
@@ -22,10 +22,13 @@ public final class ExoConfig {
     public static final Map<dev.exoarmors.data.SuitModule, Mod> MODULES = new java.util.concurrent.ConcurrentHashMap<>();
 
     public static final Map<SuitType, Suit> SUITS = new java.util.concurrent.ConcurrentHashMap<>();
-    public static final IntValue HOVER_COST, BOOST_COST, NIGHT_VISION_COST, MINE_COST, SHIELD_COST, STEAM_JUMP_COST, BEAM_CHARGE_TICKS, BEAM3_CHARGE, BEAM3_COST, BEAM3_COOLDOWN, BEAM_RANGE, BEAM_BLOCKS, MAX_DOCKS, SHIELD_WINDOW, SHIELD_RESTORE;
+    public static final IntValue THERMAL_COST, NIGHT_VISION_COST, MINE_COST, SHIELD_COST, STEAM_JUMP_COST, BEAM_CHARGE_TICKS, BEAM3_CHARGE, BEAM3_COST, BEAM3_COOLDOWN, BEAM_RANGE, BEAM_BLOCKS, MAX_DOCKS, DRONE_ORBIT, SHIELD_WINDOW, SHIELD_RESTORE;
     public static final DoubleValue DATA_MULTIPLIER, STEAM_JUMP_POWER, BEAM_DAMAGE, BEAM3_DAMAGE, BEAM_RADIUS, BEAM_HARDNESS, BENCH_RESERVE, PUNCH_ARMED, SHIELD_LIMIT;
-    public static final BooleanValue REQUIRE_RESEARCH, CROSS_DIMENSION_CALL, BENCH_USES_NEIGHBORS, ABILITIES_BREAK_BLOCKS, BEAM_BREAKS, MK2_DOCK_ONLY, DEATH_RETURN, BENCH_AUTO_PARTS, BENCH_ASKS, HERO_LANDING;
-    public static final IntValue DATA_PER_ORE, DATA_PER_CRAFT, DATA_PER_KILL, DATA_PER_SCAN, DATA_FLIGHT_SECONDS, DATA_BLOCKS, BENCH_CAPACITY, DOCK_CAPACITY, DOCK_RATE, DOCK_USE_COST, LINK_RATE, RACK_CAPACITY, RACK_RATE, RACK_USE_COST, GENERATOR_RATE, SCAN_RANGE;
+    public static final BooleanValue REQUIRE_RESEARCH, CROSS_DIMENSION_CALL, BENCH_USES_NEIGHBORS, ABILITIES_BREAK_BLOCKS, BEAM_BREAKS, FLAMES_IGNITE, MK1_DOCK_ONLY, MK2_DOCK_ONLY, DEATH_RETURN, BENCH_AUTO_PARTS, BENCH_ASKS, HERO_LANDING;
+    public static final IntValue DATA_PER_ORE, DATA_PER_CRAFT, DATA_PER_KILL, DATA_PER_SCAN, DATA_FLIGHT_SECONDS, DATA_BLOCKS, BENCH_CAPACITY, DOCK_CAPACITY, DOCK_RATE, DOCK_USE_COST, CABLE_RATE, RACK_CAPACITY, RACK_RATE, RACK_USE_COST, GENERATOR_RATE, SCAN_RANGE;
+    public static final IntValue ROD_TICKS, SHIFT_FISSION, SHIFT_FUSION, RESCUE_WAIT, CLOAK_COST, REPAIR_COST, DOME_COST, NANO_DOCK_CAPACITY, ORE_RANGE, CHEST_RANGE, BUTLER_RANGE, GUARD_COST, CHARGER_RANGE, CHARGER_BLOCKS;
+    public static final DoubleValue GUARD_DAMAGE, DOME_RADIUS, DOME_LIMIT; public static final BooleanValue MELTDOWN, SHIFT_CROSS, SEE_CONTAINERS, NANO_TOOLS;
+    public static final BooleanValue JERVIS_TEXT, JERVIS_SOUND, MAP_IMPORT, MAP_EXPORT;
 
     public static final BooleanValue HUD_ENABLED, HUD_TEXT_SHADOW, HUD_BRACKETS, HUD_BOOT, HUD_SUIT_COLOR, HUD_CLOCK, HUD_REPLACE, FLIGHT_FOV, FIRST_PERSON_ARM, DATA_POPUPS, DOCK_CAMERA, CAMERA_SHAKE;
     public static final DoubleValue HUD_SCALE, HUD_OPACITY;
@@ -37,8 +40,7 @@ public final class ExoConfig {
         Builder b = new Builder();
         for (SuitType t : SuitType.own()) suit(b, t);
         b.push("abilities");
-        HOVER_COST = b.comment("FE/t pairando").defineInRange("hoverCost", 40, 0, Integer.MAX_VALUE);
-        BOOST_COST = b.comment("FE/t em impulso").defineInRange("boostCost", 160, 0, Integer.MAX_VALUE);
+        THERMAL_COST = b.comment("FE/t da visao termica na MK3 e na MK4; na MK2 vale o custo do modulo").defineInRange("thermalVisionCost", 40, 0, Integer.MAX_VALUE);
         NIGHT_VISION_COST = b.defineInRange("nightVisionCost", 5, 0, Integer.MAX_VALUE);
         MINE_COST = b.comment("FE por bloco minerado").defineInRange("mineCost", 80, 0, Integer.MAX_VALUE);
         SHIELD_COST = b.comment("FE por ponto de dano bloqueado pelo escudo").defineInRange("shieldCost", 2_500, 0, Integer.MAX_VALUE);
@@ -62,7 +64,10 @@ public final class ExoConfig {
         BEAM_BLOCKS = b.comment("Maximo de blocos quebrados por feixe").defineInRange("beamMaxBlocks", 160, 0, 4096);
         BEAM_HARDNESS = b.comment("Dureza maxima que o feixe quebra (pedra 1.5, bloco de ferro 5, obsidiana 50)").defineInRange("beamMaxHardness", 25.0, 0, 1000);
         PUNCH_ARMED = b.comment("Fracao do bonus de soco que vale ao atacar com um item na mao").defineInRange("punchWithItem", .5, 0, 1);
+        FLAMES_IGNITE = b.comment("As chamas da MK1 (com Sobrepressao) botam fogo nos blocos").define("mk1FlamesIgnite", true);
+        MK1_DOCK_ONLY = b.comment("A MK1 so pode ser vestida na doca dela ou quando esta parada aberta").define("mk1DockOnly", true);
         MK2_DOCK_ONLY = b.comment("A MK2 so pode ser vestida na doca").define("mk2DockOnly", true);
+        DRONE_ORBIT = b.comment("Segundos que os zangoes circulam o dono esperando um alvo").defineInRange("droneOrbitSeconds", 60, 5, 3600);
         MAX_DOCKS = b.comment("Docas vinculadas por jogador").defineInRange("maxLinkedDocks", 8, 1, 32);
         SCAN_RANGE = b.defineInRange("scanRange", 48, 4, 128);
         b.pop().push("research");
@@ -82,13 +87,36 @@ public final class ExoConfig {
         DOCK_CAPACITY = b.defineInRange("dockCapacity", 1_000_000, 1000, Integer.MAX_VALUE);
         DOCK_RATE = b.comment("FE/t que a doca envia a cada peca").defineInRange("dockRate", 5_000, 1, Integer.MAX_VALUE);
         DOCK_USE_COST = b.comment("FE por operacao da doca MK2: vestir, guardar, bau, pintura e chamada").defineInRange("dockUseCost", 5_000, 0, Integer.MAX_VALUE);
-        LINK_RATE = b.comment("FE/t que a bancada envia a cada doca ligada a ela").defineInRange("linkRate", 2_000, 0, Integer.MAX_VALUE);
+        CABLE_RATE = b.comment("FE/t que passam pelo Cabo Exo e da bancada para cada doca ligada a ela").defineInRange("cableRate", 100_000, 0, Integer.MAX_VALUE);
         BENCH_RESERVE = b.comment("Fracao da energia que a bancada guarda para si antes de abastecer docas").defineInRange("benchReserve", .25, 0, 1);
         HERO_LANDING = b.comment("Pouso pesado ao voar contra o chao").define("heroLanding", true);
         RACK_CAPACITY = b.comment("Doca MK1").defineInRange("rackCapacity", 60_000, 1000, Integer.MAX_VALUE);
         RACK_RATE = b.comment("FE/t que a doca MK1 envia a cada peca").defineInRange("rackRate", 250, 1, Integer.MAX_VALUE);
         RACK_USE_COST = b.comment("FE para abrir a armadura na doca MK1").defineInRange("rackUseCost", 500, 0, Integer.MAX_VALUE);
         GENERATOR_RATE = b.comment("FE/t do gerador a vapor").defineInRange("generatorRate", 60, 1, Integer.MAX_VALUE);
+        NANO_DOCK_CAPACITY = b.comment("Doca MK3").defineInRange("nanoDockCapacity", 10_000_000, 1000, Integer.MAX_VALUE);
+        b.pop().comment("MK4 e reatores").push("nano");
+        NANO_TOOLS = b.comment("A mao vazia da MK4 vira ferramenta").define("nanoTools", true);
+        ROD_TICKS = b.comment("Ticks que cada Vareta de Combustivel queima").defineInRange("rodLife", 24_000, 1, Integer.MAX_VALUE);
+        MELTDOWN = b.comment("Reator de fissao superaquecido explode em vez de so desligar").define("meltdown", false);
+        SHIFT_FISSION = b.comment("Ticks do Salto Espacial com reator de fissao").defineInRange("shiftTicksFission", 100, 1, 1200);
+        SHIFT_FUSION = b.comment("Ticks do Salto Espacial com reator de fusao").defineInRange("shiftTicksFusion", 24, 1, 1200);
+        SHIFT_CROSS = b.comment("O Salto Espacial atravessa dimensoes").define("shiftCrossDimension", true);
+        RESCUE_WAIT = b.comment("Ticks entre resgates automaticos do Nucleo Nano (0 = sem espera)").defineInRange("rescueCooldown", 6_000, 0, Integer.MAX_VALUE);
+        CLOAK_COST = b.comment("FE/t da camuflagem").defineInRange("cloakCost", 400, 0, Integer.MAX_VALUE);
+        REPAIR_COST = b.comment("FE por ponto de casco refeito").defineInRange("repairCost", 1_000, 0, Integer.MAX_VALUE);
+        DOME_RADIUS = b.comment("Raio da cupula de protecao").defineInRange("domeRadius", 5.0, 2, 16);
+        DOME_LIMIT = b.comment("Quantas vezes o limite do escudo a cupula aguenta").defineInRange("domeLimit", 3.0, .1, 1000);
+        DOME_COST = b.comment("FE/t para manter a cupula").defineInRange("domeCost", 1_000, 0, Integer.MAX_VALUE);
+        CHARGER_RANGE = b.comment("Alcance do Carregador sem Fio ate os blocos").defineInRange("chargerRange", 3, 1, 8);
+        CHARGER_BLOCKS = b.comment("Nivel a partir do qual o Carregador sem Fio alcanca blocos").defineInRange("chargerBlockLevel", 4, 1, 64);
+        b.pop().comment("Jervis").push("jervis_ai");
+        ORE_RANGE = b.comment("Alcance do rastreador de minerios, em blocos").defineInRange("oreRange", 40, 4, 96);
+        CHEST_RANGE = b.comment("Alcance do radar de encantamentos").defineInRange("enchantRange", 32, 4, 96);
+        SEE_CONTAINERS = b.comment("O radar de encantamentos pode olhar dentro de baus").define("seeContainers", true);
+        BUTLER_RANGE = b.comment("Alcance do mordomo ate os baus").defineInRange("butlerRange", 10, 1, 48);
+        GUARD_DAMAGE = b.comment("Dano de cada zangao do modo guardiao").defineInRange("guardDamage", 10.0, 0, 10_000);
+        GUARD_COST = b.comment("FE por zangao do modo guardiao").defineInRange("guardCost", 4_000, 0, Integer.MAX_VALUE);
         b.pop().comment("Modulos: custo em FE e potencia por nivel").push("modules");
         for (var m : dev.exoarmors.data.SuitModule.own()) module(b, m);
         b.pop();
@@ -110,6 +138,10 @@ public final class ExoConfig {
         HUD_CLOCK = c.define("clock", true);
         DATA_POPUPS = c.comment("Aviso na tela ao ganhar dados de pesquisa").define("dataPopups", true);
         HUD_LAYOUT = c.comment("modulo;ancoraX;ancoraY;ligado (0-1). Edite no jogo pela tela do HUD").defineListAllowEmpty("layout", List.of(), () -> "", o -> o instanceof String);
+        JERVIS_TEXT = c.comment("Falas do Jervis na tela").define("jervisText", true);
+        JERVIS_SOUND = c.comment("Sons do Jervis").define("jervisSound", true);
+        MAP_IMPORT = c.comment("Lista os waypoints do JourneyMap e do Xaero na navegacao do Jervis").define("mapImport", true);
+        MAP_EXPORT = c.comment("Mostra os pontos do Jervis no JourneyMap e no Xaero").define("mapExport", true);
         c.pop().push("visual");
         FLIGHT_FOV = c.define("flightFov", true);
         DOCK_CAMERA = c.comment("Camera frontal enquanto a doca veste a armadura").define("dockCamera", true);
@@ -143,6 +175,8 @@ public final class ExoConfig {
             s.mineTier = b.comment("Nivel de ferramenta: wood, stone, iron, diamond, netherite").define("mineTier", d.mineTier);
             s.moveSpeed = b.comment("Bonus de velocidade no chao (negativo = mais lenta)").defineInRange("moveSpeed", d.moveSpeed, -.9, 10);
             s.flightSpeed = b.comment("Velocidade do impulso, em blocos por tick (0 = nao voa)").defineInRange("flightSpeed", d.flightSpeed, 0, 8);
+            s.energyUse = b.comment("Quantas vezes cada acao custa mais do que na MK1").defineInRange("energyUse", d.energyUse, 0, 1000);
+            if (t.base != SuitType.MK1) { s.hoverCost = b.comment("FE/t pairando").defineInRange("hoverCost", d.hoverCost, 0, Integer.MAX_VALUE); s.boostCost = b.comment("FE/t em impulso").defineInRange("boostCost", d.boostCost, 0, Integer.MAX_VALUE); }
             s.callable = b.comment("As pecas podem ser chamadas da doca").define("callable", d.callable);
             s.moduleSlots = b.comment("Tipos de modulos por peca").defineInRange("moduleSlots", d.moduleSlots, 0, 16);
             b.pop();

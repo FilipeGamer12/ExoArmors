@@ -18,10 +18,16 @@ public final class SuitAnim {
     public static final float DOCK_FIT = .855f;
     static { Arrays.fill(IDLE.assemble, 1); Arrays.fill(IDLE.assembleO, 1); }
 
-    public float wings, wingsO, boost, boostO, fire, fireO, slam, slamO, kickR, kickRO, kickL, kickLO, drones = 1, dronesO = 1, shield, shieldO, charge, chargeO, shake, shatter, shatterO;
+    public float wings, wingsO, boost, boostO, fire, fireO, slam, slamO, kickR, kickRO, kickL, kickLO, drones = 1, dronesO = 1, shield, shieldO, charge, chargeO, shake, shatter, shatterO, fight, fightO, cloak, cloakO, dome, domeO;
+    /** MK4 saindo do corpo: quanto dela ainda aparece em cada peca, e com que pintura. */
+    public final float[] ghost = new float[4], ghostO = new float[4]; public final dev.exoarmors.data.Paint[] ghostPaint = new dev.exoarmors.data.Paint[4];
     /** Pouso: ticks desde o impacto (-1 = nenhum) e forca de 0 a 1. */
     public int landAge = -1; public float landForce;
     private float pin = Float.NaN;
+    /** Rumo do piloto automatico, enquanto a camera olha para outro lado; NaN fora dele. */
+    public float steerYaw = Float.NaN, steerPitch; private float body = Float.NaN;
+    /** O corpo segue o rumo, nao a camera. */
+    void steer(LivingEntity e, float yaw, float pitch) { if (Float.isNaN(yaw)) { steerYaw = body = Float.NaN; return; } steerPitch = Float.isNaN(steerYaw) ? pitch : Mth.lerp(.2f, steerPitch, pitch); steerYaw = yaw; if (Float.isNaN(body)) body = e.yBodyRot; float was = body; body = Mth.rotLerp(.3f, body, yaw); e.yBodyRotO = was; e.yBodyRot = body; }
     public final float[] assemble = new float[4], assembleO = new float[4];
     public final List<double[]> hits = new ArrayList<>(); // x, y, z, idade
     private final SuitType[] last = new SuitType[4];
@@ -46,21 +52,23 @@ public final class SuitAnim {
         drones = Math.min(1, drones + .012f);
         shield = s != null && s.has(SuitState.SHIELD) ? Math.min(1, shield + .065f) : Math.max(0, shield - .1f);
         charge = chg ? Math.min(1, charge + 1f / SuitServer.beamTicks(Suit.core(e))) : 0;
-        hits.removeIf(h -> ++h[3] > 18);
+        hits.removeIf(h -> ++h[3] > 18); fightO = fight; cloakO = cloak; domeO = dome; dome = s != null && s.has(SuitState.DOME) ? Math.min(1, dome + .06f) : Math.max(0, dome - .09f);
+        fight = chg || s != null && s.has(SuitState.FIRING) || slam > 0 ? Math.min(1, fight + .2f) : Math.max(0, fight - .022f); cloak = Mth.lerp(.12f, cloak, s != null && s.has(SuitState.CLOAK) ? 1 : 0); if (cloak < .004f) cloak = 0;
         for (int i = 0; i < 4; i++) {
             SuitType t = Suit.at(e, Suit.SLOTS[i]);
             assembleO[i] = assemble[i];
             // na doca os bracos ja trouxeram a peca ate o corpo: so falta o aperto final
-            if (t != last[i]) { last[i] = t; if (!first && t != null) assemble[i] = assembleO[i] = dock ? s.has(SuitState.RACK) ? 1 : DOCK_FIT : 0; }
-            assemble[i] = first ? 1 : Math.min(1, assemble[i] + .036f);
-            if (dock && t != null && e.level().getBlockEntity(e.blockPosition()) instanceof dev.exoarmors.block.DockBlockEntity d && d.mode == dev.exoarmors.block.DockBlockEntity.UNDRESS) // afrouxa antes de os bracos levarem
-                assemble[i] = Mth.lerp(Mth.clamp((e.level().getGameTime() - d.begun - dev.exoarmors.block.DockBlockEntity.RELEASE[i] + 12) / 10f, 0, 1), 1, DOCK_FIT);
+            ghostO[i] = ghost[i]; if (ghost[i] > 0) ghost[i] = Math.max(0, ghost[i] - .055f);
+            if (t != last[i]) { if (last[i] == SuitType.MK4 && !first && ghostPaint[i] != null) ghost[i] = ghostO[i] = 1; last[i] = t; if (!first && t != null) assemble[i] = assembleO[i] = t == SuitType.MK4 ? 0 : dock ? s.has(SuitState.RACK) ? 1 : DOCK_FIT : 0; }
+            assemble[i] = first ? 1 : Math.min(1, assemble[i] + (t == SuitType.MK4 ? .046f : .036f)); if (t == SuitType.MK4) { ghostPaint[i] = dev.exoarmors.data.Paint.of(e.getItemBySlot(Suit.SLOTS[i])); ghost[i] = 0; }
+            if (dock && t != null && t != SuitType.MK4 && e.level().getBlockEntity(e.blockPosition()) instanceof dev.exoarmors.block.DockBlockEntity d && d.mode == dev.exoarmors.block.DockBlockEntity.UNDRESS) // afrouxa antes de os bracos levarem
+                assemble[i] = Mth.lerp(Mth.clamp((e.level().getGameTime() - d.begun - d.times().release()[i] + 12) / 10f, 0, 1), 1, DOCK_FIT);
         }
         first = false;
     }
     /** Direcao da doca em que o jogador esta, ou null. */
     static Float facing(Player p, SuitState s) {
-        if (s.has(SuitState.RACK)) return ClientEvents.rackOf(p) instanceof dev.exoarmors.block.RackBlockEntity r ? r.facing().toYRot() : null;
+        if (s.has(SuitState.RACK)) { if (ClientEvents.rackOf(p) instanceof dev.exoarmors.block.RackBlockEntity r) return r.facing().toYRot(); for (var o : p.level().getEntitiesOfClass(dev.exoarmors.entity.OpenSuitEntity.class, p.getBoundingBox().inflate(1.5))) if (p.getUUID().equals(o.wearer())) return o.getYRot(); return null; }
         var b = p.level().getBlockState(p.blockPosition()); return b.getBlock() instanceof dev.exoarmors.block.DockBlock ? b.getValue(dev.exoarmors.block.MachineBlock.FACING).toYRot() : null;
     }
     static final int LAND = 44;

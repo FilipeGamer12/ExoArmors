@@ -9,6 +9,8 @@ import net.minecraft.world.item.ItemStack;
 
 /** Consultas sobre o que esta vestido e a energia somada das pecas. */
 public final class Suit {
+    /** Troca uma peca sem o som de equipar do jogo. */
+    public static void swap(Player p, EquipmentSlot s, ItemStack i) { boolean was = p.isSilent(); p.setSilent(true); p.setItemSlot(s, i); p.setSilent(was); }
     public static final EquipmentSlot[] SLOTS = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
 
     public static SuitType type(ItemStack s) { return s.getItem() instanceof ExoArmorItem a ? a.suit : null; }
@@ -45,6 +47,10 @@ public final class Suit {
         return v;
     }
 
+    /** Custo de uma acao com a armadura vestida: quanto melhor ela for, mais cara cada acao. */
+    public static int cost(LivingEntity e, double base) { SuitType t = core(e); if (t == null) for (EquipmentSlot s : SLOTS) if (at(e, s) != null) { t = at(e, s); break; } return (int) Math.min(Integer.MAX_VALUE, Math.round(base * (t == null ? 1 : ExoConfig.get(ExoConfig.of(t).energyUse)))); }
+    /** Paga uma acao pelo custo desta armadura. */
+    public static boolean use(Player p, double base) { return drain(p, cost(p, base)); }
     /** Gasta energia de qualquer peca vestida. So consome se o total for suficiente. */
     public static boolean drain(Player p, int amount) {
         if (p.isCreative() || amount <= 0) return true;

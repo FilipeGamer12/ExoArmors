@@ -1,0 +1,25 @@
+{
+ "type": "exoarmors:assembly",
+ "ingredients": [
+  {
+   "item": "exoarmors:ion_circuit",
+   "count": 1
+  },
+  {
+   "item": "minecraft:sponge",
+   "count": 1
+  },
+  {
+   "item": "minecraft:prismarine_crystals",
+   "count": 4
+  }
+ ],
+ "result": {
+  "id": "exoarmors:module_water_absorb",
+  "count": 1
+ },
+ "energy": 60000,
+ "time": 140,
+ "order": 54,
+ "research": "exoarmors:mk4_fission"
+}

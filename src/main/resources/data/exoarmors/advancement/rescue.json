@@ -1,0 +1,23 @@
+{
+ "display": {
+  "icon": {
+   "id": "minecraft:totem_of_undying"
+  },
+  "title": {
+   "translate": "advancements.exoarmors.rescue"
+  },
+  "description": {
+   "translate": "advancements.exoarmors.rescue.desc"
+  },
+  "frame": "goal",
+  "background": "exoarmors:textures/block/metal_dark.png",
+  "show_toast": true,
+  "announce_to_chat": false
+ },
+ "criteria": {
+  "done": {
+   "trigger": "minecraft:impossible"
+  }
+ },
+ "parent": "exoarmors:nano"
+}

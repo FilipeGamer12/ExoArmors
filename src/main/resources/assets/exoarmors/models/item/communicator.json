@@ -1,0 +1,18 @@
+{
+ "parent": "minecraft:item/generated",
+ "textures": {
+  "layer0": "exoarmors:item/communicator"
+ },
+ "loader": "neoforge:separate_transforms",
+ "base": {
+  "parent": "minecraft:item/generated",
+  "textures": {
+   "layer0": "exoarmors:item/communicator"
+  }
+ },
+ "perspectives": {
+  "head": {
+   "parent": "exoarmors:item/communicator_worn"
+  }
+ }
+}

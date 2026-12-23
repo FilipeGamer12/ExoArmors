@@ -49,6 +49,7 @@ public class ModuleScreen extends Screen {
         panel.draw(g, font, x + 106, y + 20, at, pos, r == null || r.mode == 0, mx, my);
         if (!panel.tip.isEmpty()) g.renderComponentTooltip(font, panel.tip, mx, my);
     }
+    @Override public boolean mouseScrolled(double mx, double my, double h, double v) { return panel.scroll(v); }
     @Override public boolean mouseClicked(double mx, double my, int b) {
         if (access != null && mx >= access[0] && mx < access[0] + 82 && my >= access[1] && my < access[1] + 15) { minecraft.setScreen(new AccessScreen(pos, this)); return true; }
         if (lock != null && mx >= lock[0] && mx < lock[0] + 82 && my >= lock[1] && my < lock[1] + 14) { PacketDistributor.sendToServer(new Net.ModuleAction(Net.ModuleAction.PRIVATE, Optional.of(pos), 0, dev.exoarmors.data.SuitModule.BATTERY)); return true; }

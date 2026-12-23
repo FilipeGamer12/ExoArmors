@@ -1,6 +1,6 @@
 # ExoArmors
 
-Mod de armaduras motorizadas para **Minecraft 1.21.1 (NeoForge)**: três trajes com modelo 3D próprio, pesquisa progressiva, docas que vestem você e integração com mods técnicos.
+Mod de armaduras motorizadas para **Minecraft 1.21.1 (NeoForge)**: quatro trajes com modelo 3D próprio, pesquisa progressiva, docas que vestem você e integração com mods técnicos.
 
 *Powered armor mod for Minecraft 1.21.1 (NeoForge). Fully translated to English in game.*
 
@@ -12,9 +12,10 @@ Mod de armaduras motorizadas para **Minecraft 1.21.1 (NeoForge)**: três trajes 
 |---|---|---|
 | **MK1 Ferrolho** | latão e vapor | jato de vapor, martelo-pistão, salto a vapor |
 | **MK2 Ranger** | traje de piloto | voo, disparos de íons, feixe carregado, scanner |
-| **MK3 Enxame** | grafite e neon | seis zangões, plasma teleguiado, feixe, escudo; vem voando quando você chama |
+| **MK3 Enxame** | grafite e neon | seis zangões que caçam sozinhos ou atacam quem você apontar, plasma teleguiado, feixe, escudo; vem voando quando você chama |
+| **MK4 Ultimate** | nanotecnologia | cabe num item da mochila ou do Curios; a mão vira ferramenta, reatores próprios, camuflagem, resgate automático e forma editável |
 
-Tudo começa na **Bancada Exo**, que ocupa 2 blocos: junte dados, pesquise e monte as peças. O botão **?** da bancada abre o guia completo dentro do jogo.
+Tudo começa na **Bancada Exo**, que ocupa 2 blocos: junte dados, pesquise e monte as peças. Cada aba tem busca. O botão **?** da bancada abre o guia completo dentro do jogo.
 
 ![Bancada Exo](docs/bancada.jpg)
 
@@ -23,7 +24,16 @@ Tudo começa na **Bancada Exo**, que ocupa 2 blocos: junte dados, pesquise e mon
 ## Recursos
 
 - Docas que vestem, guardam, recarregam e pintam as armaduras
-- 16 módulos instaláveis, como bateria, ímã, autorregeneração e suporte de vida
+- 27 módulos instaláveis, como bateria, ímã, suporte de vida, reatores e salto espacial
+- Jervis, assistente a partir da MK3: rastreia minérios e encantamentos, guia ou voa até um lugar, vigia, guarda seus itens, avisa dos perigos e chama a armadura quando você precisa
+- Visão térmica a partir da MK3 (na MK2, por módulo) e Carregador sem Fio para itens e blocos em volta
+- Cabo Exo de 100 kFE/t, configurável lado a lado com a Chave Exo
+- Docas com nome e armadura favorita; uma tecla própria para cada habilidade
+- Comunicador: o Jervis sem armadura, na cabeça ou no Curios
+- Reator da MK4 com grade própria: a posição das varetas e do resfriamento conta
+- Cúpula: o escudo que protege também quem está perto
+- Pontos marcados com nome, ícone e cor, compartilhados com JourneyMap e Xaero's Minimap (opcional)
+- Doca MK3 com editor de nanotecnologia: formas prontas ou bloco a bloco, com projetos salvos e código para compartilhar
 - HUD com estilo próprio em cada armadura, editável na tela
 - Quase tudo ajustável na configuração
 
@@ -31,10 +41,11 @@ Tudo começa na **Bancada Exo**, que ocupa 2 blocos: junte dados, pesquise e mon
 
 ## Compatibilidade
 
-Todos opcionais: Create, Mekanism, Applied Energistics 2, Refined Storage, Immersive Engineering, Ad Astra, JEI, Ponder, FTB Teams, Jade e The One Probe.
+Todos opcionais: Create, Mekanism, Applied Energistics 2, Refined Storage, Immersive Engineering, Ad Astra, JEI, Ponder, FTB Teams, Jade, The One Probe, Curios e Avaritia (Re:Avaritia e AvaritiaNeo).
 
 - As receitas usam peças dos mods instalados, como placas de latão do Create na MK1.
 - O auto craft do AE2 e do Refined Storage usa a Bancada Exo, e ela encomenda à rede o que faltar.
+- Com um terminal sem fio na mochila, o Jervis guarda os itens direto na rede.
 
 ## Addons
 

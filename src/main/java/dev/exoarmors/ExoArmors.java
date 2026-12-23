@@ -56,11 +56,13 @@ public class ExoArmors {
         e.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, Reg.DOCK_BE.get(), (b, d) -> b.energy);
         e.registerBlockEntity(Capabilities.ItemHandler.BLOCK, Reg.DOCK_BE.get(), (b, d) -> b.automation);
         // As bordas da plataforma 3x3 aceitam cabos e canos como se fossem o centro.
-        e.registerBlock(Capabilities.EnergyStorage.BLOCK, (l, p, s, b, d) -> l.getBlockEntity(dev.exoarmors.block.DockPartBlock.center(s, p)) instanceof dev.exoarmors.block.DockBlockEntity k ? k.energy : null, Reg.DOCK_PART.get());
-        e.registerBlock(Capabilities.ItemHandler.BLOCK, (l, p, s, b, d) -> l.getBlockEntity(dev.exoarmors.block.DockPartBlock.center(s, p)) instanceof dev.exoarmors.block.DockBlockEntity k ? k.automation : null, Reg.DOCK_PART.get());
+        e.registerBlock(Capabilities.EnergyStorage.BLOCK, (l, p, s, b, d) -> l.getBlockEntity(dev.exoarmors.block.DockPartBlock.center(s, p)) instanceof dev.exoarmors.block.DockBlockEntity k ? k.energy : null, Reg.DOCK_PART.get(), Reg.NANO_DOCK_PART.get());
+        e.registerBlock(Capabilities.ItemHandler.BLOCK, (l, p, s, b, d) -> l.getBlockEntity(dev.exoarmors.block.DockPartBlock.center(s, p)) instanceof dev.exoarmors.block.DockBlockEntity k ? k.automation : null, Reg.DOCK_PART.get(), Reg.NANO_DOCK_PART.get());
+        for (var c : new net.neoforged.neoforge.registries.DeferredItem<?>[]{Reg.COOLANT_CELL, Reg.FUEL_CELL}) e.registerItem(Capabilities.FluidHandler.ITEM, (s, x) -> new dev.exoarmors.item.CellItem.Handler(s), c.get());
+        e.registerItem(Capabilities.EnergyStorage.ITEM, (s, c) -> new dev.exoarmors.item.NanoCoreItem.Charge(s), Reg.NANO_CORE.get());
         e.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, Reg.RACK_BE.get(), (b, d) -> b.energy);
         e.registerBlockEntity(Capabilities.ItemHandler.BLOCK, Reg.RACK_BE.get(), (b, d) -> b.automation);
-        e.registerBlock(Capabilities.EnergyStorage.BLOCK, (l, p, s, b, d) -> l instanceof net.minecraft.server.level.ServerLevel sl ? dev.exoarmors.block.ExoNet.sink(sl, p) : null, Reg.CABLE.get());
+        e.registerBlock(Capabilities.EnergyStorage.BLOCK, (l, p, s, b, d) -> l instanceof net.minecraft.server.level.ServerLevel sl && (d == null || dev.exoarmors.block.CableBlock.mode(l, p, d) % 2 == 0) ? dev.exoarmors.block.ExoNet.sink(sl, p, d) : null, Reg.CABLE.get());
         e.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, Reg.GENERATOR_BE.get(), (b, d) -> b.energy);
         e.registerBlockEntity(Capabilities.ItemHandler.BLOCK, Reg.GENERATOR_BE.get(), (b, d) -> b.items);
         Compat.capabilities(e);

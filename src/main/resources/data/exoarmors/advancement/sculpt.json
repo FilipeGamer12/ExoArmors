@@ -1,0 +1,23 @@
+{
+ "display": {
+  "icon": {
+   "id": "minecraft:clay_ball"
+  },
+  "title": {
+   "translate": "advancements.exoarmors.sculpt"
+  },
+  "description": {
+   "translate": "advancements.exoarmors.sculpt.desc"
+  },
+  "frame": "task",
+  "background": "exoarmors:textures/block/metal_dark.png",
+  "show_toast": true,
+  "announce_to_chat": false
+ },
+ "criteria": {
+  "done": {
+   "trigger": "minecraft:impossible"
+  }
+ },
+ "parent": "exoarmors:mk4"
+}

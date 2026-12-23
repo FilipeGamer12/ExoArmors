@@ -1,0 +1,31 @@
+{
+ "neoforge:conditions": [
+  {
+   "type": "neoforge:mod_loaded",
+   "modid": "avaritia"
+  }
+ ],
+ "type": "exoarmors:assembly",
+ "ingredients": [
+  {
+   "tag": "exoarmors:infinity_blocks",
+   "count": 2
+  },
+  {
+   "item": "exoarmors:nano_brain",
+   "count": 4
+  },
+  {
+   "item": "minecraft:nether_star",
+   "count": 4
+  }
+ ],
+ "result": {
+  "id": "exoarmors:module_godus",
+  "count": 1
+ },
+ "energy": 5000000,
+ "time": 1200,
+ "order": 58,
+ "research": "exoarmors:mk4_godus"
+}

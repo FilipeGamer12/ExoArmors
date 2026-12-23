@@ -177,9 +177,9 @@ final class DevNew {
     /** As cenas se dividem em duas partes que rodam ao mesmo tempo. */
     static void ponder(int from, int to) {
         at(5, () -> check("ponder carregado", net.neoforged.fml.ModList.get().isLoaded("ponder")));
-        String[][] all = {{"exo_bench", "0"}, {"steam_generator", "0"}, {"suit_rack", "0"}, {"dock_kit", "0"}, {"dock_bay", "0"}, {"net_coupler", "0"}}; int[] len = {12, 10, 12, 6, 17, 9};
+        String[][] all = {{"exo_bench", "0"}, {"steam_generator", "0"}, {"suit_rack", "0"}, {"dock_kit", "0"}, {"dock_bay", "0"}, {"net_coupler", "0"}, {"nano_kit", "0"}, {"nano_core", "1"}}; int[] len = {12, 10, 12, 6, 17, 9, 17, 14};
         for (int i = from; i < to; i++) {
-            String id = all[i][0]; at(5, () -> Scenes.open(id)); for (int k = 0; k < len[i]; k++) shot(45, "9" + i + "_" + id + String.format("_%02d", k));
+            String id = all[i][0]; int nth = Integer.parseInt(all[i][1]); at(5, () -> Scenes.open(id)); if (nth > 0) at(5, () -> Scenes.next(nth)); for (int k = 0; k < len[i]; k++) shot(45, "9" + i + "_" + id + String.format("_%02d", k));
             at(1, () -> Scenes.verify(id));
         }
         at(1, () -> mc.setScreen(null)); if (from > 0) return;
@@ -187,6 +187,8 @@ final class DevNew {
     }
     private static final class Scenes {
         static void open(String id) { mc.setScreen(net.createmod.ponder.foundation.ui.PonderUI.of(ExoArmors.id(id))); }
+        /** Vai para a enesima cena do item, como o botao de avancar. */
+        static void next(int n) { try { for (int i = 0; i < n; i++) { var m = net.createmod.ponder.foundation.ui.PonderUI.class.getDeclaredMethod("scroll", boolean.class); m.setAccessible(true); m.invoke(mc.screen, true); } var u = (net.createmod.ponder.foundation.ui.PonderUI) mc.screen; check("abriu a cena " + u.getActiveScene().getId(), u.getActiveScene().getId().getPath().equals("editor")); } catch (ReflectiveOperationException x) { check("avancar cena " + x, false); } }
         static void verify(String id) { boolean ok = mc.screen instanceof net.createmod.ponder.foundation.ui.PonderUI u && u.getActiveScene() != null; check("cena de " + id + (ok ? ": " + ((net.createmod.ponder.foundation.ui.PonderUI) mc.screen).getActiveScene().getTitle() + ", tempo " + ((net.createmod.ponder.foundation.ui.PonderUI) mc.screen).getActiveScene().getCurrentTime() + "/" + ((net.createmod.ponder.foundation.ui.PonderUI) mc.screen).getActiveScene().getTotalTime() : ""), ok); }
         static void jei(ItemStack s) { var r = Jei.runtime; if (r == null) { check("JEI pronto", false); return; } r.getRecipesGui().show(r.getJeiHelpers().getFocusFactory().createFocus(mezz.jei.api.recipe.RecipeIngredientRole.OUTPUT, mezz.jei.api.constants.VanillaTypes.ITEM_STACK, s)); }
     }

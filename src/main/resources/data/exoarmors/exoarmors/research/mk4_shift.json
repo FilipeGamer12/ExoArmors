@@ -1,0 +1,26 @@
+{
+ "icon": "exoarmors:module_space_shift",
+ "x": 13,
+ "y": 1,
+ "parents": [
+  "exoarmors:mk4_fission"
+ ],
+ "cost": [
+  {
+   "tier": 3,
+   "amount": 180
+  }
+ ],
+ "items": [
+  {
+   "item": "minecraft:ender_eye",
+   "count": 8
+  },
+  {
+   "item": "exoarmors:nano_link",
+   "count": 2
+  }
+ ],
+ "energy": 400000,
+ "features": []
+}

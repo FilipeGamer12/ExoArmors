@@ -1,0 +1,37 @@
+{
+ "type": "exoarmors:assembly",
+ "ingredients": [
+  {
+   "item": "minecraft:nether_star",
+   "count": 1
+  },
+  {
+   "item": "exoarmors:ai_chip",
+   "count": 1
+  },
+  {
+   "item": "minecraft:wither_skeleton_skull",
+   "count": 3
+  },
+  {
+   "item": "minecraft:ancient_debris",
+   "count": 4
+  },
+  {
+   "item": "minecraft:ghast_tear",
+   "count": 4
+  },
+  {
+   "item": "minecraft:piglin_banner_pattern",
+   "count": 1
+  }
+ ],
+ "result": {
+  "id": "exoarmors:module_nether_king",
+  "count": 1
+ },
+ "energy": 400000,
+ "time": 500,
+ "order": 57,
+ "research": "exoarmors:mk4_king"
+}

@@ -20,14 +20,14 @@ import net.minecraft.world.phys.AABB;
 public final class BenchModel implements BlockEntityRenderer<BenchBlockEntity> {
     private static final RenderType ART = RenderType.text(ExoArmors.id("textures/gui/blueprint.png"));
     /** Ordem dos desenhos em blueprint.png (tools/blueprint.py). */
-    private static final List<String> NODES = List.of("foundations", "mk1_frame", "mk1_piston", "mk1_overpressure", "ion_theory", "mk2_frame", "mk2_afterburner", "mk2_optics", "mk2_excavation", "swarm_theory", "mk3_frame", "mk3_recall", "mk3_drones", "mk3_shield", "module_field", "module_tactical", "module_sealed");
-    private static final int[] COLORS = {0xE8D27A, 0xFF9E3C, 0x54E8FF, 0xC07CFF};
+    private static final List<String> NODES = List.of("foundations", "mk1_frame", "mk1_piston", "mk1_overpressure", "ion_theory", "mk2_frame", "mk2_afterburner", "mk2_optics", "mk2_excavation", "swarm_theory", "mk3_frame", "mk3_recall", "mk3_drones", "mk3_shield", "module_field", "module_tactical", "module_sealed", "ai_theory", "nano_theory", "mk4_frame", "mk4_fission", "mk4_fusion", "mk4_shift", "mk4_king", "mk4_godus");
+    private static final int[] COLORS = {0xE8D27A, 0xFF9E3C, 0x54E8FF, 0xC07CFF, 0x3CFFB4};
 
     @Override public void render(BenchBlockEntity b, float pt, PoseStack ps, MultiBufferSource buf, int light, int overlay) {
         var l = b.getLevel(); if (l == null) return;
         float clock = SuitAnim.now(l) % 72000 + SuitAnim.part(l, pt); boolean whole = BenchBlock.whole(l, b.getBlockPos(), b.getBlockState()), demo = !(l instanceof net.minecraft.client.multiplayer.ClientLevel);
-        ps.pushPose(); ps.translate(.5, 0, .5); ps.mulPose(Axis.YP.rotationDegrees(180 - b.getBlockState().getValue(MachineBlock.FACING).toYRot())); ps.scale(-1, -1, 1);
-        // a partir daqui x cresce para a direita de quem olha e y para baixo, em blocos, com a origem no chao do bloco principal
+        ps.pushPose(); ps.translate(.5, 0, .5); ps.mulPose(Axis.YP.rotationDegrees(180 - b.getBlockState().getValue(MachineBlock.FACING).toYRot())); ps.scale(-1, -1, 1); ps.translate(0, -3 / 16f, 0); // LIFT do gen_data.py
+        // a partir daqui x cresce para a direita de quem olha e y para baixo, em blocos, com a origem 3 pixels acima do chao do bloco principal
         float k = .1f / 16, done = b.shown.isEmpty() ? 0 : Math.min(1, b.done + Math.max(0, l.getGameTime() - b.shownAt + pt) / Math.max(1, b.shownTime));
         if (whole) {
             ps.pushPose(); ps.translate((8 - 10.4f) / 16, -23.1f / 16, (11.66f - 8) / 16); ps.scale(k, k, k); // 208 x 102
@@ -71,13 +71,13 @@ public final class BenchModel implements BlockEntityRenderer<BenchBlockEntity> {
         }
         // meio: mapa da arvore de pesquisa
         int x0n = 0, x1n = 0, y0n = 0, y1n = 0; for (ResearchNode r : tree) { x0n = Math.min(x0n, r.x()); x1n = Math.max(x1n, r.x()); y0n = Math.min(y0n, r.y()); y1n = Math.max(y1n, r.y()); }
-        final float dx = Math.min(9.4f, 80f / Math.max(1, x1n - x0n)), dy = Math.min(15, 60f / Math.max(1, y1n - y0n)), mx = 64 - x0n * dx, my = y1n - y0n > 4 ? 14 - y0n * dy : 47;
-        for (var e : tree.entrySet()) { ResearchNode r = e.getValue(); boolean on = have.contains(e.getKey().location()); for (ResourceLocation pa : r.parents()) { ResearchNode f = tree.get(pa); if (f == null) continue; float x0 = mx + f.x() * dx + 3, y0 = my + f.y() * dy + 3, x1 = mx + r.x() * dx + 3, y1 = my + r.y() * dy + 3, m = x1 - 4.6f; int col = c(on ? c : 0x3A4A58, on ? .8f : .6f);
+        final float dx = Math.min(9.4f, 80f / Math.max(1, x1n - x0n)), dy = Math.min(15, 60f / Math.max(1, y1n - y0n)), z = Math.min(1, dx * .72f / 6), mx = 64 - x0n * dx, my = y1n - y0n > 4 ? 14 - y0n * dy : 47;
+        for (var e : tree.entrySet()) { ResearchNode r = e.getValue(); boolean on = have.contains(e.getKey().location()); for (ResourceLocation pa : r.parents()) { ResearchNode f = tree.get(pa); if (f == null) continue; float x0 = mx + f.x() * dx + 3 * z, y0 = my + f.y() * dy + 3 * z, x1 = mx + r.x() * dx + 3 * z, y1 = my + r.y() * dy + 3 * z, m = x1 - 4.6f * z; int col = c(on ? c : 0x3A4A58, on ? .8f : .6f);
             q.fill(x0, y0 - .4f, m + .4f, y0 + .4f, col, .08f); q.fill(m - .4f, Math.min(y0, y1) - .4f, m + .4f, Math.max(y0, y1) + .4f, col, .08f); q.fill(m, y1 - .4f, x1, y1 + .4f, col, .08f); } }
         List<ResourceLocation> got = new ArrayList<>();
         for (var e : tree.entrySet()) {
             ResearchNode r = e.getValue(); ResourceLocation id = e.getKey().location(); boolean on = have.contains(id), next = !on && have.containsAll(r.parents()); float x = mx + r.x() * dx, y = my + r.y() * dy; if (on) got.add(id);
-            float beat = .45f + .4f * Mth.sin(clock * .18f); q.fill(x, y, x + 6, y + 6, on ? c(c, 1) : c(0x223040, 1), .12f); if (!on) q.fill(x + 1, y + 1, x + 5, y + 5, next ? c(c, beat) : 0xFF0A1118, .16f);
+            float beat = .45f + .4f * Mth.sin(clock * .18f); q.fill(x, y, x + 6 * z, y + 6 * z, on ? c(c, 1) : c(0x223040, 1), .12f); if (!on) q.fill(x + z, y + z, x + 5 * z, y + 5 * z, next ? c(c, beat) : 0xFF0A1118, .16f);
         }
         // direita: desenho de uma tecnologia por vez
         q.fill(153, 14, 153.6f, 80, c(c, .35f), .06f); got.sort(Comparator.comparingInt((ResourceLocation id) -> tree.get(id).x()).thenComparing(ResourceLocation::toString));
@@ -96,6 +96,6 @@ public final class BenchModel implements BlockEntityRenderer<BenchBlockEntity> {
     private static final Map<ResourceLocation, Optional<ResourceLocation>> DRAWINGS = new HashMap<>();
     private static ResourceLocation drawing(ResourceLocation id) { return DRAWINGS.computeIfAbsent(id, k -> { ResourceLocation t = k.withPath(q -> "textures/gui/research/" + q + ".png"); return Minecraft.getInstance().getResourceManager().getResource(t).map(q -> t); }).orElse(null); }
     private static float fade(float f) { return Mth.clamp(Math.min(f, 1 - f) * 9, 0, 1); }
-    @Override public AABB getRenderBoundingBox(BenchBlockEntity b) { return new AABB(b.getBlockPos()).inflate(1, 0, 1).expandTowards(0, .6, 0); }
+    @Override public AABB getRenderBoundingBox(BenchBlockEntity b) { return new AABB(b.getBlockPos()).inflate(1, 0, 1).expandTowards(0, .8, 0); }
     @Override public int getViewDistance() { return 40; }
 }

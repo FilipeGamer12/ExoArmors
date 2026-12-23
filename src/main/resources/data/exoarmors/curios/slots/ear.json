@@ -1,0 +1,8 @@
+{
+ "order": 45,
+ "size": 1,
+ "icon": "exoarmors:slot/empty_ear_slot",
+ "validators": [
+  "curios:tag"
+ ]
+}

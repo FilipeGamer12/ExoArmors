@@ -61,10 +61,12 @@ public class ExoSuitModel extends HumanoidModel<LivingEntity> {
     }
     private static float[] f(JsonArray a) { float[] r = new float[a.size()]; for (int i = 0; i < r.length; i++) r[i] = a.get(i).getAsFloat(); return r; }
 
-    static void bake(EntityModelSet set) { for (SuitType t : SuitType.values()) MODELS.put(t, new ExoSuitModel(t, set.bakeLayer(layer(t)))); }
+    static void bake(EntityModelSet set) { for (SuitType t : SuitType.values()) MODELS.put(t, t == SuitType.MK4 ? new NanoSuitModel(t, set.bakeLayer(layer(t))) : new ExoSuitModel(t, set.bakeLayer(layer(t)))); }
     public static ExoSuitModel get(SuitType t) { return MODELS.get(t); }
 
-    private ExoSuitModel(SuitType t, ModelPart root) {
+    /** Quanto do casco esta danificado; so a nanotecnologia mostra. */
+    public void wound(float part) {}
+    ExoSuitModel(SuitType t, ModelPart root) {
         super(root);
         suit = t; texture = skin(t, ""); glow = skin(t, "_glow");
         boolean tint = t.paint != null && Files.exists(at(owner(t, "textures/suit/" + t.id + "_a.png").key.getNamespace(), "textures/suit/" + owner(t, "textures/suit/" + t.id + "_a.png").id + "_a.png")); layerA = tint ? skin(t, "_a") : null; layerB = tint ? skin(t, "_b") : null;

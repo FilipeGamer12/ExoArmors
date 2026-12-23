@@ -30,16 +30,16 @@ public class ExoArmorItem extends ArmorItem {
 
     /** Com energia, o gerador interno absorve o desgaste. */
     @Override public <T extends LivingEntity> int damageItem(ItemStack s, int amount, T e, Consumer<Item> onBroken) {
-        int cost = amount * 40, have = energy(s);
+        int cost = (int) (amount * 40 * ExoConfig.get(ExoConfig.of(suit).energyUse)), have = energy(s);
         if (have >= cost) { s.set(Reg.ENERGY.get(), have - cost); return 0; }
         return amount;
     }
 
-    public boolean dockOnly() { return suit == SuitType.MK2 && ExoConfig.get(ExoConfig.MK2_DOCK_ONLY); }
+    public boolean dockOnly() { return suit == SuitType.MK2 && ExoConfig.get(ExoConfig.MK2_DOCK_ONLY) || suit == SuitType.MK1 && ExoConfig.get(ExoConfig.MK1_DOCK_ONLY); }
     @Override public boolean canEquip(ItemStack s, net.minecraft.world.entity.EquipmentSlot slot, LivingEntity e) { return super.canEquip(s, slot, e) && !(dockOnly() && e instanceof net.minecraft.world.entity.player.Player); }
     @Override public net.minecraft.world.InteractionResultHolder<ItemStack> use(net.minecraft.world.level.Level l, net.minecraft.world.entity.player.Player p, net.minecraft.world.InteractionHand h) {
         if (!dockOnly()) return super.use(l, p, h);
-        if (l.isClientSide) p.displayClientMessage(Component.translatable("message.exoarmors.fail.dock_only").withColor(0xFF6B5A), true);
+        if (l.isClientSide) p.displayClientMessage(Component.translatable("message.exoarmors.fail.dock_only" + (suit == SuitType.MK1 ? ".mk1" : "")).withColor(0xFF6B5A), true);
         return net.minecraft.world.InteractionResultHolder.fail(p.getItemInHand(h));
     }
 
@@ -53,10 +53,13 @@ public class ExoArmorItem extends ArmorItem {
         if (getType() == Type.CHESTPLATE) t.add(Component.translatable("tooltip.exoarmors.punch", String.format("%.0f", ExoConfig.of(suit).punch.get())).withStyle(ChatFormatting.GRAY));
         Modules m = Modules.of(s);
         for (SuitModule k : m.list()) t.add(Component.literal(" + ").append(k.title()).append(k.max > 1 ? " " + m.level(k) : "").withColor(m.on(k) ? k.color : 0x55606C));
-        if (dockOnly()) t.add(Component.translatable("tooltip.exoarmors.dock_only").withStyle(ChatFormatting.GOLD));
+        t.add(Component.translatable(SuitType.like(suit, SuitType.MK1) ? "tooltip.exoarmors.off.mk1" : ExoConfig.get(ExoConfig.of(suit).callable) ? "tooltip.exoarmors.off.call" : "tooltip.exoarmors.off.dock", Component.keybind("key.exoarmors.call")).withStyle(ChatFormatting.DARK_GRAY));
+        if (favorite(s)) t.add(Component.translatable("tooltip.exoarmors.favorite").withColor(0xFFD24A));
+        if (dockOnly()) t.add(Component.translatable("tooltip.exoarmors.dock_only" + (suit == SuitType.MK1 ? ".mk1" : "")).withStyle(ChatFormatting.GOLD));
         t.add(Component.translatable("tooltip.exoarmors.integrity", 100 - s.getDamageValue() * 100 / Math.max(1, s.getMaxDamage())).withStyle(ChatFormatting.DARK_GRAY));
     }
 
+    private static boolean favorite(ItemStack s) { return s.getOrDefault(Reg.FAVORITE.get(), false); }
     public static int charge(ItemStack s, int amount, boolean simulate) {
         IEnergyStorage e = s.getCapability(Capabilities.EnergyStorage.ITEM);
         return e == null ? 0 : e.receiveEnergy(amount, simulate);

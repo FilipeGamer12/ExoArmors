@@ -49,6 +49,7 @@ public final class Renderers {
             int slot = DockBlockEntity.slot(a.getEquipmentSlot());
             float t = e.tickCount + pt;
             ps.pushPose();
+            if (e.swarm()) { var d = e.getDeltaMovement(); int c = dev.exoarmors.data.Paint.of(e.item()).light(); if (d.lengthSqr() > .02) ShieldFx.trail(ps, buf, d.scale(-3.5), .2f, c, .6f); NanoFx.cloud(ps, buf, d.scale(-3.2), t, c); ps.popPose(); return; }
             ps.translate(0, .3, 0);
             var v = e.getDeltaMovement(); int light2 = dev.exoarmors.data.Paint.of(e.item()).light();
             if (v.lengthSqr() > .01) { ShieldFx.trail(ps, buf, v.scale(-3), .13f, light2, .9f); ShieldFx.orb(ps, buf, .09f, light2, .8f); } // propulsor
@@ -61,6 +62,17 @@ public final class Renderers {
             m.neutral();
             m.draw(ps, buf, light, slot, 1, false, dev.exoarmors.data.Paint.of(e.item()));
             ps.popPose();
+        }
+    }
+
+    /** MK1 parada, aberta. */
+    static final class OpenSuit extends EntityRenderer<OpenSuitEntity> {
+        private final net.minecraft.client.model.geom.ModelPart suit;
+        OpenSuit(EntityRendererProvider.Context c) { super(c); suit = c.bakeLayer(RackModel.OPEN); shadowRadius = .5f; }
+        @Override public ResourceLocation getTextureLocation(OpenSuitEntity e) { return TextureAtlas.LOCATION_BLOCKS; }
+        @Override public void render(OpenSuitEntity e, float yaw, float pt, PoseStack ps, MultiBufferSource buf, int light) {
+            super.render(e, yaw, pt, ps, buf, light); float k = e.shake(pt); ps.pushPose(); ps.mulPose(Axis.YP.rotationDegrees(180 - e.getYRot())); if (k > 0) ps.mulPose(Axis.ZP.rotationDegrees(Mth.sin(k * 2.2f) * k * .5f)); ps.scale(-RackModel.K, -RackModel.K, RackModel.K); ps.translate(0, -1.501, 0);
+            RackModel.shells(suit, e::has, e.open(pt), ps, buf, light); ps.popPose();
         }
     }
 

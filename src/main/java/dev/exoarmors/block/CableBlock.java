@@ -1,17 +1,31 @@
 package dev.exoarmors.block;
 
 import com.mojang.serialization.MapCodec;
+import dev.exoarmors.Reg;
 import net.minecraft.core.*;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.*;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.*;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.*;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.*;
 import net.minecraft.world.level.block.*;
+import net.minecraft.world.level.block.entity.*;
 import net.minecraft.world.level.block.state.*;
 import net.minecraft.world.level.pathfinder.PathComputationType;
+import net.minecraft.world.phys.*;
 import net.neoforged.neoforge.capabilities.Capabilities;
 
-/** Cabo Exo: liga a bancada as docas e leva energia entre elas. Tambem aceita FE de qualquer gerador encostado. */
-public class CableBlock extends PipeBlock {
+/** Cabo Exo: liga a bancada as docas e leva energia entre elas. Tambem aceita FE de qualquer gerador encostado. A Chave Exo muda o que cada lado faz. */
+public class CableBlock extends PipeBlock implements EntityBlock {
     public static final MapCodec<CableBlock> CODEC = simpleCodec(CableBlock::new);
+    /** O que um lado faz: aceita energia, esta desligado, puxa do vizinho ou empurra para ele. */
+    public static final int AUTO = 0, CUT = 1, PULL = 2, PUSH = 3; public static final String[] MODES = {"auto", "cut", "pull", "push"};
+    public static final TagKey<Item> WRENCHES = TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath("c", "tools/wrench"));
     public CableBlock(Properties p) {
         super(.15625f, p); BlockState s = defaultBlockState();
         for (Direction d : Direction.values()) s = s.setValue(PROPERTY_BY_DIRECTION.get(d), false);
@@ -19,22 +33,46 @@ public class CableBlock extends PipeBlock {
     }
     @Override protected MapCodec<? extends PipeBlock> codec() { return CODEC; }
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(NORTH, EAST, SOUTH, WEST, UP, DOWN); }
+    @Override public BlockEntity newBlockEntity(BlockPos p, BlockState s) { return new CableBlockEntity(p, s); }
+    @Override public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level l, BlockState s, BlockEntityType<T> t) { return l.isClientSide || t != Reg.CABLE_BE.get() ? null : (lv, p, st, be) -> ((CableBlockEntity) be).tick(); }
 
-    private static boolean connects(LevelReader l, BlockPos n, BlockState s, Direction side) {
+    public static int mode(BlockGetter l, BlockPos p, Direction d) { return l.getBlockEntity(p) instanceof CableBlockEntity c ? c.mode(d) : AUTO; }
+    /** Passa algo entre este cabo e o vizinho daquele lado? */
+    static boolean cut(BlockGetter l, BlockPos p, Direction d) { return l.getBlockState(p).getBlock() instanceof CableBlock && mode(l, p, d) == CUT; }
+    private static boolean own(BlockState s) { return s.getBlock() instanceof MachineBlock && !(s.getBlock() instanceof GeneratorBlock) || s.getBlock() instanceof DockPartBlock || s.is(ExoNet.LINKABLE); }
+    private static boolean connects(LevelReader l, BlockPos p, Direction d, BlockState s) {
+        BlockPos n = p.relative(d); if (mode(l, p, d) == CUT || cut(l, n, d.getOpposite())) return false;
         if (s.getBlock() instanceof CableBlock || s.getBlock() instanceof MachineBlock || s.getBlock() instanceof DockPartBlock || s.is(ExoNet.LINKABLE)) return true;
-        return l instanceof Level v && !s.isAir() && v.getCapability(Capabilities.EnergyStorage.BLOCK, n, side) != null;
+        return l instanceof Level v && !s.isAir() && v.getCapability(Capabilities.EnergyStorage.BLOCK, n, d.getOpposite()) != null;
     }
     private static BlockState shape(LevelReader l, BlockPos p, BlockState s) {
-        for (Direction d : Direction.values()) { BlockPos n = p.relative(d); s = s.setValue(PROPERTY_BY_DIRECTION.get(d), connects(l, n, l.getBlockState(n), d.getOpposite())); }
+        for (Direction d : Direction.values()) s = s.setValue(PROPERTY_BY_DIRECTION.get(d), connects(l, p, d, l.getBlockState(p.relative(d))));
         return s;
     }
     @Override public BlockState getStateForPlacement(BlockPlaceContext c) { return shape(c.getLevel(), c.getClickedPos(), defaultBlockState()); }
-    @Override protected BlockState updateShape(BlockState s, Direction d, BlockState ns, LevelAccessor l, BlockPos p, BlockPos np) { return s.setValue(PROPERTY_BY_DIRECTION.get(d), connects(l, np, ns, d.getOpposite())); }
-    @Override protected void neighborChanged(BlockState s, Level l, BlockPos p, Block b, BlockPos from, boolean moved) {
-        if (l.isClientSide) return;
-        ExoNet.changed(); BlockState n = shape(l, p, s); if (n != s) l.setBlock(p, n, 2);
-    }
+    @Override protected BlockState updateShape(BlockState s, Direction d, BlockState ns, LevelAccessor l, BlockPos p, BlockPos np) { return s.setValue(PROPERTY_BY_DIRECTION.get(d), connects(l, p, d, ns)); }
+    @Override protected void neighborChanged(BlockState s, Level l, BlockPos p, Block b, BlockPos from, boolean moved) { if (!l.isClientSide) refresh(l, p); }
+    static void refresh(Level l, BlockPos p) { ExoNet.changed(); BlockState s = l.getBlockState(p); if (!(s.getBlock() instanceof CableBlock)) return; BlockState n = shape(l, p, s); if (n != s) l.setBlock(p, n, 2); }
     @Override protected void onPlace(BlockState s, Level l, BlockPos p, BlockState o, boolean moved) { super.onPlace(s, l, p, o, moved); ExoNet.changed(); }
     @Override protected void onRemove(BlockState s, Level l, BlockPos p, BlockState n, boolean moved) { super.onRemove(s, l, p, n, moved); ExoNet.changed(); }
     @Override protected boolean isPathfindable(BlockState s, PathComputationType t) { return false; }
+
+    // ------------------------------------------------------------------ chave
+    /** O braco apontado; no miolo, o lado da face clicada. */
+    public static Direction side(BlockPos p, BlockHitResult h) {
+        Vec3 v = h.getLocation().subtract(p.getCenter()); double x = Math.abs(v.x), y = Math.abs(v.y), z = Math.abs(v.z), m = Math.max(x, Math.max(y, z)); if (m < .19) return h.getDirection();
+        return m == x ? v.x > 0 ? Direction.EAST : Direction.WEST : m == y ? v.y > 0 ? Direction.UP : Direction.DOWN : v.z > 0 ? Direction.SOUTH : Direction.NORTH;
+    }
+    /** Proximo modo daquele lado. Entre cabos e maquinas do mod so existe ligado e desligado: a energia ja se reparte sozinha. */
+    public static int cycle(Level l, BlockPos p, Direction d) {
+        if (!(l.getBlockEntity(p) instanceof CableBlockEntity c)) return AUTO; BlockPos n = p.relative(d); BlockState s = l.getBlockState(n); int now = c.mode(d), next;
+        if (s.getBlock() instanceof CableBlock) { boolean off = now == CUT || cut(l, n, d.getOpposite()); next = off ? AUTO : CUT; if (off && l.getBlockEntity(n) instanceof CableBlockEntity k) k.mode(d.getOpposite(), AUTO); }
+        else { boolean port = !own(s) && l.getCapability(Capabilities.EnergyStorage.BLOCK, n, d.getOpposite()) != null; next = port ? switch (now) { case AUTO -> PULL; case PULL -> PUSH; case PUSH -> CUT; default -> AUTO; } : now == CUT ? AUTO : CUT; }
+        c.mode(d, next); refresh(l, p); refresh(l, n); return next;
+    }
+    @Override protected ItemInteractionResult useItemOn(ItemStack st, BlockState s, Level l, BlockPos p, Player pl, InteractionHand h, BlockHitResult r) {
+        if (!st.is(WRENCHES) || pl.isSecondaryUseActive()) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION; if (l.isClientSide) return ItemInteractionResult.SUCCESS;
+        Direction d = side(p, r); int m = cycle(l, p, d); l.playSound(null, p, SoundEvents.COPPER_PLACE, SoundSource.BLOCKS, .8f, 1.1f + m * .15f);
+        pl.displayClientMessage(Component.translatable("cable.exoarmors.set", Component.translatable("cable.exoarmors.side." + d.getName()), Component.translatable("cable.exoarmors." + MODES[m])).withColor(new int[]{0x46D6C4, 0x9AA8B6, 0x5AB8FF, 0xFFA04A}[m]), true); return ItemInteractionResult.CONSUME;
+    }
 }

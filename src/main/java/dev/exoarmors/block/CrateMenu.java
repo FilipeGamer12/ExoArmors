@@ -25,5 +25,5 @@ public class CrateMenu extends AbstractContainerMenu {
         if (st.isEmpty()) s.setByPlayer(ItemStack.EMPTY); else s.setChanged();
         return old;
     }
-    @Override public boolean stillValid(Player p) { return p.distanceToSqr(pos.getCenter()) < 64 && p.level().getBlockState(pos).is(Reg.DOCK.get()) && (dock == null || dock.crate); }
+    @Override public boolean stillValid(Player p) { return p.distanceToSqr(pos.getCenter()) < 64 && p.level().getBlockState(pos).getBlock() instanceof DockBlock && (dock == null || dock.crate); }
 }

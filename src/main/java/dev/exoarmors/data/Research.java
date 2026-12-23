@@ -30,7 +30,7 @@ public final class Research {
     public static void add(ServerPlayer p, int tier, int amount, String reason) {
         int v = (int) Math.round(amount * ExoConfig.get(ExoConfig.DATA_MULTIPLIER));
         if (v <= 0) return;
-        PlayerData d = of(p);
+        PlayerData d = of(p); tier = Math.min(3, tier); // a MK4 rende dados da MK3
         d.data[tier] = (int) Math.min(Integer.MAX_VALUE, (long) d.data[tier] + v);
         Net.syncData(p); Net.gain(p, tier, v, reason);
     }

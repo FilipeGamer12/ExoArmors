@@ -21,9 +21,9 @@ import net.neoforged.neoforge.items.IItemHandler;
 public class BenchBlock extends MachineBlock {
     public static final MapCodec<BenchBlock> CODEC = simpleCodec(BenchBlock::new);
     public static final BooleanProperty SIDE = BooleanProperty.create("side");
-    private static final VoxelShape DESK = box(0, 0, 0, 16, 11, 16);
+    private static final VoxelShape DESK = box(0, 0, 0, 16, 14, 16);
     private static final VoxelShape[] SHAPES = new VoxelShape[4];
-    static { double[][] b = {{0, 11, 3, 16, 24, 5}, {11, 11, 0, 13, 24, 16}, {0, 11, 11, 16, 24, 13}, {3, 11, 0, 5, 24, 16}}; for (Direction d : Direction.Plane.HORIZONTAL) { double[] q = b[d.get2DDataValue()]; SHAPES[d.get2DDataValue()] = Shapes.or(DESK, box(q[0], q[1], q[2], q[3], q[4], q[5])); } }
+    static { double[][] b = {{0, 14, 3, 16, 27, 5}, {11, 14, 0, 13, 27, 16}, {0, 14, 11, 16, 27, 13}, {3, 14, 0, 5, 27, 16}}; for (Direction d : Direction.Plane.HORIZONTAL) { double[] q = b[d.get2DDataValue()]; SHAPES[d.get2DDataValue()] = Shapes.or(DESK, box(q[0], q[1], q[2], q[3], q[4], q[5])); } }
     public BenchBlock(Properties p) { super(p); registerDefaultState(defaultBlockState().setValue(SIDE, false)); }
     @Override protected MapCodec<? extends BaseEntityBlock> codec() { return CODEC; }
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { super.createBlockStateDefinition(b); b.add(SIDE); }

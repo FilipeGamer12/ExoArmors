@@ -1,0 +1,26 @@
+{
+ "icon": "exoarmors:module_fusion",
+ "x": 13,
+ "y": -1,
+ "parents": [
+  "exoarmors:mk4_fission"
+ ],
+ "cost": [
+  {
+   "tier": 3,
+   "amount": 260
+  }
+ ],
+ "items": [
+  {
+   "item": "minecraft:nether_star",
+   "count": 1
+  },
+  {
+   "item": "exoarmors:coolant_cell",
+   "count": 1
+  }
+ ],
+ "energy": 600000,
+ "features": []
+}

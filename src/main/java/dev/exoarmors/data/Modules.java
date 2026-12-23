@@ -31,6 +31,10 @@ public record Modules(Map<SuitModule, Integer> levels, Set<SuitModule> off) {
     public int level(SuitModule m) { return levels.getOrDefault(m, 0); }
     public boolean on(SuitModule m) { return levels.containsKey(m) && !off.contains(m); }
     public List<SuitModule> list() { return levels.keySet().stream().sorted().toList(); }
+    /** Vagas ocupadas; os modulos livres nao contam. */
+    public int used() { return (int) levels.keySet().stream().filter(m -> !m.free).count(); }
+    /** Reator instalado e ligado. */
+    public boolean powered() { for (SuitModule m : levels.keySet()) if (m.reactor() && on(m)) return true; return false; }
     public Modules with(SuitModule m, int level) {
         Map<SuitModule, Integer> l = new HashMap<>(levels); Set<SuitModule> o = new HashSet<>(off);
         if (level > 0) l.put(m, level); else { l.remove(m); o.remove(m); }
@@ -55,6 +59,6 @@ public record Modules(Map<SuitModule, Integer> levels, Set<SuitModule> off) {
     public static String refusal(ItemStack armor, int slot, SuitModule m) {
         SuitType t = Suit.type(armor); if (t == null) return "module_piece";
         Modules k = of(armor);
-        return !ExoConfig.get(m.config().enabled) ? "module_disabled" : !m.fits(slot) ? "module_piece" : t.tier < m.tier ? "module_tier" : k.level(m) >= ExoConfig.get(m.config().max) ? "module_max" : k.level(m) == 0 && k.levels.size() >= room(t) ? "module_room" : null;
+        return !ExoConfig.get(m.config().enabled) ? "module_disabled" : !m.fits(slot) ? "module_piece" : t.tier < m.tier ? "module_tier" : m == SuitModule.HEAT_VISION && t.tier >= 3 ? "module_builtin" : m.reactor() && k.levels.keySet().stream().anyMatch(q -> q != m && q.reactor()) ? "module_reactor" : k.level(m) >= ExoConfig.get(m.config().max) ? "module_max" : k.level(m) == 0 && !m.free && k.used() >= room(t) ? "module_room" : null;
     }
 }

@@ -1,0 +1,9 @@
+{
+ "values": [
+  "minecraft:wither",
+  {
+   "id": "#c:bosses",
+   "required": false
+  }
+ ]
+}

@@ -1,0 +1,68 @@
+{
+ "type": "exoarmors:assembly",
+ "ingredients": [
+  {
+   "tag": "c:ingots/iron",
+   "count": 2
+  },
+  {
+   "choose": [
+    {
+     "mod": "mekanism",
+     "items": [
+      {
+       "tag": "c:ingots/uranium",
+       "count": 3
+      }
+     ]
+    },
+    {
+     "mod": "immersiveengineering",
+     "items": [
+      {
+       "tag": "c:ingots/uranium",
+       "count": 3
+      }
+     ]
+    },
+    {
+     "items": [
+      {
+       "item": "minecraft:blaze_rod",
+       "count": 3
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "choose": [
+    {
+     "mod": "mekanism",
+     "items": [
+      {
+       "tag": "c:gems/fluorite",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "items": [
+      {
+       "item": "minecraft:glowstone_dust",
+       "count": 4
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "result": {
+  "id": "exoarmors:fuel_rod",
+  "count": 2
+ },
+ "energy": 20000,
+ "time": 80,
+ "order": 32,
+ "research": "exoarmors:mk4_fission"
+}

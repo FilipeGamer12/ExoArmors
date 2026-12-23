@@ -23,8 +23,8 @@ import net.minecraft.world.phys.AABB;
 public final class RackModel implements BlockEntityRenderer<RackBlockEntity> {
     static final ModelLayerLocation FRAME = new ModelLayerLocation(ExoArmors.id("rack"), "main"), OPEN = new ModelLayerLocation(ExoArmors.id("mk1_open"), "main");
     private static final ResourceLocation TEX = ExoArmors.id("textures/suit/rack.png"), GLOW = ExoArmors.id("textures/suit/rack_glow.png"), SUIT = ExoArmors.id("textures/suit/mk1_open.png"), SUIT_GLOW = ExoArmors.id("textures/suit/mk1_open_glow.png");
-    private static final float K = .9375f;
-    private static final String[][] SHELLS = {{"head"}, {"chest", "right_gauntlet", "left_gauntlet"}, {"waist", "right_thigh", "left_thigh"}, {"right_boot", "left_boot"}};
+    static final float K = .9375f;
+    static final String[][] SHELLS = {{"head"}, {"chest", "right_gauntlet", "left_gauntlet"}, {"waist", "right_thigh", "left_thigh"}, {"right_boot", "left_boot"}};
     private final ModelPart frame, suit;
     RackModel(ModelPart frame, ModelPart suit) { this.frame = frame; this.suit = suit; }
 
@@ -42,26 +42,30 @@ public final class RackModel implements BlockEntityRenderer<RackBlockEntity> {
         if (power) frame.render(ps, buf.getBuffer(RenderType.eyes(GLOW)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
         if (any) {
             ps.pushPose(); ps.translate(0, -(2 + 1.1f * hang) / 16, -RackBlockEntity.HANG); ps.scale(K, K, K); ps.translate(0, -1.501, 0); ps.mulPose(Axis.ZP.rotation(sway)); ps.mulPose(Axis.XP.rotation(sway * .6f));
-            for (int i = 0; i < 4; i++) for (String s : SHELLS[i]) {
-                boolean on = !d.items.getStackInSlot(i).isEmpty();
-                if (s.equals("head")) { ModelPart m = suit.getChild("head"); m.resetPose(); m.visible = on; m.xRot = -1.15f * open; m.y -= 1.5f * open; continue; }
-                for (String side : new String[]{"_l", "_r", "_b"}) {
-                    ModelPart m = suit.getChild(s + side); m.resetPose(); m.visible = on;
-                    // pernas abrem primeiro e fecham primeiro; o peito e o ultimo a travar
-                    float o = Mth.clamp(open * 1.35f - (i == 1 ? 0 : i == 2 ? .12f : .25f), 0, 1); o = o * o * (3 - 2 * o);
-                    boolean arm = s.endsWith("gauntlet");
-                    if (!side.equals("_b")) m.yRot = (side.equals("_l") ? -1 : 1) * o * (arm ? 1.35f : i == 3 ? 1.2f : 1.75f);
-                    if (arm) m.x += (s.startsWith("right") ? -1 : 1) * o * 2.6f; // os bracos afastam para dar passagem
-                }
-            }
-            suit.render(ps, buf.getBuffer(RenderType.entityCutoutNoCull(SUIT)), l, OverlayTexture.NO_OVERLAY);
-            suit.render(ps, buf.getBuffer(RenderType.eyes(SUIT_GLOW)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, ExoSuitModel.gray(.55f + .45f * open));
+            shells(suit, i -> !d.items.getStackInSlot(i).isEmpty(), open, ps, buf, l);
             ps.popPose();
         }
         panel(d, ps, buf, power, any, clock);
         ps.popPose();
     }
 
+    /** A armadura abrindo em portas; a mesma da Doca MK1 e da que fica parada no mundo. */
+    static void shells(ModelPart suit, java.util.function.IntPredicate has, float open, PoseStack ps, MultiBufferSource buf, int l) {
+        for (int i = 0; i < 4; i++) for (String s : SHELLS[i]) {
+            boolean on = has.test(i);
+            if (s.equals("head")) { ModelPart m = suit.getChild("head"); m.resetPose(); m.visible = on; m.xRot = -1.15f * open; m.y -= 1.5f * open; continue; }
+            for (String side : new String[]{"_l", "_r", "_b"}) {
+                ModelPart m = suit.getChild(s + side); m.resetPose(); m.visible = on;
+                // pernas abrem primeiro e fecham primeiro; o peito e o ultimo a travar
+                float o = Mth.clamp(open * 1.35f - (i == 1 ? 0 : i == 2 ? .12f : .25f), 0, 1); o = o * o * (3 - 2 * o);
+                boolean arm = s.endsWith("gauntlet");
+                if (!side.equals("_b")) m.yRot = (side.equals("_l") ? -1 : 1) * o * (arm ? 1.35f : i == 3 ? 1.2f : 1.75f);
+                if (arm) m.x += (s.startsWith("right") ? -1 : 1) * o * 2.6f; // os bracos afastam para dar passagem
+            }
+        }
+        suit.render(ps, buf.getBuffer(RenderType.entityCutoutNoCull(SUIT)), l, OverlayTexture.NO_OVERLAY);
+        suit.render(ps, buf.getBuffer(RenderType.eyes(SUIT_GLOW)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, ExoSuitModel.gray(.55f + .45f * open));
+    }
     private void panel(RackBlockEntity d, PoseStack ps, MultiBufferSource buf, boolean power, boolean any, float clock) {
         Font f = Minecraft.getInstance().font;
         ps.pushPose(); ps.translate(-6.2f / 16, -45.3f / 16, 1.88f / 16); ps.scale(.0094f, .0094f, .0094f); // 82 x 41 pixels

@@ -1,0 +1,30 @@
+{
+ "neoforge:conditions": [
+  {
+   "type": "neoforge:mod_loaded",
+   "modid": "avaritia"
+  }
+ ],
+ "icon": "exoarmors:module_godus",
+ "x": 14,
+ "y": 0,
+ "parents": [
+  "exoarmors:mk4_fusion",
+  "exoarmors:mk4_shift",
+  "exoarmors:mk4_king"
+ ],
+ "cost": [
+  {
+   "tier": 3,
+   "amount": 600
+  }
+ ],
+ "items": [
+  {
+   "item": "minecraft:nether_star",
+   "count": 4
+  }
+ ],
+ "energy": 2000000,
+ "features": []
+}

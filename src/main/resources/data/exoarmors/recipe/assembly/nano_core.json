@@ -1,0 +1,75 @@
+{
+ "type": "exoarmors:assembly",
+ "ingredients": [
+  {
+   "item": "exoarmors:nano_brain",
+   "count": 4
+  },
+  {
+   "item": "exoarmors:swarm_core",
+   "count": 4
+  },
+  {
+   "item": "exoarmors:hexalloy_scale",
+   "count": 32
+  },
+  {
+   "tag": "c:ingots/netherite",
+   "count": 8
+  },
+  {
+   "item": "minecraft:nether_star",
+   "count": 2
+  },
+  {
+   "item": "exoarmors:ion_thruster",
+   "count": 4
+  },
+  {
+   "choose": [
+    {
+     "mod": "mekanism",
+     "items": [
+      {
+       "item": "exoarmors:ion_cell",
+       "count": 8
+      },
+      {
+       "tag": "c:alloys/ultimate",
+       "count": 8
+      }
+     ]
+    },
+    {
+     "mod": "ae2",
+     "items": [
+      {
+       "item": "exoarmors:ion_cell",
+       "count": 8
+      },
+      {
+       "item": "ae2:dense_energy_cell",
+       "count": 2
+      }
+     ]
+    },
+    {
+     "items": [
+      {
+       "item": "exoarmors:ion_cell",
+       "count": 16
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "result": {
+  "id": "exoarmors:nano_core",
+  "count": 1
+ },
+ "energy": 1000000,
+ "time": 900,
+ "order": 31,
+ "research": "exoarmors:mk4_frame"
+}

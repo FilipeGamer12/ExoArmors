@@ -1,0 +1,50 @@
+{
+ "type": "exoarmors:assembly",
+ "ingredients": [
+  {
+   "item": "exoarmors:nano_brain",
+   "count": 2
+  },
+  {
+   "item": "exoarmors:hexalloy_scale",
+   "count": 12
+  },
+  {
+   "item": "minecraft:nether_star",
+   "count": 2
+  },
+  {
+   "item": "exoarmors:fuel_cell",
+   "count": 2
+  },
+  {
+   "choose": [
+    {
+     "mod": "mekanism",
+     "items": [
+      {
+       "item": "mekanism:pellet_polonium",
+       "count": 4
+      }
+     ]
+    },
+    {
+     "items": [
+      {
+       "item": "exoarmors:ion_cell",
+       "count": 8
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "result": {
+  "id": "exoarmors:module_fusion",
+  "count": 1
+ },
+ "energy": 800000,
+ "time": 600,
+ "order": 55,
+ "research": "exoarmors:mk4_fusion"
+}

@@ -68,12 +68,12 @@ RES = dict(module_field=('module_battery', 2, 2, ['mk1_frame'], ((1, 25),), [('c
 
 # ---------------------------------------------------------------- guia da bancada
 GUIDE = dict(
- start=('Começando', 'Getting started', '''O ExoArmors tem três armaduras: MK1, MK2 e MK3. Cada uma se pesquisa e se monta aqui, na Bancada Exo.
+ start=('Começando', 'Getting started', '''O ExoArmors tem quatro armaduras: MK1, MK2, MK3 e MK4. Cada uma se pesquisa e se monta aqui, na Bancada Exo.
 - Junte dados de campo jogando sem armadura.
 - Pesquise Fundamentos e depois MK1 Ferrolho.
 - Ligue um Gerador a Vapor na bancada.
 - Monte as quatro peças da MK1.
-- Use cada armadura para juntar os dados da próxima.''', '''ExoArmors has three suits: MK1, MK2 and MK3. Each is researched and built here, at the Exo Bench.
+- Use cada armadura para juntar os dados da próxima.''', '''ExoArmors has four suits: MK1, MK2, MK3 and MK4. Each is researched and built here, at the Exo Bench.
 - Earn field data by playing without a suit.
 - Research Foundations, then MK1 Deadbolt.
 - Connect a Steam Generator to the bench.
@@ -207,12 +207,12 @@ Both points must be on the same network.'''),
 - Doca MK1: agache e clique.
 - Repetir o mesmo módulo aumenta o nível.
 - Para ligar e desligar vestindo a armadura, use o menu de habilidades.
-Cada peça aceita 3 tipos na MK1, 4 na MK2 e 6 na MK3 no ajuste padrão. Alguns módulos só servem a partir da MK2.''', '''Modules give each piece extra functions. Build them here and install them at a dock.
+Cada peça aceita 3 tipos na MK1, 4 na MK2, 6 na MK3 e 8 na MK4 no ajuste padrão. Alguns módulos só servem a partir da MK2.''', '''Modules give each piece extra functions. Build them here and install them at a dock.
 - MK2 Dock: Modules tab, on the selected bay.
 - MK1 Dock: sneak and click.
 - Adding the same module again raises its level.
 - To switch them while wearing the suit, use the ability menu.
-Each piece takes 3 kinds on the MK1, 4 on the MK2 and 6 on the MK3 by default. Some modules need at least an MK2.'''),
+Each piece takes 3 kinds on the MK1, 4 on the MK2, 6 on the MK3 and 8 on the MK4 by default. Some modules need at least an MK2.'''),
  space=('Espaço', 'Space', '''Com o Ad Astra, uma MK2 ou MK3 completa serve de traje espacial. A MK1 não veda.
 Para a Lua bastam Suporte de Vida e Regulador Térmico. Vênus pede também o Filtro Hermético, por causa da chuva ácida.
 Sem energia, os módulos param e o vácuo volta a ferir.''', '''With Ad Astra, a full MK2 or MK3 works as a space suit. The MK1 is not airtight.
@@ -275,7 +275,7 @@ ADV = [
 JEI = dict(
  dock=('Não tem receita. Coloque uma Doca MK1 com área livre de 3x3 em volta e use nela um Kit de Conversão MK2. A armadura e a energia guardadas são mantidas.', 'It has no recipe. Place an MK1 Dock with a clear 3x3 area around it and use an MK2 Conversion Kit on it. The stored suit and power are kept.'),
  kit=('Use numa Doca MK1 com área livre de 3x3 para transformá-la em Doca MK2. Requer a pesquisa Teoria Iônica.', 'Use on an MK1 Dock with a clear 3x3 area to turn it into an MK2 Dock. Requires the Ion Theory research.'),
- bay=('Use numa Doca MK2 para ganhar 2 vagas de armadura. A doca começa com 2 e vai até 10. Os módulos voltam para você se a doca for quebrada.', 'Use on an MK2 Dock to gain 2 suit bays. A dock starts with 2 and goes up to 10. The modules are returned if the dock is broken.'),
+ bay=('Use numa Doca MK2 ou MK3 para ganhar 2 vagas de armadura. A doca começa com 2 e vai até 10. Os módulos voltam para você se a doca for quebrada.', 'Use on an MK2 or MK3 Dock to gain 2 suit bays. A dock starts with 2 and goes up to 10. The modules are returned if the dock is broken.'),
  coupler=('Faz um cabo do Applied Energistics 2 ou do Refined Storage funcionar como Cabo Exo. Use um acoplador no cabo ao lado da bancada e outro no cabo ao lado da doca. Use de novo no mesmo cabo para retirar.', 'Makes an Applied Energistics 2 or Refined Storage cable work as Exo Cable. Use one coupler on the cable next to the bench and another on the cable next to the dock. Use it again on the same cable to take it back.'),
  rack=('Guarda, recarrega e veste a MK1. Clique com as peças para pendurar. De mão vazia, a armadura abre: suba na base para vestir. Para guardar, suba vestido e agache. Agache e clique de fora para módulos e acesso.', 'Stores, recharges and puts on the MK1. Click with the pieces to hang them. Empty-handed, the suit opens: step on the base to wear it. To store it, step on wearing it and sneak. Sneak and click from outside for modules and access.'),
  bench=('Pesquisa e montagem do mod. Precisa de energia FE. O botão ? na tela abre o guia.', 'Research and assembly for the mod. Needs FE power. The ? button on its screen opens the guide.'),
@@ -307,6 +307,7 @@ def scenes(A):
     structure(p/'energy.nbt', (7, 5, 7), {**plate(7), (1, 1, 3): (X+'steam_generator', {**F, 'lit': 'false'}), **bench(3, 3), **cable(4), **rack(5, 3)})
     structure(p/'rack.nbt', (5, 5, 5), {**plate(5), **rack(2, 2)})
     structure(p/'dock.nbt', (7, 5, 7), {**plate(7), (3, 1, 3): (X+'suit_dock', {**F, 'crate': 'false'}), **{(2+i % 3, 1, 2+i//3): (X+'suit_dock_part', {'cell': str(i), 'console': str(i == 3).lower()}) for i in range(9) if i != 4}})
+    for n in ('nanodock', 'editor'): structure(p/f'{n}.nbt', (7, 5, 7), {**plate(7), (3, 1, 3): (X+('nano_dock' if n == 'editor' else 'suit_dock'), {**F, 'crate': 'false'}), **{(2+i % 3, 1, 2+i//3): (X+('nano_dock_part' if n == 'editor' else 'suit_dock_part'), {'cell': str(i), 'console': str(i == 3).lower()}) for i in range(9) if i != 4}})
     structure(p/'network.nbt', (7, 5, 7), {**plate(7), **bench(1, 3), **cable(2), **cable(3), **cable(4), **rack(5, 3)})
 
 # ---------------------------------------------------------------- ligacao com gen_data
@@ -372,4 +373,4 @@ def check(src):
     for part in s.split('private static void ')[1:]:
         m = re.search(r's\.title\("(\w+)"', part)
         if m: n = len(re.findall(r'\bsay\(s,|showText\(', part.split('// ---- cenas')[0] if 'void say' not in part[:12] else '')); assert n == len(PONDER[m[1]])-2, (m[1], n, len(PONDER[m[1]])-2)
-    gui = (src/'client/screen/GuidePanel.java').read_text(encoding='utf-8'); assert set(re.findall(r'new Page\("(\w+)"', gui)) == set(GUIDE)
+    gui = (src/'client/screen/GuidePanel.java').read_text(encoding='utf-8'); assert set(re.findall(r'[ (]page\("(\w+)"', gui)) == set(GUIDE)

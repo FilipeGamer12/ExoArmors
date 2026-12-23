@@ -1,0 +1,59 @@
+{
+ "type": "exoarmors:assembly",
+ "ingredients": [
+  {
+   "item": "exoarmors:nano_brain",
+   "count": 1
+  },
+  {
+   "item": "exoarmors:hexalloy_scale",
+   "count": 8
+  },
+  {
+   "tag": "c:ingots/netherite",
+   "count": 2
+  },
+  {
+   "item": "exoarmors:coolant_cell",
+   "count": 1
+  },
+  {
+   "choose": [
+    {
+     "mod": "mekanismgenerators",
+     "items": [
+      {
+       "item": "mekanismgenerators:fission_fuel_assembly",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "mod": "mekanism",
+     "items": [
+      {
+       "item": "mekanism:radioactive_waste_barrel",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "items": [
+      {
+       "item": "minecraft:blast_furnace",
+       "count": 2
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "result": {
+  "id": "exoarmors:module_fission",
+  "count": 1
+ },
+ "energy": 300000,
+ "time": 400,
+ "order": 52,
+ "research": "exoarmors:mk4_fission"
+}

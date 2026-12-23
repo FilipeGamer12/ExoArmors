@@ -1,0 +1,28 @@
+{
+ "icon": "exoarmors:ai_chip",
+ "x": 9,
+ "y": 0,
+ "parents": [
+  "exoarmors:mk3_recall",
+  "exoarmors:mk3_drones",
+  "exoarmors:mk3_shield"
+ ],
+ "cost": [
+  {
+   "tier": 3,
+   "amount": 160
+  }
+ ],
+ "items": [
+  {
+   "item": "exoarmors:swarm_circuit",
+   "count": 4
+  },
+  {
+   "item": "minecraft:echo_shard",
+   "count": 2
+  }
+ ],
+ "energy": 200000,
+ "features": []
+}

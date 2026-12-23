@@ -1,0 +1,29 @@
+{
+ "type": "exoarmors:assembly",
+ "ingredients": [
+  {
+   "item": "exoarmors:ion_circuit",
+   "count": 1
+  },
+  {
+   "item": "exoarmors:ceramic_plate",
+   "count": 1
+  },
+  {
+   "item": "minecraft:blaze_powder",
+   "count": 4
+  },
+  {
+   "item": "minecraft:amethyst_shard",
+   "count": 4
+  }
+ ],
+ "result": {
+  "id": "exoarmors:module_heat_vision",
+  "count": 1
+ },
+ "energy": 25000,
+ "time": 160,
+ "order": 60,
+ "research": "exoarmors:module_tactical"
+}

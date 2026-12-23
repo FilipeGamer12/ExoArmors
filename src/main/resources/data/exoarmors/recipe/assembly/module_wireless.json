@@ -1,0 +1,29 @@
+{
+ "type": "exoarmors:assembly",
+ "ingredients": [
+  {
+   "item": "exoarmors:ion_circuit",
+   "count": 2
+  },
+  {
+   "item": "exoarmors:ion_cell",
+   "count": 2
+  },
+  {
+   "item": "exoarmors:nano_link",
+   "count": 1
+  },
+  {
+   "tag": "c:ingots/copper",
+   "count": 8
+  }
+ ],
+ "result": {
+  "id": "exoarmors:module_wireless",
+  "count": 1
+ },
+ "energy": 60000,
+ "time": 200,
+ "order": 59,
+ "research": "exoarmors:module_field"
+}

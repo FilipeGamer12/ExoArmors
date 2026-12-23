@@ -65,8 +65,8 @@ public final class DevTest {
     private static void all() {
         server(60, p -> {
             var rm = p.server.getRecipeManager();
-            check("montagens carregadas: " + rm.getAllRecipesFor(Reg.ASSEMBLY.get()).size(), rm.getAllRecipesFor(Reg.ASSEMBLY.get()).stream().filter(h -> h.id().getNamespace().equals("exoarmors")).count() == (ModList.get().isLoaded("ad_astra") ? 43 : 42));
-            check("17 pesquisas", p.registryAccess().registryOrThrow(ResearchNode.KEY).keySet().stream().filter(k -> k.getNamespace().equals("exoarmors")).count() == 17);
+            check("montagens carregadas: " + rm.getAllRecipesFor(Reg.ASSEMBLY.get()).size(), rm.getAllRecipesFor(Reg.ASSEMBLY.get()).stream().filter(h -> h.id().getNamespace().equals("exoarmors")).count() == 60 + (ModList.get().isLoaded("ad_astra") ? 1 : 0) + (ModList.get().isLoaded("avaritia") ? 1 : 0));
+            check("pesquisas", p.registryAccess().registryOrThrow(ResearchNode.KEY).keySet().stream().filter(k -> k.getNamespace().equals("exoarmors")).count() == (ModList.get().isLoaded("avaritia") ? 25 : 24));
             for (String[] m : new String[][]{{"create", "create_plate"}, {"create", "create_servo"}, {"ae2", "ae2_circuit"}, {"ae2", "ae2_nano_link"}, {"refinedstorage", "rs_circuit"}, {"mekanism", "mek_circuit"}, {"mekanism", "mek_scale"}, {"mekanism", "mek_cell"}})
                 check("receita " + m[1] + " (" + (ModList.get().isLoaded(m[0]) ? "mod presente" : "mod ausente") + ")", rm.byKey(ExoArmors.id("compat/" + m[1])).isPresent() == ModList.get().isLoaded(m[0]));
         });
@@ -319,6 +319,21 @@ public final class DevTest {
         if (PART.equals("12")) DevMore.docks();
         if (PART.equals("15")) DevMore.couplers();
         if (PART.equals("13")) DevMore.landing();
+        if (PART.equals("25")) DevNano.suit();
+        if (PART.equals("26")) DevNano.docks();
+        if (PART.equals("27")) DevNano.jervis();
+        if (PART.equals("30")) DevNano.screens();
+        if (PART.equals("31")) DevNano.beta();
+        if (PART.equals("32")) DevNano.aide();
+        if (PART.equals("33")) DevNano.maps();
+        if (PART.equals("36")) DevNano.reactorOpen();
+        if (PART.equals("45")) DevFour.sounds(); if (PART.equals("46")) DevFour.drones(); if (PART.equals("47")) DevFour.screens(); if (PART.equals("48")) DevFour.fusion(); if (PART.equals("50")) DevFour.shaders(); if (PART.equals("51")) DevFour.last();
+        if (PART.equals("40")) DevThree.docks();
+        if (PART.equals("41")) DevThree.power();
+        if (PART.equals("42")) DevThree.body();
+        if (PART.equals("43")) DevThree.pilot();
+        if (PART.equals("44")) DevThree.battery();
+        if (PART.equals("28") || PART.equals("29")) DevNano.compat(PART.equals("28"));
         if (PART.equals("16")) DevNext.base();
         if (PART.equals("17")) DevNext.swarm();
         if (PART.equals("22")) DevAddon.run();
@@ -328,6 +343,8 @@ public final class DevTest {
         if (PART.equals("8")) DevNew.space();
         if (PART.equals("9")) DevNew.ponder(0, 3);
         if (PART.equals("11")) DevNew.ponder(3, 6);
+        if (PART.equals("34")) DevNew.ponder(6, 7);
+        if (PART.equals("35")) DevNew.ponder(7, 8);
         at(20, () -> { ExoArmors.LOG.info("[DEVTEST] FIM"); mc.stop(); });
     }
     private static final class ResourceKey_ { static void nether(ServerPlayer p) { ServerLevel n = p.server.getLevel(Level.NETHER); for (BlockPos b : BlockPos.betweenClosed(-3, 99, -3, 3, 99, 3)) n.setBlockAndUpdate(b, Blocks.STONE.defaultBlockState()); for (BlockPos b : BlockPos.betweenClosed(-3, 100, -3, 3, 104, 3)) n.setBlockAndUpdate(b, Blocks.AIR.defaultBlockState()); p.teleportTo(n, .5, 100, .5, 0, 0); } }

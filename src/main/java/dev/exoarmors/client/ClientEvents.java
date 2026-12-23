@@ -33,16 +33,23 @@ import java.lang.Math;
 
 @Mod(value = ExoArmors.ID, dist = Dist.CLIENT)
 public final class ClientEvents {
-    /** So duas teclas: uma abre o menu radial, a outra usa o que estiver selecionado. */
-    public static final KeyMapping MENU = key("menu", GLFW.GLFW_KEY_V), USE = key("use", GLFW.GLFW_KEY_R), CALL = key("call", GLFW.GLFW_KEY_H);
+    /** V abre o menu de habilidades, R usa a escolhida, C abre os ajustes. */
+    public static final KeyMapping MENU = key("menu", GLFW.GLFW_KEY_V), USE = key("use", GLFW.GLFW_KEY_R), CALL = key("call", GLFW.GLFW_KEY_H), JERVIS = key("jervis", GLFW.GLFW_KEY_K), CONFIG = key("config", GLFW.GLFW_KEY_C);
+    /** Uma tecla propria para cada habilidade; nascem sem tecla e o jogador escolhe nas opcoes. */
+    public static final Map<Net.Key, KeyMapping> BINDS = new LinkedHashMap<>();
+    private static final EnumSet<Net.Key> DOWN = EnumSet.noneOf(Net.Key.class);
     private static List<net.minecraft.core.BlockPos> ports = List.of();
     private static final Map<Player, dev.exoarmors.block.RackBlockEntity> RACKS = new WeakHashMap<>();
-    static final Net.Key[] ORDER = {Net.Key.PRIMARY, Net.Key.SECONDARY, Net.Key.FLIGHT, Net.Key.MINING, Net.Key.NIGHT_VISION, Net.Key.SHIELD, Net.Key.BEAM};
-    /** Desenho da habilidade em icons.png; as posicoes 6 e 7 sao dos modulos e do HUD. */
-    static int icon(Net.Key k) { int i = Arrays.asList(ORDER).indexOf(k); return i == 6 ? 8 : i; }
+    static final Net.Key[] ORDER = {Net.Key.PRIMARY, Net.Key.SECONDARY, Net.Key.FLIGHT, Net.Key.MINING, Net.Key.NIGHT_VISION, Net.Key.SHIELD, Net.Key.BEAM, Net.Key.TOOLS, Net.Key.CLOAK, Net.Key.SHIFT, Net.Key.DOME, Net.Key.REACTOR, Net.Key.THERMAL};
+    static { for (Net.Key k : ORDER) BINDS.put(k, new KeyMapping("key.exoarmors.ability." + k.name().toLowerCase(Locale.ROOT), InputConstants.Type.KEYSYM, InputConstants.UNKNOWN.getValue(), "key.categories.exoarmors.abilities")); }
+    /** Desenho da habilidade em icons.png; as posicoes 6 e 7 sao dos modulos e do HUD, e dali em diante segue a ordem. */
+    static int icon(Net.Key k) { int i = Arrays.asList(ORDER).indexOf(k); return i >= 6 ? i + 2 : i; }
+    /** Ordem na roda e no HUD, por parentesco: ataque, defesa, visao, movimento, maos. A roda da a volta, entao as maos encostam no ataque. */
+    private static final List<Net.Key> KIN = List.of(Net.Key.PRIMARY, Net.Key.BEAM, Net.Key.SECONDARY, Net.Key.SHIELD, Net.Key.DOME, Net.Key.CLOAK, Net.Key.NIGHT_VISION, Net.Key.THERMAL, Net.Key.FLIGHT, Net.Key.SHIFT, Net.Key.TOOLS, Net.Key.MINING);
     private static boolean held(Net.Key k) { return k == Net.Key.PRIMARY || k == Net.Key.SECONDARY || k == Net.Key.BEAM; }
     static Net.Key selected = Net.Key.PRIMARY;
     private static Net.Key using; private static SuitType worn; private static final Map<SuitType, Net.Key> CHOSEN = new HashMap<>();
+    private static int calling, marking; private static final int HOLD = 7;
     private static boolean jumped; private static int tap; private static CameraType camera;
     private static KeyMapping key(String n, int k) { return new KeyMapping("key.exoarmors." + n, InputConstants.Type.KEYSYM, k, "key.categories.exoarmors"); }
 
@@ -56,15 +63,17 @@ public final class ClientEvents {
 
     public ClientEvents(IEventBus bus, ModContainer c) {
         c.registerExtensionPoint(IConfigScreenFactory.class, (IConfigScreenFactory) ConfigurationScreen::new);
-        bus.addListener((RegisterKeyMappingsEvent e) -> { e.register(MENU); e.register(USE); e.register(CALL); });
-        bus.addListener((RegisterMenuScreensEvent e) -> { e.register(Reg.BENCH_MENU.get(), BenchScreen::new); e.register(Reg.GENERATOR_MENU.get(), GeneratorScreen::new); e.register(Reg.DOCK_MENU.get(), DockScreen::new); e.register(Reg.CRATE_MENU.get(), CrateScreen::new); });
+        bus.addListener((RegisterKeyMappingsEvent e) -> { e.register(MENU); e.register(USE); e.register(CALL); e.register(JERVIS); e.register(CONFIG); BINDS.values().forEach(e::register); });
+        bus.addListener(ThermalFx::shaders); bus.addListener((ModelEvent.ModifyBakingResult e) -> e.getModels().replaceAll((id, m) -> id.id().equals(ExoArmors.id("exo_cable")) && !id.getVariant().equals("inventory") ? new CableModel(m) : m));
+        bus.addListener((net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent e) -> e.registerItem(new net.neoforged.neoforge.client.extensions.common.IClientItemExtensions() { @Override public BlockEntityWithoutLevelRenderer getCustomRenderer() { return NanoToolRenderer.get(); } }, Reg.NANO_TOOL.get()));
+        bus.addListener((RegisterMenuScreensEvent e) -> { e.register(Reg.BENCH_MENU.get(), BenchScreen::new); e.register(Reg.GENERATOR_MENU.get(), GeneratorScreen::new); e.register(Reg.REACTOR_MENU.get(), ReactorScreen::new); e.register(Reg.DOCK_MENU.get(), DockScreen::new); e.register(Reg.CRATE_MENU.get(), CrateScreen::new); });
         bus.addListener((RegisterGuiLayersEvent e) -> e.registerBelow(VanillaGuiLayers.CHAT, ExoArmors.id("hud"), Hud::render));
-        bus.addListener((EntityRenderersEvent.RegisterLayerDefinitions e) -> { for (SuitType t : SuitType.values()) e.registerLayerDefinition(ExoSuitModel.layer(t), () -> ExoSuitModel.build(t)); e.registerLayerDefinition(DockModel.LAYER, () -> ExoSuitModel.build("dock", new ArrayList<>())); e.registerLayerDefinition(RackModel.FRAME, () -> ExoSuitModel.build("rack", new ArrayList<>())); e.registerLayerDefinition(RackModel.OPEN, () -> ExoSuitModel.build("mk1_open", new ArrayList<>())); });
+        bus.addListener((EntityRenderersEvent.RegisterLayerDefinitions e) -> { for (SuitType t : SuitType.values()) e.registerLayerDefinition(ExoSuitModel.layer(t), () -> ExoSuitModel.build(t)); e.registerLayerDefinition(DockModel.LAYER, () -> ExoSuitModel.build("dock", new ArrayList<>())); e.registerLayerDefinition(DockModel.NANO, () -> ExoSuitModel.build("nano_dock", new ArrayList<>())); e.registerLayerDefinition(RackModel.FRAME, () -> ExoSuitModel.build("rack", new ArrayList<>())); e.registerLayerDefinition(RackModel.OPEN, () -> ExoSuitModel.build("mk1_open", new ArrayList<>())); });
         bus.addListener((EntityRenderersEvent.RegisterRenderers e) -> {
             e.registerEntityRenderer(Reg.BOLT.get(), Renderers.Bolt::new);
-            e.registerEntityRenderer(Reg.PIECE.get(), Renderers.Piece::new);
+            e.registerEntityRenderer(Reg.PIECE.get(), Renderers.Piece::new); e.registerEntityRenderer(Reg.OPEN_SUIT.get(), Renderers.OpenSuit::new);
             e.registerBlockEntityRenderer(Reg.BENCH_BE.get(), x -> new BenchModel());
-            e.registerBlockEntityRenderer(Reg.DOCK_BE.get(), x -> new DockModel(x.bakeLayer(DockModel.LAYER))); e.registerBlockEntityRenderer(Reg.RACK_BE.get(), x -> new RackModel(x.bakeLayer(RackModel.FRAME), x.bakeLayer(RackModel.OPEN)));
+            e.registerBlockEntityRenderer(Reg.DOCK_BE.get(), x -> new DockModel(x.bakeLayer(DockModel.LAYER), x.bakeLayer(DockModel.NANO))); e.registerBlockEntityRenderer(Reg.RACK_BE.get(), x -> new RackModel(x.bakeLayer(RackModel.FRAME), x.bakeLayer(RackModel.OPEN)));
         });
         bus.addListener(ClientEvents::layers);
         bus.addListener((net.neoforged.fml.event.lifecycle.FMLClientSetupEvent e) -> e.enqueueWork(ClientCompat::setup));
@@ -77,6 +86,11 @@ public final class ClientEvents {
             public void gain(Net.Gain x) { Hud.gain(x); }
             public void links(Net.LinkSync l) { ports = l.ports(); }
             public void fx(Net.Fx f) { ClientEvents.fx(f); }
+            public void design(Net.DesignData d) { NanoModel.learn(d); }
+            public void say(Net.JervisSay s) { JervisClient.say(s.lines(), s.tone()); }
+            public void blips(Net.Blips b) { JervisClient.blips(b); }
+            public void places(Net.Places p) { JervisClient.places(p); }
+            public void flee(Net.Flee f) { JervisClient.flee(f); }
         };
         var g = net.neoforged.neoforge.common.NeoForge.EVENT_BUS;
         g.addListener(ClientEvents::tick); g.addListener(ClientEvents::arm); g.addListener(ClientEvents::fov); g.addListener(ClientEvents::stage); g.addListener(ClientEvents::move); g.addListener(ClientEvents::shake);
@@ -85,8 +99,9 @@ public final class ClientEvents {
             if (p != null && Suit.state(p).has(SuitState.DOCKED) && n.getNamespace().equals("minecraft") && !n.equals(VanillaGuiLayers.CHAT) && !n.equals(VanillaGuiLayers.TITLE) && !n.equals(VanillaGuiLayers.DEBUG_OVERLAY)) e.setCanceled(true);
         });
         g.addListener(EventPriority.LOWEST, ClientEvents::tiltPre); g.addListener(EventPriority.HIGHEST, ClientEvents::tiltPost);
+        g.addListener((RenderNameTagEvent e) -> { if (e.getEntity() instanceof Player p && Suit.state(p).has(SuitState.CLOAK)) e.setCanRender(net.neoforged.neoforge.common.util.TriState.FALSE); });
         g.addListener(EventPriority.LOWEST, ClientEvents::hidePre); g.addListener(ClientEvents::hidePost);
-        g.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> { BEAMS.clear(); CRACKS.clear(); staged = false; ports = List.of(); Hud.scan = null; boosting = false; using = null; camera = null; });
+        g.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> { BEAMS.clear(); CRACKS.clear(); staged = false; ports = List.of(); Hud.scan = null; NanoModel.clear(); JervisClient.clear(); DOWN.clear(); boosting = false; using = null; camera = null; });
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
@@ -116,18 +131,30 @@ public final class ClientEvents {
         LocalPlayer p = mc.player;
         if (p == null || mc.level == null || mc.isPaused()) return;
         for (Entity x : mc.level.entitiesForRendering()) if (x instanceof LivingEntity l && (Suit.wearing(l) || x instanceof Player)) { SuitAnim.of(x).tick(l); trail(l); }
-        Hud.tick(mc, p);
+        Hud.tick(mc, p); SuitSounds.tick(mc); ThermalFx.tick(mc, p);
         SuitState s = Suit.state(p);
         docked(mc, p, s);
         List<Net.Key> can = available(p);
         SuitType now = Suit.core(p); if (now != worn) { worn = now; selected = CHOSEN.getOrDefault(now, Net.Key.PRIMARY); } // cada armadura lembra a propria escolha
         if (!can.contains(selected)) selected = can.isEmpty() ? Net.Key.PRIMARY : can.get(0);
         while (MENU.consumeClick()) if (mc.screen == null && !can.isEmpty()) openMenu(mc, p, can);
-        while (CALL.consumeClick()) if (mc.screen == null && !s.has(SuitState.DOCKED)) send(Net.Key.CALL, true); // chama; se ja estiver vestindo, devolve
+        while (CONFIG.consumeClick()) if (mc.screen == null && !s.has(SuitState.DOCKED)) configMenu(mc, p);
+        while (CALL.consumeClick()) if (mc.screen == null && !s.has(SuitState.DOCKED) && calling == 0) calling = 1;
+        if (calling > 0) { // toque: chama ou devolve; segurar: abre a roda com tudo que da para vestir
+            if (!CALL.isDown()) { if (calling < HOLD) send(Net.Key.CALL, true); calling = 0; } else if (calling < HOLD && ++calling == HOLD) send(Net.Key.CALL_MENU, true);
+        }
+        JervisClient.maps(mc, p);
+        while (JERVIS.consumeClick()) if (mc.screen == null && !s.has(SuitState.DOCKED)) { if (JervisClient.on()) JervisClient.menu(mc, p); else p.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.exoarmors.fail.need_jervis").withColor(0xFF6B5A), true); }
         boolean down = mc.screen == null && USE.isDown() && !s.has(SuitState.DOCKED);
-        if (down && using == null && can.contains(selected)) send(using = selected, true);
+        if (down && using == null && can.contains(selected)) { using = selected; if (selected == Net.Key.TOOLS) toolMenu(mc, p); else send(using, true); }
         if (!down && using != null) { if (held(using)) send(using, false); using = null; }
+        if (mc.screen == null && mc.options.keyAttack.isDown()) { if (marking++ % 5 == 0 && SuitType.like(Suit.core(p), SuitType.MK3)) for (Entity x : mc.level.entitiesForRendering()) if (x instanceof dev.exoarmors.entity.ExoBolt q && q.kind() == dev.exoarmors.entity.ExoBolt.DRONE && q.getOwner() == p) { send(Net.Key.MARK, true); break; } } else marking = 0; // aponta o alvo dos zangoes
         while (USE.consumeClick()) {} // o pressionar ja foi tratado acima
+        for (var e2 : BINDS.entrySet()) { // atalhos diretos: mesma acao, sem passar pela roda
+            Net.Key k = e2.getKey(); KeyMapping m = e2.getValue(); boolean on = !m.isUnbound() && mc.screen == null && m.isDown() && !s.has(SuitState.DOCKED); while (m.consumeClick()) {}
+            if (on && DOWN.add(k)) { if (!can.contains(k) && !(k == Net.Key.REACTOR && dev.exoarmors.block.ReactorMenu.has(p))) { if (Suit.wearing(p)) p.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.exoarmors.fail.not_here").withColor(0xFF6B5A), true); } else if (k == Net.Key.TOOLS) toolMenu(mc, p, m); else send(k, true); }
+            if (!on && DOWN.remove(k) && held(k)) send(k, false);
+        }
         // MK1: agachar + pular solta o vapor. MK2 e MK3: pular duas vezes levanta voo, como no criativo.
         boolean jump = p.input.jumping;
         if (jump && !jumped && mc.screen == null) {
@@ -137,9 +164,10 @@ public final class ClientEvents {
         jumped = jump; if (tap > 0) tap--;
         if (SuitType.like(Suit.core(p), SuitType.MK3) && Suit.core(p).secondary == null && p.getCooldowns().getCooldownPercent(p.getItemBySlot(EquipmentSlot.CHEST).getItem(), 0) > .96f) SuitAnim.of(p).drones = 0;
         boolean fly = s.has(SuitState.FLIGHT) && p.getAbilities().flying && Suit.canFly(p);
-        boolean b = fly && mc.options.keySprint.isDown() && p.input.forwardImpulse > 0;
+        Vec3 auto = JervisClient.pilot(mc, p); SuitAnim.of(p).steer(p, auto == null ? Float.NaN : JervisClient.headingYaw, JervisClient.headingPitch); boolean b = auto != null && auto.lengthSqr() > .3 || fly && mc.options.keySprint.isDown() && p.input.forwardImpulse > 0;
         if (b != boosting) { send(Net.Key.BOOST, boosting = b); vel = p.getDeltaMovement(); }
-        if (SuitAnim.of(p).planted()) p.setDeltaMovement(0, Math.min(0, p.getDeltaMovement().y), 0); // crava no lugar
+        if (auto != null) { p.setDeltaMovement(auto); p.resetFallDistance(); vel = auto; }
+        else if (SuitAnim.of(p).planted()) p.setDeltaMovement(0, Math.min(0, p.getDeltaMovement().y), 0); // crava no lugar
         else if (b && s.has(SuitState.BOOST)) {
             double sp = ExoConfig.get(ExoConfig.of(Suit.core(p)).flightSpeed);
             if (p.horizontalCollision) vel = vel.scale(.4);
@@ -159,33 +187,56 @@ public final class ClientEvents {
             if (dev.exoarmors.data.Research.feature(p, dev.exoarmors.data.Research.MINING)) l.add(Net.Key.MINING);
             if (h != null && !SuitType.like(h, SuitType.MK1) && dev.exoarmors.data.Research.feature(p, dev.exoarmors.data.Research.NIGHT_VISION)) l.add(Net.Key.NIGHT_VISION);
             if (SuitType.like(t, SuitType.MK3) && dev.exoarmors.data.Research.feature(p, dev.exoarmors.data.Research.SHIELD)) l.add(Net.Key.SHIELD);
+            if (t == SuitType.MK4) { if (ExoConfig.get(ExoConfig.NANO_TOOLS)) l.add(Net.Key.TOOLS); l.add(Net.Key.CLOAK); if (dev.exoarmors.data.Modules.active(p, dev.exoarmors.data.SuitModule.SPACE_SHIFT) > 0) l.add(Net.Key.SHIFT); if (dev.exoarmors.data.Research.feature(p, dev.exoarmors.data.Research.SHIELD)) l.add(Net.Key.DOME); }
+            if (SuitServer.canThermal(p)) l.add(Net.Key.THERMAL);
         }
+        l.sort(Comparator.comparingInt(KIN::indexOf));
         return l;
     }
     static boolean active(Player p, Net.Key k) {
         SuitState s = Suit.state(p);
-        return switch (k) { case FLIGHT -> s.has(SuitState.FLIGHT); case MINING -> s.has(SuitState.MINING); case NIGHT_VISION -> s.has(SuitState.NIGHT_VISION); case SHIELD -> s.has(SuitState.SHIELD); default -> false; };
+        return switch (k) { case FLIGHT -> s.has(SuitState.FLIGHT); case MINING -> s.has(SuitState.MINING); case NIGHT_VISION -> s.has(SuitState.NIGHT_VISION); case SHIELD -> s.has(SuitState.SHIELD); case CLOAK -> s.has(SuitState.CLOAK); case SHIFT -> s.has(SuitState.SHIFTING); case TOOLS -> s.tool() != 1; case DOME -> s.has(SuitState.DOME); case THERMAL -> s.has(SuitState.THERMAL); case REACTOR -> dev.exoarmors.data.Reactor.of(p.getItemBySlot(EquipmentSlot.CHEST)).out() > 0; default -> false; };
     }
     static String keyId(Net.Key k, SuitType t) {
         if (t != null && (k == Net.Key.PRIMARY && t.primary != null || k == Net.Key.SECONDARY && t.secondary != null)) return "ability." + t.key.getNamespace() + "." + k.name().toLowerCase(Locale.ROOT) + "." + t.id;
         return "ability.exoarmors." + k.name().toLowerCase(Locale.ROOT) + (k == Net.Key.PRIMARY || k == Net.Key.SECONDARY ? "." + (t == null ? "mk2" : t.base.id) : ""); }
     public static void openMenu(Minecraft mc, LocalPlayer p, List<Net.Key> can) {
         int c = Hud.accent(p); SuitType t = Suit.core(p); List<RadialScreen.Entry> l = new ArrayList<>();
-        for (Net.Key k : can) l.add(new RadialScreen.Entry(net.minecraft.network.chat.Component.translatable(keyId(k, t)), net.minecraft.network.chat.Component.translatable(keyId(k, t) + ".info"), c, active(p, k), (g, x, y, hot) -> Hud.icon(g, icon(k), x - 12, y - 12, 24, hot ? 0xFFFFFF : c, 1)));
-        l.add(new RadialScreen.Entry(net.minecraft.network.chat.Component.translatable("screen.exoarmors.hud"), net.minecraft.network.chat.Component.translatable("ability.exoarmors.hud.info"), 0x9AA8B6, false, (g, x, y, hot) -> Hud.icon(g, 7, x - 12, y - 12, 24, hot ? 0xFFFFFF : 0x9AA8B6, 1)));
-        boolean mods = Arrays.stream(Suit.SLOTS).anyMatch(q -> !dev.exoarmors.data.Modules.of(p.getItemBySlot(q)).levels().isEmpty()); // so aparece quando ha o que ligar
-        if (mods) l.add(new RadialScreen.Entry(net.minecraft.network.chat.Component.translatable("screen.exoarmors.modules"), net.minecraft.network.chat.Component.translatable("ability.exoarmors.modules.info"), 0x46D6C4, false, (g, x, y, hot) -> Hud.icon(g, 6, x - 12, y - 12, 24, hot ? 0xFFFFFF : 0x46D6C4, 1)));
-        mc.setScreen(new RadialScreen(net.minecraft.network.chat.Component.translatable("screen.exoarmors.radial"), l, MENU, false, i -> { if (i == can.size()) mc.setScreen(new HudScreen()); else if (i > can.size()) mc.setScreen(new ModuleScreen(null)); else { selected = can.get(i); CHOSEN.put(t, selected); Hud.flash = 30; } }).steam(SuitType.like(t, SuitType.MK1)).neon(SuitType.like(t, SuitType.MK3)));
+        for (Net.Key k : can) l.add(new RadialScreen.Entry(named(k, t), net.minecraft.network.chat.Component.translatable(keyId(k, t) + ".info"), c, active(p, k), (g, x, y, hot) -> Hud.icon(g, icon(k), x - 12, y - 12, 24, hot ? 0xFFFFFF : c, 1)));
+        mc.setScreen(new RadialScreen(net.minecraft.network.chat.Component.translatable("screen.exoarmors.radial"), l, MENU, can.size() > 9, i -> { selected = can.get(i); CHOSEN.put(t, selected); Hud.flash = 30; }).steam(SuitType.like(t, SuitType.MK1)).neon(SuitType.like(t, SuitType.MK3)));
+    }
+    /** Nome da habilidade e, se houver, a tecla propria dela. */
+    private static net.minecraft.network.chat.Component named(Net.Key k, SuitType t) { var n = net.minecraft.network.chat.Component.translatable(keyId(k, t)); KeyMapping m = BINDS.get(k); return m == null || m.isUnbound() ? n : n.append("  [").append(m.getTranslatedKeyMessage()).append("]"); }
+    /** Ajustes: HUD, modulos, reator, carregador e atalhos. Os que nao servem para esta armadura nao aparecem. */
+    public static void configMenu(Minecraft mc, LocalPlayer p) {
+        SuitType t = Suit.core(p); int c = t == null ? 0x46D6C4 : Hud.accent(p); List<RadialScreen.Entry> l = new ArrayList<>(); List<Runnable> go = new ArrayList<>();
+        entry(l, go, "hud", 7, 0x9AA8B6, false, () -> mc.setScreen(new HudScreen()));
+        if (Arrays.stream(Suit.SLOTS).anyMatch(q -> !dev.exoarmors.data.Modules.of(p.getItemBySlot(q)).levels().isEmpty())) entry(l, go, "modules", 6, 0x46D6C4, false, () -> mc.setScreen(new ModuleScreen(null)));
+        if (dev.exoarmors.block.ReactorMenu.has(p)) entry(l, go, "reactor", icon(Net.Key.REACTOR), 0x9BE84A, active(p, Net.Key.REACTOR), () -> send(Net.Key.REACTOR, true));
+        if (dev.exoarmors.data.Modules.of(p.getItemBySlot(EquipmentSlot.LEGS)).levels().containsKey(dev.exoarmors.data.SuitModule.WIRELESS)) entry(l, go, "charger", 15, 0xFFC23C, dev.exoarmors.data.Modules.active(p, dev.exoarmors.data.SuitModule.WIRELESS) > 0, () -> mc.setScreen(new ChargerScreen()));
+        entry(l, go, "keys", 16, c, false, () -> mc.setScreen(new net.minecraft.client.gui.screens.options.controls.KeyBindsScreen(null, mc.options)));
+        mc.setScreen(new RadialScreen(net.minecraft.network.chat.Component.translatable("screen.exoarmors.config"), l, CONFIG, false, i -> go.get(i).run()).steam(SuitType.like(t, SuitType.MK1)).neon(SuitType.like(t, SuitType.MK3)));
+    }
+    private static void entry(List<RadialScreen.Entry> l, List<Runnable> go, String k, int icon, int c, boolean on, Runnable r) { l.add(new RadialScreen.Entry(net.minecraft.network.chat.Component.translatable("config.exoarmors." + k), net.minecraft.network.chat.Component.translatable("config.exoarmors." + k + ".info"), c, on, (g, x, y, hot) -> Hud.icon(g, icon, x - 12, y - 12, 24, hot ? 0xFFFFFF : c, 1))); go.add(r); }
+    /** Em que a mao da MK4 se molda. */
+    static void toolMenu(Minecraft mc, LocalPlayer p) { toolMenu(mc, p, USE); }
+    private static void toolMenu(Minecraft mc, LocalPlayer p, KeyMapping key) {
+        SuitState s = Suit.state(p); int c = Hud.accent(p); List<RadialScreen.Entry> l = new ArrayList<>();
+        for (int i = 0; i < 2; i++) { int k = i; l.add(new RadialScreen.Entry(net.minecraft.network.chat.Component.translatable("nano.exoarmors.tool." + (i == 0 ? "auto" : "off")), net.minecraft.network.chat.Component.translatable("nano.exoarmors.tool." + (i == 0 ? "auto" : "off") + ".info"), i == 0 ? c : 0x9AA8B6, s.tool() == i, NanoIcons.radial(k, k == 0 ? c : 0x8A98A6))); }
+        for (int i = 0; i < dev.exoarmors.item.NanoToolItem.KINDS; i++) { l.add(new RadialScreen.Entry(net.minecraft.network.chat.Component.translatable("item.exoarmors.nano_tool." + dev.exoarmors.item.NanoToolItem.NAMES[i]), net.minecraft.network.chat.Component.translatable("nano.exoarmors.tool.fixed"), c, s.tool() == i + 2, NanoIcons.radial(NanoIcons.TOOL + i, c))); }
+        int now = s.precision(); l.add(new RadialScreen.Entry(net.minecraft.network.chat.Component.translatable("nano.exoarmors.precision." + now), net.minecraft.network.chat.Component.translatable("nano.exoarmors.precision.info"), 0xFFD27A, now > 0, NanoIcons.radial(NanoIcons.PRECISION + now, 0xFFD27A)));
+        mc.setScreen(new RadialScreen(net.minecraft.network.chat.Component.translatable("ability.exoarmors.tools"), l, key, true, i -> PacketDistributor.sendToServer(i < 10 ? new Net.ToolPick(i, now) : new Net.ToolPick(s.tool(), (now + 1) % 3))).neon(true));
     }
     /** Mais de uma armadura chamavel: escolhe enquanto segura a tecla de uso. */
     private static void wheel(Net.DockList d) {
         Minecraft mc = Minecraft.getInstance(); if (mc.player == null || mc.screen != null) return;
         List<RadialScreen.Entry> l = new ArrayList<>();
         for (Net.DockEntry e : d.docks()) {
-            SuitType t = e.suit(); if (t == null) continue;
+            SuitType t = e.suit(); if (t == null) continue; boolean core = e.bay() == SuitServer.CORE, worn = e.bay() == SuitServer.WORN;
             boolean here = e.pos().dimension() == mc.level.dimension();
             String where = here ? (int) Math.sqrt(e.pos().pos().distToCenterSqr(mc.player.position())) + " m" : e.pos().dimension().location().getPath();
-            l.add(new RadialScreen.Entry(t.title(), net.minecraft.network.chat.Component.translatable("screen.exoarmors.wheel.info", e.percent(), e.pieces(), where), e.paint().light(), false,
+            if (!e.name().isEmpty()) where = e.name() + ", " + where; String at = where;
+            l.add(new RadialScreen.Entry(worn ? net.minecraft.network.chat.Component.translatable("screen.exoarmors.wheel.worn", t.title()) : e.favorite() ? net.minecraft.network.chat.Component.literal("\u2605 ").append(t.title()) : t.title(), net.minecraft.network.chat.Component.translatable("screen.exoarmors.wheel.info", e.percent(), e.pieces(), core || worn ? net.minecraft.network.chat.Component.translatable("screen.exoarmors.wheel." + (core ? "core" : "on")) : at), e.paint().light(), false,
                     (g, x, y, hot) -> SuitPreview.draw(g, t, e.paint(), x, y, hot ? 23 : 19, hot ? (System.currentTimeMillis() % 4000) / 4000f * 360 : 20)));
         }
         mc.setScreen(new RadialScreen(net.minecraft.network.chat.Component.translatable("screen.exoarmors.wheel"), l, CALL, true, i -> PacketDistributor.sendToServer(new Net.CallFrom(d.docks().get(i).pos(), d.docks().get(i).bay()))));
@@ -233,14 +284,14 @@ public final class ClientEvents {
         if (k < .01f) return;
         e.setPitch(e.getPitch() + Mth.sin(t * 2.9f) * k); e.setYaw(e.getYaw() + Mth.sin(t * 2.3f + 1) * k * .7f); e.setRoll(e.getRoll() + Mth.sin(t * 1.9f) * k * .8f);
     }
-    private static void send(Net.Key k, boolean on) { PacketDistributor.sendToServer(new Net.Input(k.ordinal(), on)); }
+    static void send(Net.Key k, boolean on) { PacketDistributor.sendToServer(new Net.Input(k.ordinal(), on)); }
 
     private static void trail(LivingEntity e) {
         if (!(e instanceof Player p) || Suit.core(e) == null) return;
         SuitState s = Suit.state(p);
         var r = e.getRandom();
         SuitType t = Suit.core(e);
-        if (SuitType.like(t, SuitType.MK1) && e.tickCount % (s.has(SuitState.FIRING) ? 2 : 9) == 0) { // fumaca das chamines
+        if (SuitType.like(t, SuitType.MK1) && !s.has(SuitState.FIRING) && e.tickCount % 9 == 0) { // fumaca das chamines
             Vec3 b = Vec3.directionFromRotation(0, p.yBodyRot).scale(-.38);
             e.level().addParticle(ParticleTypes.SMOKE, e.getX() + b.x, e.getY() + 2.05, e.getZ() + b.z, 0, .05, 0);
         }
@@ -266,7 +317,7 @@ public final class ClientEvents {
             m.hat.copyFrom(m.head); return;
         }
         if (Suit.core(p) == null) return;
-        SuitAnim a = SuitAnim.of(p);
+        SuitAnim a = SuitAnim.of(p); if (!Float.isNaN(a.steerYaw)) m.head.yRot = Mth.clamp(m.head.yRot, -1.25f, 1.25f); // olhando para tras no piloto automatico o pescoco tem limite
         float pt = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
         float w = SuitAnim.l(pt, a.wingsO, a.wings), b = SuitAnim.l(pt, a.boostO, a.boost), f = SuitAnim.l(pt, a.fireO, a.fire), s = SuitAnim.l(pt, a.slamO, a.slam);
         if (w > .01f) {
@@ -299,7 +350,7 @@ public final class ClientEvents {
     private static final Set<HumanoidModel<?>> LEANED = Collections.newSetFromMap(new WeakHashMap<>());
     private static void turn(ModelPart q, float k, float x, float y, float z) { q.xRot = Mth.lerp(k, q.xRot, x); q.yRot = Mth.lerp(k, q.yRot, y); q.zRot = Mth.lerp(k, q.zRot, z); }
     /** Inclinacao do corpo em impulso: 90 graus deitado ao voar na horizontal. */
-    private static float tilt(Player p, float pt) { return Mth.clamp(90 + p.getViewXRot(pt), 5, 175) * .88f; }
+    private static float tilt(Player p, float pt) { SuitAnim a = SuitAnim.of(p); return Mth.clamp(90 + (Float.isNaN(a.steerYaw) ? p.getViewXRot(pt) : a.steerPitch), 5, 175) * .88f; }
 
     private static float bodyTilt(Player p, float pt) {
         SuitAnim a = SuitAnim.of(p);
@@ -323,8 +374,8 @@ public final class ClientEvents {
     private static void tiltPost(RenderPlayerEvent.Post e) { if (TILTED.remove(e.getEntity())) e.getPoseStack().popPose(); }
 
     // A armadura substitui o corpo: as partes cobertas somem para permitir juntas finas.
-    private static void hidePre(RenderLivingEvent.Pre<?, ?> e) { hide(e.getEntity(), e.getRenderer().getModel(), false); }
-    private static void hidePost(RenderLivingEvent.Post<?, ?> e) { if (!(e.getEntity() instanceof Player)) hide(e.getEntity(), e.getRenderer().getModel(), true); }
+    private static void hidePre(RenderLivingEvent.Pre<?, ?> e) { NanoToolRenderer.holder = e.getEntity(); hide(e.getEntity(), e.getRenderer().getModel(), false); }
+    private static void hidePost(RenderLivingEvent.Post<?, ?> e) { NanoToolRenderer.holder = null; if (!(e.getEntity() instanceof Player)) hide(e.getEntity(), e.getRenderer().getModel(), true); }
     private static void hide(LivingEntity e, EntityModel<?> model, boolean v) {
         if (!(model instanceof HumanoidModel<?> m)) return;
         PlayerModel<?> q = model instanceof PlayerModel<?> x ? x : null;
@@ -367,8 +418,10 @@ public final class ClientEvents {
         }
         buf.endBatch(CRACK);
     }
+    /** O feixe na visao termica: enquanto dura, e o que ha de mais quente em cena. */
+    static void heat(VertexConsumer v, Vec3 cam) { long now = System.nanoTime(); for (Beam b : BEAMS) { float k = 1 - (now - b.born) / 700_000_000f; if (k <= 0) continue; ShieldFx.ribbon(v, b.from.subtract(cam), b.to.subtract(cam), .3f + .8f * k, .3f + .8f * k, 0, k, k); ShieldFx.disc(v, b.to.subtract(cam), .6f + 1.4f * k, 0, k); } }
     private static void stage(RenderLevelStageEvent e) {
-        if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) { Hud.capture(e); return; }
+        if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) { Hud.capture(e); ThermalFx.render(e); return; }
         if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES && Minecraft.getInstance().level != null) {
             Vec3 eye = e.getCamera().getPosition(); var out = Minecraft.getInstance().renderBuffers().bufferSource();
             if (!ports.isEmpty()) CouplerModel.render(new PoseStack(), out, Minecraft.getInstance().level, ports, eye);
@@ -382,6 +435,8 @@ public final class ClientEvents {
         for (Player p : mc.level.players()) {
             SuitAnim a = SuitAnim.of(p); int rgb = dev.exoarmors.data.Paint.light(p); boolean self = p == mc.player && mc.options.getCameraType().isFirstPerson();
             float sh = SuitAnim.l(pt, a.shieldO, a.shield), ch = SuitAnim.l(pt, a.chargeO, a.charge), age = p.tickCount + pt;
+            float go = 1, ret = 0; int gc = rgb; for (int i = 0; i < 4; i++) { if (Suit.at(p, Suit.SLOTS[i]) == SuitType.MK4) go = Math.min(go, SuitAnim.l(pt, a.assembleO[i], a.assemble[i])); if (a.ghost[i] > 0) { ret = Math.max(ret, SuitAnim.l(pt, a.ghostO[i], a.ghost[i])); gc = a.ghostPaint[i].light(); } }
+            if ((go < 1 || ret > 0) && !self) { Vec3 c = p.getPosition(pt); ps.pushPose(); ps.translate(c.x - cam.x, c.y - cam.y, c.z - cam.z); NanoFx.shroud(ps, buf, ret > 0 ? ret : go, age, gc, .95f, 1.85f); ps.popPose(); }
             if (sh > .01f) {
                 Vec3 c = p.getPosition(pt).add(0, p.getBbHeight() * .5, 0), eye = cam.subtract(c).normalize(); List<ShieldFx.Hit> hits = new ArrayList<>();
                 for (double[] h : a.hits) hits.add(new ShieldFx.Hit(new Vec3(h[0], h[1], h[2]), (float) h[3] + pt));
@@ -389,6 +444,10 @@ public final class ClientEvents {
                 ShieldFx.render(ps, buf, self ? p.getViewVector(pt) : eye, sh, age, rgb, hits, self ? .3f : 1, 0); ps.popPose();
             }
             float br = SuitAnim.l(pt, a.shatterO, a.shatter);
+            float dome = SuitAnim.l(pt, a.domeO, a.dome); if (dome > .01f) { // mesma malha do escudo, esticada numa cupula
+                double r = Dome.radius(); Vec3 c = p.getPosition(pt).add(0, .4, 0), eye = cam.subtract(c).normalize(); List<ShieldFx.Hit> hits = new ArrayList<>(); for (double[] h : a.hits) hits.add(new ShieldFx.Hit(new Vec3(h[0], h[1], h[2]), (float) h[3] + pt)); boolean within = cam.distanceTo(c) < r;
+                ps.pushPose(); ps.translate(c.x - cam.x, c.y - cam.y, c.z - cam.z); ps.scale((float) (r / 1.02), (float) (r / 1.32), (float) (r / 1.02)); ShieldFx.render(ps, buf, eye, dome, age, rgb, hits, within ? .28f : .8f, 0); ps.popPose();
+            }
             if (br > .01f) {
                 Vec3 c = p.getPosition(pt).add(0, p.getBbHeight() * .5, 0); ps.pushPose(); ps.translate(c.x - cam.x, c.y - cam.y, c.z - cam.z);
                 ShieldFx.render(ps, buf, self ? p.getViewVector(pt) : cam.subtract(c).normalize(), 1, age, rgb, List.of(), 1, 1 - br * br); ps.popPose();

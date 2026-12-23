@@ -20,6 +20,14 @@ import net.minecraft.world.phys.Vec3;
 /** Peca de armadura voando: ate o dono (chamada) ou de volta para a doca. Nunca perde o item. */
 public class SuitPieceEntity extends Entity {
     private static final EntityDataAccessor<ItemStack> ITEM = SynchedEntityData.defineId(SuitPieceEntity.class, EntityDataSerializers.ITEM_STACK);
+    /** Verdadeiro: a armadura inteira voando como uma nuvem de nanobos (MK4). */
+    private static final EntityDataAccessor<Boolean> SWARM = SynchedEntityData.defineId(SuitPieceEntity.class, EntityDataSerializers.BOOLEAN);
+    private final java.util.List<ItemStack> load = new java.util.ArrayList<>(); private boolean rush;
+    public SuitPieceEntity carry(java.util.List<ItemStack> all) { load.clear(); all.forEach(s -> load.add(s.copy())); entityData.set(SWARM, true); return this; }
+    /** Emergencia: sem espera e no dobro da velocidade. */
+    public SuitPieceEntity rush() { rush = true; delay = 0; return this; }
+    public boolean swarm() { return entityData.get(SWARM); }
+    private java.util.List<ItemStack> all() { return load.isEmpty() ? java.util.List.of(item()) : java.util.List.copyOf(load); }
     private UUID owner;
     private BlockPos home;   // != null: voltando para a doca
     private int delay, age, bay = -1; private Vec3 away;
@@ -36,7 +44,7 @@ public class SuitPieceEntity extends Entity {
     /** Vaga da doca reservada para esta peca. */
     public SuitPieceEntity bay(int b) { bay = b; return this; }
     public ItemStack item() { return entityData.get(ITEM); }
-    @Override protected void defineSynchedData(SynchedEntityData.Builder b) { b.define(ITEM, ItemStack.EMPTY); }
+    @Override protected void defineSynchedData(SynchedEntityData.Builder b) { b.define(ITEM, ItemStack.EMPTY); b.define(SWARM, false); }
 
     @Override public void tick() {
         super.tick();
@@ -54,55 +62,58 @@ public class SuitPieceEntity extends Entity {
         Vec3 goal;
         if (home != null) goal = home.getCenter().add(0, 1, 0);
         else if (p != null && p.isAlive() && p.level() == l) goal = p.position().add(0, height(), 0);
-        else { drop(); return; }
+        else { all().forEach(this::drop); discard(); return; }
 
         Vec3 to = goal.subtract(position());
         double d = to.length();
         if (age > delay && (d < 1.1 || age > 300)) { if (home != null) store(l); else equip(p); return; }
         if (age <= delay) setDeltaMovement(getDeltaMovement().scale(.94));
         else {
-            double sp = Math.min(2.6, .25 + (age - delay) * .07) * Math.min(1, .35 + d / 6);
+            double sp = Math.min(2.6, .25 + (age - delay) * .07) * Math.min(1, .35 + d / 6) * (rush ? 2 : 1);
             Vec3 want = to.normalize().scale(sp);
             setDeltaMovement(getDeltaMovement().lerp(want, d < 4 ? .55 : .2));
         }
         setPos(position().add(getDeltaMovement())); hasImpulse = true;
     }
     private double height() {
-        EquipmentSlot s = slot();
+        if (swarm()) return 1; EquipmentSlot s = slot(item());
         return s == EquipmentSlot.HEAD ? 1.6 : s == EquipmentSlot.CHEST ? 1.1 : s == EquipmentSlot.LEGS ? .6 : .15;
     }
-    private EquipmentSlot slot() { return item().getItem() instanceof ExoArmorItem a ? a.getEquipmentSlot() : EquipmentSlot.CHEST; }
+    private static EquipmentSlot slot(ItemStack s) { return s.getItem() instanceof ExoArmorItem a ? a.getEquipmentSlot() : EquipmentSlot.CHEST; }
 
     private void equip(ServerPlayer p) {
-        ItemStack old = p.getItemBySlot(slot());
-        if (dev.exoarmors.SuitServer.blocks(old)) { p.getInventory().placeItemBackInInventory(item().copy()); discard(); return; } // vestiu outra enquanto ela vinha
-        p.setItemSlot(slot(), item().copy());
-        if (!old.isEmpty()) p.getInventory().placeItemBackInInventory(old.copy());
+        for (ItemStack mine : all()) {
+            ItemStack old = p.getItemBySlot(slot(mine));
+            if (dev.exoarmors.SuitServer.blocks(old)) { p.getInventory().placeItemBackInInventory(mine.copy()); continue; } // vestiu outra enquanto ela vinha
+            p.setItemSlot(slot(mine), mine.copy()); if (!old.isEmpty()) p.getInventory().placeItemBackInInventory(old.copy());
+        }
+        if (swarm()) { p.serverLevel().playSound(null, p.blockPosition(), Reg.NANO.get(), SoundSource.PLAYERS, 1, 1); discard(); return; }
         ServerLevel l = p.serverLevel();
         l.sendParticles(ParticleTypes.ELECTRIC_SPARK, p.getX(), p.getY() + height(), p.getZ(), 16, .3, .15, .3, .2);
-        l.playSound(null, p.blockPosition(), SoundEvents.ARMOR_EQUIP_NETHERITE.value(), SoundSource.PLAYERS, 1, .9f + slot().getIndex() * .12f);
+        l.playSound(null, p.blockPosition(), SoundEvents.ARMOR_EQUIP_NETHERITE.value(), SoundSource.PLAYERS, 1, .9f + slot(item()).getIndex() * .12f);
         discard();
     }
     private void store(ServerLevel l) {
-        if (l.getBlockEntity(home) instanceof DockBlockEntity d && d.store(item().copy(), bay)) {
-            l.playSound(null, home, SoundEvents.ARMOR_EQUIP_IRON.value(), SoundSource.BLOCKS, .8f, 1.3f); discard();
-        } else drop();
+        java.util.List<ItemStack> left = new java.util.ArrayList<>(all()); if (l.getBlockEntity(home) instanceof DockBlockEntity d) left.removeIf(s -> d.store(s.copy(), bay));
+        if (left.size() < all().size()) l.playSound(null, home, swarm() ? Reg.NANO.get() : SoundEvents.ARMOR_EQUIP_IRON.value(), SoundSource.BLOCKS, .8f, 1.3f);
+        left.forEach(this::drop); discard();
     }
-    private void drop() {
-        ItemEntity i = new ItemEntity(level(), getX(), getY(), getZ(), item().copy());
+    private void drop(ItemStack s) {
+        ItemEntity i = new ItemEntity(level(), getX(), getY(), getZ(), s.copy());
         i.setGlowingTag(true); i.setUnlimitedLifetime();
-        level().addFreshEntity(i); discard();
+        level().addFreshEntity(i);
     }
     @Override public boolean hurt(DamageSource s, float a) { return false; }
     @Override public boolean isPickable() { return false; }
     @Override public boolean shouldRenderAtSqrDistance(double d) { return d < 160 * 160; }
     @Override protected void addAdditionalSaveData(CompoundTag t) {
-        t.put("Item", item().saveOptional(registryAccess()));
+        t.put("Item", item().saveOptional(registryAccess())); if (swarm()) { var l = new net.minecraft.nbt.ListTag(); load.forEach(s -> l.add(s.saveOptional(registryAccess()))); t.put("Load", l); }
         if (owner != null) t.putUUID("Owner", owner);
         if (home != null) { t.putLong("Home", home.asLong()); t.putInt("Bay", bay); }
     }
     @Override protected void readAdditionalSaveData(CompoundTag t) {
         entityData.set(ITEM, ItemStack.parseOptional(registryAccess(), t.getCompound("Item")));
+        if (t.contains("Load")) { load.clear(); for (var q : t.getList("Load", 10)) load.add(ItemStack.parseOptional(registryAccess(), (CompoundTag) q)); entityData.set(SWARM, true); }
         if (t.hasUUID("Owner")) owner = t.getUUID("Owner");
         if (t.contains("Home")) { home = BlockPos.of(t.getLong("Home")); bay = t.getInt("Bay"); }
     }

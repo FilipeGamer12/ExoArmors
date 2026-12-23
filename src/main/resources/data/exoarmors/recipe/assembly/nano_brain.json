@@ -1,0 +1,50 @@
+{
+ "type": "exoarmors:assembly",
+ "ingredients": [
+  {
+   "item": "exoarmors:ai_chip",
+   "count": 2
+  },
+  {
+   "item": "exoarmors:nano_link",
+   "count": 2
+  },
+  {
+   "item": "exoarmors:swarm_core",
+   "count": 1
+  },
+  {
+   "item": "exoarmors:hexalloy_scale",
+   "count": 4
+  },
+  {
+   "choose": [
+    {
+     "mod": "mekanism",
+     "items": [
+      {
+       "item": "mekanism:pellet_polonium",
+       "count": 2
+      }
+     ]
+    },
+    {
+     "items": [
+      {
+       "item": "minecraft:nether_star",
+       "count": 1
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "result": {
+  "id": "exoarmors:nano_brain",
+  "count": 1
+ },
+ "energy": 150000,
+ "time": 220,
+ "order": 29,
+ "research": "exoarmors:nano_theory"
+}

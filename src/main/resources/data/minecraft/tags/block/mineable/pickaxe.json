@@ -5,6 +5,8 @@
   "exoarmors:suit_dock_part",
   "exoarmors:suit_rack",
   "exoarmors:exo_cable",
-  "exoarmors:steam_generator"
+  "exoarmors:steam_generator",
+  "exoarmors:nano_dock",
+  "exoarmors:nano_dock_part"
  ]
 }

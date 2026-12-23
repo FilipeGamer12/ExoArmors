@@ -32,12 +32,22 @@ public class DockScreen extends AbstractContainerScreen<DockMenu> {
     public void tab(int i) { tab = i; }
     private boolean paint() { return tab == 1; }
 
+    private net.minecraft.client.gui.components.EditBox rename;
+    @Override protected void init() { super.init(); rename = new net.minecraft.client.gui.components.EditBox(font, leftPos + 7, topPos + 4, 124, 13, Component.translatable("screen.exoarmors.dock.rename")); rename.setMaxLength(24); rename.setVisible(false); addRenderableWidget(rename); }
+    private void named(boolean save) { if (save) PacketDistributor.sendToServer(new Net.DockName(rename.getValue())); rename.setVisible(false); rename.setFocused(false); setFocused(null); }
+    /** Para testes automaticos. */
+    public void rename(String n) { rename.setValue(n); named(true); }
+    @Override public boolean keyPressed(int k, int s, int m) { if (rename.isVisible()) { if (k == 257 || k == 335) named(true); else if (k == 256) named(false); else rename.keyPressed(k, s, m); return true; } return super.keyPressed(k, s, m); }
+    @Override public boolean mouseScrolled(double mx, double my, double h, double v) { return tab == 2 && modules.scroll(v) || super.mouseScrolled(mx, my, h, v); }
     @Override protected void renderLabels(GuiGraphics g, int mx, int my) {}
     @Override protected void renderBg(GuiGraphics g, float pt, int mx, int my) {
         DockBlockEntity d = dock(); zones.clear(); tip = null; lines = List.of(); if (d == null) return;
         int x = leftPos, y = topPos;
         Ui.window(g, x, y, imageWidth, imageHeight, TEAL);
-        g.drawString(font, title, x + 8, y + 7, TEAL, false);
+        if (rename == null || !rename.isVisible()) {
+            g.drawString(font, d.title(), x + 8, y + 7, TEAL, false); int nx = x + 12 + font.width(d.title()); boolean h = hover(mx, my, x + 6, y + 4, nx - x + 8, 14); int pc = h ? 0xFFFFFFFF : 0xFF5A7C88; // lapis
+            for (int i = 0; i < 5; i++) g.fill(nx + i, y + 13 - i, nx + i + 2, y + 15 - i, pc); g.fill(nx - 1, y + 14, nx + 1, y + 16, 0xFFFFC23C); if (h) tip = Component.translatable("screen.exoarmors.dock.rename"); zones.add(new Zone(x + 6, y + 4, nx - x + 8, 14, () -> { rename.setValue(d.name); rename.setVisible(true); setFocused(rename); rename.setFocused(true); }));
+        }
         // ---- vagas
         for (int b = 0; b < DockBlockEntity.BAYS; b++) {
             int cx = x + 8 + b % 2 * 62, cy = y + 20 + b / 2 * 40, n = d.pieces(b); boolean have = b < d.bays, on = b == d.selected, h = have && hover(mx, my, cx, cy, 60, 38);
@@ -49,6 +59,7 @@ public class DockScreen extends AbstractContainerScreen<DockMenu> {
                 g.drawString(font, font.plainSubstrByWidth(t.id.toUpperCase(Locale.ROOT), 54), cx + 29, cy + 5, c, false); g.drawString(font, n + "/4", cx + 29, cy + 15, n == 4 ? Ui.DIM : 0xFFB050, false);
                 g.fill(cx + 29, cy + 28, cx + 56, cy + 31, 0xFF0A0E13); g.fill(cx + 29, cy + 28, cx + 29 + 27 * pc / 100, cy + 31, 0xFF000000 | c);
                 if (h) tip = Component.translatable("screen.exoarmors.dock.bay", b + 1, pc);
+                if (t != null && ExoConfig.of(t).callable.get()) { boolean star = SuitServer.favorite(d.face(b)), sh = hover(mx, my, cx + 1, cy + 1, 11, 11); int at = b; if (star || h) g.drawString(font, star ? "\u2605" : "\u2606", cx + 2, cy + 2, star ? 0xFFD24A : sh ? 0xFFFFFF : 0x6A7C88, false); if (sh) tip = Component.translatable("screen.exoarmors.dock.favorite." + (star ? "off" : "on")); zones.add(0, new Zone(cx + 1, cy + 1, 11, 11, () -> act(Net.DockAction.FAVORITE, at))); }
             } else g.drawCenteredString(font, Component.translatable("screen.exoarmors.dock.free"), cx + 30, cy + 15, 0x55606C);
             int k = b; zones.add(new Zone(cx, cy, 60, 38, () -> act(Net.DockAction.SELECT, k)));
         }
@@ -64,6 +75,7 @@ public class DockScreen extends AbstractContainerScreen<DockMenu> {
         } else g.drawCenteredString(font, Component.translatable("screen.exoarmors.dock.free"), px + pw / 2, y + 112, 0x55606C);
         // ---- abas
         int rx = x + 222;
+        if (d.nano() && t == SuitType.MK4 && tab == 1) { boolean h = hover(mx, my, px + 4, y + 22, pw - 8, 15); Ui.button(g, font, px + 4, y + 22, pw - 8, 15, Component.translatable("nano.exoarmors.open"), true, h); if (h) tip = Component.translatable("nano.exoarmors.open.tip"); zones.add(0, new Zone(px + 4, y + 22, pw - 8, 15, () -> minecraft.setScreen(new NanoEditor(menu.pos, this, face)))); }
         String[] tabs = {"storage", "paint", "modules"}; for (int i = 0; i < 3; i++) { int k = i; tab(g, rx + i * 51, y + 4, "screen.exoarmors." + tabs[i], tab == i, mx, my, () -> { tab = k; readHsv(); }); }
         if (tab == 1) painting(g, d, can, rx, y + 24, mx, my); else if (tab == 0) actions(g, d, t, rx, y + 24, mx, my);
         else { modules.draw(g, font, rx, y + 24, i -> d.cur(i), menu.pos, d.mode == 0 && !d.crate, mx, my); if (!modules.tip.isEmpty()) lines = modules.tip; }
@@ -77,22 +89,25 @@ public class DockScreen extends AbstractContainerScreen<DockMenu> {
         if (!d.linked && hover(mx, my, x, y + 20, 152, 12)) tip = Component.translatable("screen.exoarmors.dock.link.tip");
         boolean idle = d.mode == 0, have = t != null, worn = Suit.wearing(minecraft.player);
         button(g, x, y + 42, 152, "screen.exoarmors.dock." + (worn ? "undress" : "wear"), idle && !low && !d.crate && (worn || have), true, mx, my, () -> act(Net.DockAction.WEAR, 0));
-        button(g, x, y + 62, 152, "screen.exoarmors.dock." + (d.crate ? "unpack" : "pack"), idle && (d.crate || !low && have), false, mx, my, () -> act(Net.DockAction.PACK, 0));
-        button(g, x, y + 82, 152, "screen.exoarmors.dock.deposit", idle, false, mx, my, () -> act(Net.DockAction.DEPOSIT, 0));
-        toggle(g, x, y + 108, "screen.exoarmors.dock.display", d.display, mx, my, () -> act(Net.DockAction.DISPLAY, 0));
+        button(g, x, y + 60, 152, "screen.exoarmors.dock." + (d.crate ? "unpack" : "pack"), idle && (d.crate || !low && have), false, mx, my, () -> act(Net.DockAction.PACK, 0));
+        Boolean core = core(); if (core != null && (core || t == SuitType.MK4)) button(g, x, y + 96, 152, "screen.exoarmors.dock.core." + (core != null && !core ? "load" : "store"), idle && !d.crate, false, mx, my, () -> act(Net.DockAction.CORE, 0));
+        button(g, x, y + 78, 152, "screen.exoarmors.dock.deposit", idle, false, mx, my, () -> act(Net.DockAction.DEPOSIT, 0));
+        toggle(g, x, y + 117, "screen.exoarmors.dock.display", d.display, mx, my, () -> act(Net.DockAction.DISPLAY, 0));
         boolean linked = Research.of(minecraft.player).docks.contains(GlobalPos.of(minecraft.level.dimension(), menu.pos));
-        toggle(g, x, y + 126, "screen.exoarmors.dock.call", linked, mx, my, () -> act(Net.DockAction.LINK, 0));
-        boolean mine = d.owner.mine(minecraft.player); int ty = y + 144;
+        toggle(g, x, y + 132, "screen.exoarmors.dock.call", linked, mx, my, () -> act(Net.DockAction.LINK, 0));
+        boolean mine = d.owner.mine(minecraft.player); int ty = y + 147;
         toggle(g, x, ty, "screen.exoarmors.dock.private", d.owner.locked, mx, my, () -> act(Net.DockAction.PRIVATE, 0));
         if (hover(mx, my, x, ty, 88, 11)) tip = mine ? Component.translatable("screen.exoarmors.dock.private.tip") : Component.translatable("screen.exoarmors.access.owner", d.owner.name);
         boolean ah = hover(mx, my, x + 92, ty - 2, 60, 14); Ui.button(g, font, x + 92, ty - 2, 60, 14, Component.translatable("screen.exoarmors.access"), false, ah); zones.add(0, new Zone(x + 92, ty - 2, 60, 14, () -> minecraft.setScreen(new AccessScreen(menu.pos, this))));
         var l = font.split(Component.translatable("screen.exoarmors.dock.hint." + (d.mode != 0 ? "busy" : d.crate ? "crate" : low ? "energy" : have ? "ready" : "empty")), 152);
-        for (int i = 0; i < Math.min(3, l.size()); i++) g.drawString(font, l.get(i), x, y + 164 + i * 10, Ui.DIM, false);
+        for (int i = 0; i < Math.min(3, l.size()); i++) g.drawString(font, l.get(i), x, y + 165 + i * 10, Ui.DIM, false);
     }
+    /** Nucleo que o jogador carrega: verdadeiro com a armadura dentro, falso vazio, nulo se nao houver. */
+    private Boolean core() { Boolean[] r = {null}; java.util.function.Consumer<net.minecraft.world.item.ItemStack> f = s -> { if (s.is(Reg.NANO_CORE.get())) r[0] = Boolean.TRUE.equals(r[0]) || NanoStore.of(s).count() > 0; }; var inv = minecraft.player.getInventory(); for (int i = 0; i < inv.getContainerSize(); i++) f.accept(inv.getItem(i)); dev.exoarmors.compat.CuriosBridge.each(minecraft.player, s -> true, (s, q) -> f.accept(s)); return r[0]; }
 
     // ------------------------------------------------------------------ pintura
     private int current() { return edit == null ? 0 : channel == 0 ? edit.primary() : channel == 1 ? edit.secondary() : edit.light(); }
-    private void setColor(int c) { if (edit != null) edit = new Paint(channel == 0 ? c : edit.primary(), channel == 1 ? c : edit.secondary(), channel == 2 ? c : edit.light()); }
+    private void setColor(int c) { if (edit != null) edit = new Paint(channel == 0 ? c : edit.primary(), channel == 1 ? c : edit.secondary(), channel == 2 ? c : edit.light(), edit.design()); }
     private void readHsv() { int c = current(); hsv = java.awt.Color.RGBtoHSB(c >> 16 & 255, c >> 8 & 255, c & 255, null); }
     private static int rgb(float h, float s, float v) { return Mth.hsvToRgb(h % 1, s, v) & 0xFFFFFF; }
     private void painting(GuiGraphics g, DockBlockEntity d, boolean can, int x, int y, int mx, int my) {
@@ -115,7 +130,7 @@ public class DockScreen extends AbstractContainerScreen<DockMenu> {
         for (int i = 0; i < SWATCH.length; i++) { int sx = x + i % 9 * 17, sy = y + 99 + i / 9 * 17, c = SWATCH[i]; g.fill(sx, sy, sx + 14, sy + 14, 0xFF000000 | c); g.renderOutline(sx, sy, 14, 14, hover(mx, my, sx, sy, 14, 14) ? 0xFFFFFFFF : Ui.LINE); zones.add(new Zone(sx, sy, 14, 14, () -> { setColor(c); readHsv(); })); }
         boolean low = d.energy.getEnergyStored() < ExoConfig.get(ExoConfig.DOCK_USE_COST);
         var l = font.split(Component.translatable("screen.exoarmors.paint." + (low ? "energy" : "info")), 152); for (int i = 0; i < Math.min(3, l.size()); i++) g.drawString(font, l.get(i), x, y + 138 + i * 10, low ? Ui.BAD : Ui.DIM, false);
-        button(g, x, y + 174, 66, "screen.exoarmors.reset", true, false, mx, my, () -> { edit = Paint.standard(Suit.type(d.face(d.selected))); readHsv(); });
+        button(g, x, y + 174, 66, "screen.exoarmors.reset", true, false, mx, my, () -> { edit = Paint.standard(Suit.type(d.face(d.selected))).as(edit.design()); readHsv(); });
         button(g, x + 72, y + 174, 80, "screen.exoarmors.paint.apply", d.mode == 0 && !d.crate && !low, true, mx, my, () -> { PacketDistributor.sendToServer(new Net.PaintApply(edit)); onClose(); });
     }
     private boolean pick(double mx, double my, boolean start) {
@@ -144,6 +159,7 @@ public class DockScreen extends AbstractContainerScreen<DockMenu> {
         g.drawString(font, Component.translatable(k), x + 28, y + 2, hover(mx, my, x, y, 152, 11) ? 0xFFFFFF : Ui.TEXT, false); zones.add(new Zone(x, y, 152, 11, r));
     }
     @Override public boolean mouseClicked(double mx, double my, int b) {
+        if (rename.isVisible()) { if (rename.mouseClicked(mx, my, b)) return true; named(true); }
         if (pick(mx, my, true) || tab == 2 && modules.click(mx, my)) return true;
         for (Zone z : List.copyOf(zones)) if (z.in(mx, my)) { minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.2f)); z.run.run(); return true; }
         return super.mouseClicked(mx, my, b);

@@ -2,9 +2,13 @@ package dev.exoarmors.data;
 
 /** Estado visivel da armadura, sincronizado com quem esta por perto. */
 public final class SuitState {
-    public static final int FLIGHT = 1, BOOST = 2, FIRING = 4, NIGHT_VISION = 8, SHIELD = 16, MINING = 32, AREA = 64, CHARGING = 128, DOCKED = 256, RACK = 512, BROKEN = 1024;
+    public static final int FLIGHT = 1, BOOST = 2, FIRING = 4, NIGHT_VISION = 8, SHIELD = 16, MINING = 32, AREA = 64, CHARGING = 128, DOCKED = 256, RACK = 512, BROKEN = 1024, CLOAK = 2048, SHIFTING = 4096, DOME = 8192, THERMAL = 16384;
     /** Estados que nunca sobrevivem a relogar. */
-    public static final int MOMENTARY = BOOST | FIRING | CHARGING | DOCKED | RACK;
+    public static final int MOMENTARY = BOOST | FIRING | CHARGING | DOCKED | RACK | SHIFTING;
+    /** Ferramentas nano: 0 automatico, 1 desligado, 2 em diante uma so ferramenta. Precisao: 0 normal, 1 Fortuna, 2 Toque Suave. Vao nos bits altos, junto das bandeiras. */
+    public int tool() { return flags >> 16 & 15; }
+    public int precision() { return flags >> 20 & 3; }
+    public void tool(int tool, int precision) { flags = flags & 0xFFFF | (tool & 15) << 16 | (precision & 3) << 20; }
     public int flags;
     // Somente servidor
     public transient int fireTicks, flightTicks, minedBlocks, charge, grace, dockTicks;
@@ -13,6 +17,10 @@ public final class SuitState {
     /** Escudo: golpes recentes {tick, dano}, ultimo golpe contado e ticks ate ele voltar. */
     public final transient java.util.ArrayDeque<float[]> blows = new java.util.ArrayDeque<>(); public transient float blow; public transient int blowAt = -100, shieldDown;
     public transient boolean alternate, breaking, beaming;
+    /** MK4: ticks desde o ultimo uso da ferramenta, contagem do salto espacial e a quem ela ja respondeu. */
+    public transient int toolIdle, shift, guard, fled, called;
+    /** Ticks ate o som de chegada do salto, e quantos ja tocaram. */
+    public transient int arrive, arrived;
 
     public SuitState() {}
     public SuitState(int flags) { this.flags = flags; }

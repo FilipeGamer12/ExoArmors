@@ -1,0 +1,26 @@
+{
+ "icon": "exoarmors:nano_brain",
+ "x": 10,
+ "y": 0,
+ "parents": [
+  "exoarmors:ai_theory"
+ ],
+ "cost": [
+  {
+   "tier": 3,
+   "amount": 260
+  }
+ ],
+ "items": [
+  {
+   "item": "exoarmors:ai_chip",
+   "count": 2
+  },
+  {
+   "item": "exoarmors:swarm_core",
+   "count": 1
+  }
+ ],
+ "energy": 300000,
+ "features": []
+}

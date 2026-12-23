@@ -1,0 +1,51 @@
+{
+ "type": "exoarmors:assembly",
+ "ingredients": [
+  {
+   "item": "exoarmors:ceramic_plate",
+   "count": 4
+  },
+  {
+   "item": "exoarmors:hexalloy_scale",
+   "count": 2
+  },
+  {
+   "choose": [
+    {
+     "mod": "mekanism",
+     "items": [
+      {
+       "item": "mekanism:advanced_fluid_tank",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "mod": "create",
+     "items": [
+      {
+       "item": "create:fluid_tank",
+       "count": 2
+      }
+     ]
+    },
+    {
+     "items": [
+      {
+       "tag": "c:glass_blocks",
+       "count": 4
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "result": {
+  "id": "exoarmors:module_tank",
+  "count": 1
+ },
+ "energy": 60000,
+ "time": 140,
+ "order": 53,
+ "research": "exoarmors:mk4_fission"
+}

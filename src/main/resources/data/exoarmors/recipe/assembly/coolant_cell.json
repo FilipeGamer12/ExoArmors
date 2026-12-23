@@ -1,0 +1,51 @@
+{
+ "type": "exoarmors:assembly",
+ "ingredients": [
+  {
+   "item": "exoarmors:ceramic_plate",
+   "count": 2
+  },
+  {
+   "tag": "c:glass_blocks",
+   "count": 2
+  },
+  {
+   "choose": [
+    {
+     "mod": "mekanism",
+     "items": [
+      {
+       "item": "mekanism:basic_fluid_tank",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "mod": "create",
+     "items": [
+      {
+       "item": "create:fluid_tank",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "items": [
+      {
+       "item": "minecraft:bucket",
+       "count": 1
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "result": {
+  "id": "exoarmors:coolant_cell",
+  "count": 1
+ },
+ "energy": 15000,
+ "time": 80,
+ "order": 33,
+ "research": "exoarmors:mk4_fission"
+}

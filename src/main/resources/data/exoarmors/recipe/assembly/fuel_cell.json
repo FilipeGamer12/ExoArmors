@@ -1,0 +1,51 @@
+{
+ "type": "exoarmors:assembly",
+ "ingredients": [
+  {
+   "item": "exoarmors:ceramic_plate",
+   "count": 2
+  },
+  {
+   "item": "exoarmors:ion_cell",
+   "count": 1
+  },
+  {
+   "choose": [
+    {
+     "mod": "mekanism",
+     "items": [
+      {
+       "item": "mekanism:basic_chemical_tank",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "mod": "create",
+     "items": [
+      {
+       "item": "create:fluid_tank",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "items": [
+      {
+       "item": "minecraft:bucket",
+       "count": 1
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "result": {
+  "id": "exoarmors:fuel_cell",
+  "count": 1
+ },
+ "energy": 30000,
+ "time": 100,
+ "order": 34,
+ "research": "exoarmors:mk4_fusion"
+}

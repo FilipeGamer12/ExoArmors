@@ -1,0 +1,41 @@
+{
+ "values": [
+  "minecraft:diamond_ore",
+  "minecraft:deepslate_diamond_ore",
+  "minecraft:emerald_ore",
+  "minecraft:deepslate_emerald_ore",
+  "minecraft:ancient_debris",
+  {
+   "id": "#c:ores/netherite_scrap",
+   "required": false
+  },
+  {
+   "id": "#c:ores/uranium",
+   "required": false
+  },
+  {
+   "id": "#c:ores/allthemodium",
+   "required": false
+  },
+  {
+   "id": "#c:ores/vibranium",
+   "required": false
+  },
+  {
+   "id": "#c:ores/unobtainium",
+   "required": false
+  },
+  {
+   "id": "#c:ores/platinum",
+   "required": false
+  },
+  {
+   "id": "#c:ores/iridium",
+   "required": false
+  },
+  {
+   "id": "#c:ores/draconium",
+   "required": false
+  }
+ ]
+}

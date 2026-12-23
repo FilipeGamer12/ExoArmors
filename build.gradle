@@ -20,6 +20,7 @@ repositories {
     maven { url = 'https://maven.ithundxr.dev/snapshots'; content { includeGroup 'com.tterrag.registrate' } }
     maven { url = 'https://modmaven.dev' }
     maven { url = 'https://maven.blamejared.com' }
+    maven { url = 'https://jm.gserv.me/repository/maven-public'; content { includeGroup 'info.journeymap' } }
     maven { url = 'https://maven.ftb.dev/releases'; content { includeGroup 'dev.ftb.mods' } }
     mavenCentral()
 }
@@ -52,6 +53,10 @@ dependencies {
     compileOnly "mekanism:Mekanism:${mekanism_version}:api"
     compileOnly("org.appliedenergistics:appliedenergistics2:${ae2_version}:api") { transitive = false }
     compileOnly "mezz.jei:jei-1.21.1-neoforge-api:${jei_version}"
+    compileOnly("maven.modrinth:ae2:7Ac6mXbf") { transitive = false } // terminal sem fio, fora da api
+    compileOnly("maven.modrinth:curios:8lywiRts") { transitive = false }
+    compileOnly("info.journeymap:journeymap-api-neoforge:2.0.0-1.21.1-SNAPSHOT") { transitive = false }
+    compileOnly("maven.modrinth:xaeros-minimap:irjR7dHk") { transitive = false }
     // capacete no lugar da identificacao destes mods
     compileOnly("maven.modrinth:jade:eYz2YBGT") { transitive = false }
     compileOnly("maven.modrinth:wthit:1MZXi2LH") { transitive = false }

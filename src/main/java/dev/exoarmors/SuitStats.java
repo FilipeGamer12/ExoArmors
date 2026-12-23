@@ -8,6 +8,8 @@ public final class SuitStats implements Cloneable {
     public double primaryDamage = 3, secondaryDamage = 12; public int primaryCost = 60, primaryCooldown = 4, secondaryCost = 2_000, secondaryCooldown = 80;
     /** Feixe carregado, para quem descende da MK2 ou da MK3. */
     public double beamDamage = 60; public int beamTicks = 40, beamCost = 12_000, beamCooldown = 120;
+    /** Voo em FE/t, pairando e em impulso, e quantas vezes cada acao custa mais do que na MK1. */
+    public int hoverCost = 60, boostCost = 180; public double energyUse = 1;
     /** Dano somado ao soco, reducao extra de dano (0-1), velocidade no chao (0,2 = 20% a mais) e de voo em blocos por tick (0 = nao voa). */
     public double punch = 6, reduction = .25, moveSpeed = -.08, flightSpeed;
     public double mineSpeed = 5; /** wood, stone, iron, diamond ou netherite. */ public String mineTier = "iron";

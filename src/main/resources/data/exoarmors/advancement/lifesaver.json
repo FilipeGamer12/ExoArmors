@@ -1,0 +1,23 @@
+{
+ "display": {
+  "icon": {
+   "id": "exoarmors:communicator"
+  },
+  "title": {
+   "translate": "advancements.exoarmors.lifesaver"
+  },
+  "description": {
+   "translate": "advancements.exoarmors.lifesaver.desc"
+  },
+  "frame": "goal",
+  "background": "exoarmors:textures/block/metal_dark.png",
+  "show_toast": true,
+  "announce_to_chat": false
+ },
+ "criteria": {
+  "done": {
+   "trigger": "minecraft:impossible"
+  }
+ },
+ "parent": "exoarmors:jervis"
+}

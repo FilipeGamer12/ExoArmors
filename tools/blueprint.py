@@ -3,9 +3,9 @@ import json, math, sys
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
-import suits
+import suits, nano
 W, H, T = 128, 192, 48 # celula das armaduras e das pesquisas
-NODES = 'foundations mk1_frame mk1_piston mk1_overpressure ion_theory mk2_frame mk2_afterburner mk2_optics mk2_excavation swarm_theory mk3_frame mk3_recall mk3_drones mk3_shield module_field module_tactical module_sealed'.split()
+NODES = 'foundations mk1_frame mk1_piston mk1_overpressure ion_theory mk2_frame mk2_afterburner mk2_optics mk2_excavation swarm_theory mk3_frame mk3_recall mk3_drones mk3_shield module_field module_tactical module_sealed ai_theory nano_theory mk4_frame mk4_fission mk4_fusion mk4_shift mk4_king mk4_godus'.split()
 
 def plan(m, pose):
     k = 5.4; im = np.asarray(m.render(420, 0, 0, pose=pose, zoom=k*2, center=np.array([0, 8, 0]))).astype(float)
@@ -40,6 +40,14 @@ def tech(n):
     elif n == 'mk3_recall': O(20, 19, 28, 27, f=255); [(L((24+20*math.cos(a), 24+20*math.sin(a)), (24+9*math.cos(a), 24+9*math.sin(a))), L((24+13*math.cos(a+.3), 24+13*math.sin(a+.3)), (24+9*math.cos(a), 24+9*math.sin(a)), (24+13*math.cos(a-.3), 24+13*math.sin(a-.3)))) for a in [i*math.pi/3+.52 for i in range(6)]]
     elif n == 'mk3_drones': [(L(*hexa(24+15*math.cos(a), 24+15*math.sin(a), 5)),) for a in [i*math.pi/3 for i in range(6)]]; O(9, 9, 39, 39, c=G); O(21, 21, 27, 27, f=255)
     elif n == 'mk3_shield': L((24, 4), (40, 10), (39, 26), (24, 44), (9, 26), (8, 10), (24, 4)); L((24, 11), (33, 15), (32, 25), (24, 35), (16, 25), (15, 15), (24, 11), c=G)
+    elif n == 'ai_theory': R(11, 11, 37, 37); R(18, 18, 30, 30, f=90); [(L((x, 11), (x, 5)), L((x, 37), (x, 43)), L((11, x), (5, x)), L((37, x), (43, x))) for x in (17, 24, 31)]; L((24, 21), (24, 27)); L((21, 24), (27, 24))
+    elif n == 'nano_theory': [O(24+r*math.cos(a)-2, 24+r*math.sin(a)-2, 24+r*math.cos(a)+2, 24+r*math.sin(a)+2, f=255 if r < 12 else 120) for r, k in ((9, 6), (18, 12)) for a in [i*2*math.pi/k for i in range(k)]]; O(21, 21, 27, 27, f=255); [L((24, 24), (24+18*math.cos(a), 24+18*math.sin(a)), c=G) for a in [i*math.pi/3 for i in range(6)]]
+    elif n == 'mk4_frame': L((24, 4), (36, 9), (38, 24), (33, 38), (24, 43), (15, 38), (10, 24), (12, 9), (24, 4)); L((13, 18), (22, 21)); L((35, 18), (26, 21)); L((24, 4), (24, 15), c=G); L((19, 31), (29, 31)); [L((x, 27), (x, 36), c=G) for x in (17, 31)]
+    elif n == 'mk4_fission': [d.pieslice([v*s for v in (6, 6, 42, 42)], a, a+60, outline=255, width=w, fill=70) for a in (-120, 0, 120)]; O(19, 19, 29, 29, f=0); O(21.5, 21.5, 26.5, 26.5, f=255)
+    elif n == 'mk4_fusion': O(5, 14, 43, 34); O(14, 19, 34, 29); O(20, 20, 28, 28, f=255); [L((24, 14 if k else 34), (24, 5 if k else 43)) for k in (0, 1)]
+    elif n == 'mk4_shift': [A(6+i*5, 6+i*5, 42-i*5, 42-i*5, i*70, i*70+270) for i in range(3)]; O(21.5, 21.5, 26.5, 26.5, f=255)
+    elif n == 'mk4_king': L((8, 36), (8, 14), (16, 24), (24, 9), (32, 24), (40, 14), (40, 36), (8, 36)); L((8, 41), (40, 41)); O(21, 26, 27, 32, f=255)
+    elif n == 'mk4_godus': L(*[(24+17*math.sin(a), 24+9*math.sin(a)*math.cos(a)*1.6) for a in [i*math.pi/32 for i in range(65)]]); [L((24+22*math.cos(a), 24+22*math.sin(a)), (24+18*math.cos(a), 24+18*math.sin(a)), c=G) for a in [i*math.pi/8 for i in range(16)]]
     else:
         R(11, 9, 37, 35); [(L((x, 35), (x, 41)), L((x, 9), (x, 4))) for x in (17, 24, 31)]
         if n == 'module_field': R(17, 17, 30, 27); L((33, 20), (33, 24)); L((20, 20), (20, 24)); L((24, 20), (24, 24))
@@ -49,6 +57,7 @@ def tech(n):
 def main():
     res = Path(__file__).parent.parent/'src/main/resources/assets/exoarmors'; al = Image.new('L', (512, 512))
     for i, (f, pose) in enumerate(((suits.mk1, {}), (suits.mk2, {'right_wing': (0, -8, 62), 'left_wing': (0, 8, -62)}), (suits.mk3, {}))): m = f(); m.export(res); al.paste(plan(m, pose), (i*W, 0))
+    al.paste(plan(nano.model(nano.default(nano.presets())), {}), (3*W, 0))
     for i, n in enumerate(NODES): al.paste(tech(n), (i % 10*T, H+i//10*T))
     im = Image.merge('RGBA', [Image.new('L', al.size, 255)]*3+[al]); im.save(res/'textures/gui/blueprint.png')
     (res/'textures/gui/blueprint.png.mcmeta').write_text(json.dumps({'texture': {'blur': True, 'clamp': True}}))

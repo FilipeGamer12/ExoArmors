@@ -1,0 +1,26 @@
+{
+ "icon": "exoarmors:module_fission",
+ "x": 12,
+ "y": -1,
+ "parents": [
+  "exoarmors:mk4_frame"
+ ],
+ "cost": [
+  {
+   "tier": 3,
+   "amount": 120
+  }
+ ],
+ "items": [
+  {
+   "item": "exoarmors:ion_cell",
+   "count": 8
+  },
+  {
+   "item": "minecraft:magma_block",
+   "count": 8
+  }
+ ],
+ "energy": 300000,
+ "features": []
+}

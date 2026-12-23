@@ -1,0 +1,16 @@
+{
+ "values": [
+  {
+   "id": "avaritia:infinity",
+   "required": false
+  },
+  {
+   "id": "avaritia:infinity_block",
+   "required": false
+  },
+  {
+   "id": "#c:storage_blocks/infinity",
+   "required": false
+  }
+ ]
+}

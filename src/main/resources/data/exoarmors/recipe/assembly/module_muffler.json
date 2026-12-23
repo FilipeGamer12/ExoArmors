@@ -1,0 +1,25 @@
+{
+ "type": "exoarmors:assembly",
+ "ingredients": [
+  {
+   "tag": "minecraft:wool",
+   "count": 4
+  },
+  {
+   "item": "minecraft:slime_ball",
+   "count": 1
+  },
+  {
+   "tag": "c:ingots/iron",
+   "count": 1
+  }
+ ],
+ "result": {
+  "id": "exoarmors:module_muffler",
+  "count": 1
+ },
+ "energy": 3000,
+ "time": 80,
+ "order": 61,
+ "research": "exoarmors:module_field"
+}

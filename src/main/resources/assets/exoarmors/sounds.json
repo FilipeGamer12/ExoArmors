@@ -1,4 +1,114 @@
 {
+ "punch_piston": {
+  "subtitle": "subtitles.exoarmors.punch_piston",
+  "sounds": [
+   "exoarmors:punch_piston1",
+   "exoarmors:punch_piston2"
+  ]
+ },
+ "mk1_boot": {
+  "subtitle": "subtitles.exoarmors.mk1_boot",
+  "sounds": [
+   "exoarmors:mk1_boot"
+  ]
+ },
+ "thermal_on": {
+  "subtitle": "subtitles.exoarmors.thermal_on",
+  "sounds": [
+   "exoarmors:thermal_on"
+  ]
+ },
+ "thermal_off": {
+  "subtitle": "subtitles.exoarmors.thermal_off",
+  "sounds": [
+   "exoarmors:thermal_off"
+  ]
+ },
+ "shift_end": {
+  "subtitle": "subtitles.exoarmors.shift_end",
+  "sounds": [
+   "exoarmors:shift_end"
+  ]
+ },
+ "drone_lock": {
+  "subtitle": "subtitles.exoarmors.drone_lock",
+  "sounds": [
+   "exoarmors:drone_lock"
+  ]
+ },
+ "flight_start": {
+  "subtitle": "subtitles.exoarmors.flight_start",
+  "sounds": [
+   "exoarmors:flight_start"
+  ]
+ },
+ "flight_stop": {
+  "subtitle": "subtitles.exoarmors.flight_stop",
+  "sounds": [
+   "exoarmors:flight_stop"
+  ]
+ },
+ "flight_loop": {
+  "subtitle": "subtitles.exoarmors.flight_loop",
+  "sounds": [
+   "exoarmors:flight_loop"
+  ]
+ },
+ "step_steam": {
+  "subtitle": "subtitles.exoarmors.step_steam",
+  "sounds": [
+   "exoarmors:step_steam1",
+   "exoarmors:step_steam2",
+   "exoarmors:step_steam3"
+  ]
+ },
+ "step_servo": {
+  "subtitle": "subtitles.exoarmors.step_servo",
+  "sounds": [
+   "exoarmors:step_servo1",
+   "exoarmors:step_servo2",
+   "exoarmors:step_servo3"
+  ]
+ },
+ "step_nano": {
+  "subtitle": "subtitles.exoarmors.step_nano",
+  "sounds": [
+   "exoarmors:step_nano1",
+   "exoarmors:step_nano2",
+   "exoarmors:step_nano3"
+  ]
+ },
+ "punch_servo": {
+  "subtitle": "subtitles.exoarmors.punch_servo",
+  "sounds": [
+   "exoarmors:punch_servo1",
+   "exoarmors:punch_servo2"
+  ]
+ },
+ "nano": {
+  "subtitle": "subtitles.exoarmors.nano",
+  "sounds": [
+   "exoarmors:nano"
+  ]
+ },
+ "jervis": {
+  "subtitle": "subtitles.exoarmors.jervis",
+  "sounds": [
+   "exoarmors:jervis"
+  ]
+ },
+ "jervis_alert": {
+  "subtitle": "subtitles.exoarmors.jervis_alert",
+  "sounds": [
+   "exoarmors:jervis_alert"
+  ]
+ },
+ "space_shift": {
+  "subtitle": "subtitles.exoarmors.space_shift",
+  "sounds": [
+   "exoarmors:space_shift"
+  ]
+ },
  "laser_ion": {
   "subtitle": "subtitles.exoarmors.laser_ion",
   "sounds": [

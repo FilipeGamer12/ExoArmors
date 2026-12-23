@@ -1,0 +1,29 @@
+{
+ "neoforge:conditions": [
+  {
+   "type": "neoforge:mod_loaded",
+   "modid": "avaritia"
+  }
+ ],
+ "display": {
+  "icon": {
+   "id": "exoarmors:module_godus"
+  },
+  "title": {
+   "translate": "advancements.exoarmors.godus"
+  },
+  "description": {
+   "translate": "advancements.exoarmors.godus.desc"
+  },
+  "frame": "challenge",
+  "background": "exoarmors:textures/block/metal_dark.png",
+  "show_toast": true,
+  "announce_to_chat": false
+ },
+ "criteria": {
+  "done": {
+   "trigger": "minecraft:impossible"
+  }
+ },
+ "parent": "exoarmors:mk4"
+}

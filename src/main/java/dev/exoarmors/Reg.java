@@ -46,6 +46,17 @@ public final class Reg {
             b -> b.persistent(Paint.CODEC).networkSynchronized(Paint.STREAM));
     public static final Supplier<DataComponentType<Modules>> MODULES = COMPONENTS.registerComponentType("modules",
             b -> b.persistent(Modules.CODEC).networkSynchronized(Modules.STREAM));
+    public static final Supplier<DataComponentType<String>> DESIGN = COMPONENTS.registerComponentType("design", b -> b.persistent(Codec.STRING).networkSynchronized(ByteBufCodecs.stringUtf8(64)));
+    public static final Supplier<DataComponentType<Reactor>> REACTOR = COMPONENTS.registerComponentType("reactor", b -> b.persistent(Reactor.CODEC).networkSynchronized(Reactor.STREAM));
+    public static final Supplier<DataComponentType<net.minecraft.world.item.component.ItemContainerContents>> REACTOR_ITEMS = COMPONENTS.registerComponentType("reactor_items", b -> b.persistent(net.minecraft.world.item.component.ItemContainerContents.CODEC).networkSynchronized(net.minecraft.world.item.component.ItemContainerContents.STREAM_CODEC));
+    public static final Supplier<DataComponentType<Boolean>> FAVORITE = COMPONENTS.registerComponentType("favorite", b -> b.persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL));
+    public static final Supplier<DataComponentType<Integer>> CHARGER = COMPONENTS.registerComponentType("charger", b -> b.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
+    public static final Supplier<DataComponentType<Integer>> ROD_LEFT = COMPONENTS.registerComponentType("rod_left", b -> b.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
+    public static final Supplier<DataComponentType<NanoStore>> NANO_STORE = COMPONENTS.registerComponentType("nano_store", b -> b.persistent(NanoStore.CODEC).networkSynchronized(NanoStore.STREAM));
+    public static final Supplier<DataComponentType<Integer>> NANO_KIND = COMPONENTS.registerComponentType("nano_kind", b -> b.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
+    public static final Supplier<DataComponentType<Long>> READY_AT = COMPONENTS.registerComponentType("ready_at", b -> b.persistent(Codec.LONG).networkSynchronized(ByteBufCodecs.VAR_LONG));
+    public static final Supplier<DataComponentType<net.minecraft.core.GlobalPos>> SHIFT_POINT = COMPONENTS.registerComponentType("shift_point", b -> b.persistent(net.minecraft.core.GlobalPos.CODEC).networkSynchronized(net.minecraft.core.GlobalPos.STREAM_CODEC));
+    public static final Supplier<DataComponentType<net.neoforged.neoforge.fluids.SimpleFluidContent>> FLUID = COMPONENTS.registerComponentType("fluid", b -> b.persistent(net.neoforged.neoforge.fluids.SimpleFluidContent.CODEC).networkSynchronized(net.neoforged.neoforge.fluids.SimpleFluidContent.STREAM_CODEC));
     public static final Supplier<AttachmentType<PlayerData>> PLAYER_DATA = ATTACH.register("player_data",
             () -> AttachmentType.builder(() -> new PlayerData()).serialize(PlayerData.CODEC).copyOnDeath().build());
     public static final Supplier<AttachmentType<SuitState>> SUIT_STATE = ATTACH.register("suit_state",
@@ -53,16 +64,25 @@ public final class Reg {
 
     // ---- Sons (sintetizados por tools/gen_sounds.py) ----
     public static final Supplier<SoundEvent> LASER_ION = sound("laser_ion"), LASER_PLASMA = sound("laser_plasma"), BEAM_CHARGE = sound("beam_charge"), BEAM_READY = sound("beam_ready"), BEAM_FIRE = sound("beam_fire"),
-            SHIELD_UP = sound("shield_up"), SHIELD_DOWN = sound("shield_down"), SHIELD_HIT = sound("shield_hit"), SHIELD_BREAK = sound("shield_break"), LOCK = sound("lock"), SERVO_SOUND = sound("servo"), HATCH = sound("hatch");
+            SHIELD_UP = sound("shield_up"), SHIELD_DOWN = sound("shield_down"), SHIELD_HIT = sound("shield_hit"), SHIELD_BREAK = sound("shield_break"), NANO = sound("nano"), JERVIS_ON = sound("jervis"), JERVIS_ALERT = sound("jervis_alert"), SHIFT = sound("space_shift"), LOCK = sound("lock"), SERVO_SOUND = sound("servo"), HATCH = sound("hatch"),
+            FLIGHT_START = sound("flight_start"), FLIGHT_STOP = sound("flight_stop"), FLIGHT_LOOP = sound("flight_loop"), STEP_STEAM = sound("step_steam"), STEP_SERVO = sound("step_servo"), STEP_NANO = sound("step_nano"), PUNCH = sound("punch_servo"),
+            PUNCH_PISTON = sound("punch_piston"), MK1_BOOT = sound("mk1_boot"), THERMAL_ON = sound("thermal_on"), THERMAL_OFF = sound("thermal_off"), SHIFT_END = sound("shift_end"), DRONE_LOCK = sound("drone_lock");
     private static Supplier<SoundEvent> sound(String n) { return SOUNDS.register(n, () -> SoundEvent.createVariableRangeEvent(ExoArmors.id(n))); }
 
     // ---- Componentes ----
     public static final List<DeferredItem<? extends Item>> PARTS = new java.util.concurrent.CopyOnWriteArrayList<>();
     public static final DeferredItem<Item> REINFORCED_PLATE = part("reinforced_plate"), SERVO = part("servo_motor"), PRESSURE_CORE = part("pressure_core"),
             CIRCUIT = part("control_circuit"), CERAMIC = part("ceramic_plate"), THRUSTER = part("ion_thruster"), ION_CELL = part("ion_cell"),
-            HEXALLOY = part("hexalloy_scale"), ION_CIRCUIT = part("ion_circuit"), SWARM_CIRCUIT = part("swarm_circuit"), NANO_LINK = part("nano_link"), SWARM_CORE = part("swarm_core"), KIT = tip("dock_kit"), BAY = tip("dock_bay");
+            HEXALLOY = part("hexalloy_scale"), ION_CIRCUIT = part("ion_circuit"), SWARM_CIRCUIT = part("swarm_circuit"), NANO_LINK = part("nano_link"), SWARM_CORE = part("swarm_core"), KIT = tip("dock_kit"), BAY = tip("dock_bay"),
+            AI_CHIP = part("ai_chip"), NANO_BRAIN = part("nano_brain"), FUEL_ROD = own("fuel_rod", dev.exoarmors.item.FuelRodItem::new), NANO_KIT = tip("nano_kit");
+    public static final DeferredItem<dev.exoarmors.item.CellItem> COOLANT_CELL = cell("coolant_cell", Reactor.COOLANT, 400), FUEL_CELL = cell("fuel_cell", Reactor.WATER, 25);
+    private static DeferredItem<dev.exoarmors.item.CellItem> cell(String n, int size, int rate) { var i = ITEMS.registerItem(n, p -> new dev.exoarmors.item.CellItem(size, rate, p.stacksTo(1))); PARTS.add(i); return i; }
+    public static final DeferredItem<Item> COMMUNICATOR = own("communicator", p -> new dev.exoarmors.item.CommunicatorItem(p.stacksTo(1).rarity(Rarity.RARE)));
+    public static final DeferredItem<dev.exoarmors.item.NanoCoreItem> NANO_CORE = ITEMS.registerItem("nano_core", p -> new dev.exoarmors.item.NanoCoreItem(p.stacksTo(1).rarity(Rarity.EPIC).fireResistant()));
+    public static final DeferredItem<dev.exoarmors.item.NanoToolItem> NANO_TOOL = ITEMS.registerItem("nano_tool", p -> new dev.exoarmors.item.NanoToolItem(p.stacksTo(1).fireResistant()));
     public static final DeferredItem<Item> COUPLER = ITEMS.registerItem("net_coupler", dev.exoarmors.item.CouplerItem::new);
-    static { PARTS.add(COUPLER); }
+    public static final DeferredItem<dev.exoarmors.item.WrenchItem> WRENCH = ITEMS.registerItem("exo_wrench", p -> new dev.exoarmors.item.WrenchItem(p.stacksTo(1)));
+    static { PARTS.add(COUPLER); PARTS.add(WRENCH); }
     public static final Map<SuitModule, DeferredItem<dev.exoarmors.item.ModuleItem>> MODULE = Collections.synchronizedMap(new TreeMap<>());
     static { for (SuitModule m : SuitModule.own()) module(m, ITEMS); }
     static void module(SuitModule m, DeferredRegister.Items to) { MODULE.put(m, to.registerItem("module_" + m.id, p -> new dev.exoarmors.item.ModuleItem(m, p.stacksTo(16)))); }
@@ -70,6 +90,7 @@ public final class Reg {
         DeferredItem<Item> i = ITEMS.registerItem(n, p -> new Item(p) { @Override public void appendHoverText(ItemStack s, TooltipContext c, List<Component> t, TooltipFlag f) { t.add(Component.translatable("tooltip.exoarmors." + n).withStyle(net.minecraft.ChatFormatting.GRAY)); } });
         PARTS.add(i); return i;
     }
+    private static DeferredItem<Item> own(String n, java.util.function.Function<Item.Properties, Item> f) { DeferredItem<Item> i = ITEMS.registerItem(n, f); PARTS.add(i); return i; }
     private static DeferredItem<Item> part(String n) { DeferredItem<Item> i = ITEMS.registerSimpleItem(n); PARTS.add(i); return i; }
 
     // ---- Armaduras ----
@@ -85,7 +106,7 @@ public final class Reg {
         var mat = mats.register(t.id, () -> new ArmorMaterial(d, 12, t.base == SuitType.MK1 ? SoundEvents.ARMOR_EQUIP_IRON : SoundEvents.ARMOR_EQUIP_NETHERITE, () -> Ingredient.of(t.repair.get()), List.of(), v.toughness, v.knockback));
         Map<Type, DeferredItem<ExoArmorItem>> m = new EnumMap<>(Type.class); List<DeferredItem<ExoArmorItem>> l = new ArrayList<>();
         for (Type p : new Type[]{Type.HELMET, Type.CHESTPLATE, Type.LEGGINGS, Type.BOOTS}) {
-            var it = items.register(t.id + "_" + p.getName(), () -> new ExoArmorItem(t, mat, p, new Item.Properties().durability(p.getDurability(v.durability)).rarity(t.tier == 3 ? Rarity.EPIC : t.tier == 2 ? Rarity.RARE : Rarity.UNCOMMON).component(ENERGY.get(), 0)));
+            var it = items.register(t.id + "_" + p.getName(), () -> new ExoArmorItem(t, mat, p, new Item.Properties().durability(p.getDurability(v.durability)).rarity(t.tier >= 3 ? Rarity.EPIC : t.tier == 2 ? Rarity.RARE : Rarity.UNCOMMON).component(ENERGY.get(), 0)));
             m.put(p, it); l.add(it);
         }
         SUITS.put(t, m); PIECES.put(t, l);
@@ -96,37 +117,44 @@ public final class Reg {
     public static final DeferredBlock<BenchBlock> BENCH = BLOCKS.register("exo_bench", () -> new BenchBlock(metal().lightLevel(s -> 7)));
     public static final DeferredBlock<DockBlock> DOCK = BLOCKS.register("suit_dock", () -> new DockBlock(metal().lightLevel(s -> 5).pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
     public static final DeferredBlock<DockPartBlock> DOCK_PART = BLOCKS.register("suit_dock_part", () -> new DockPartBlock(metal().lightLevel(s -> 5).noLootTable().pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
+    public static final DeferredBlock<DockBlock> NANO_DOCK = BLOCKS.register("nano_dock", () -> new DockBlock(metal().lightLevel(s -> 8).pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK), true));
+    public static final DeferredBlock<DockPartBlock> NANO_DOCK_PART = BLOCKS.register("nano_dock_part", () -> new DockPartBlock(metal().lightLevel(s -> 8).noLootTable().pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK), true));
     public static final DeferredBlock<GeneratorBlock> GENERATOR = BLOCKS.register("steam_generator", () -> new GeneratorBlock(metal().lightLevel(s -> s.getValue(GeneratorBlock.LIT) ? 13 : 0)));
     public static final DeferredBlock<RackBlock> RACK = BLOCKS.register("suit_rack", () -> new RackBlock(metal().lightLevel(s -> s.getValue(RackBlock.PART) == 2 ? 6 : 0).pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
     public static final DeferredBlock<CableBlock> CABLE = BLOCKS.register("exo_cable", () -> new CableBlock(BlockBehaviour.Properties.of().strength(1, 4).sound(SoundType.COPPER).noOcclusion()));
     static {
-        for (var b : List.of(RACK, DOCK, GENERATOR)) ITEMS.registerSimpleBlockItem(b);
+        for (var b : List.of(RACK, DOCK, NANO_DOCK, GENERATOR)) ITEMS.registerSimpleBlockItem(b);
         for (var b : List.of(BENCH, CABLE)) ITEMS.registerItem(b.getId().getPath(), p -> new BlockItem(b.get(), p) { @Override public void appendHoverText(ItemStack s, TooltipContext c, List<Component> t, TooltipFlag f) { t.add(Component.translatable("tooltip.exoarmors." + b.getId().getPath()).withStyle(net.minecraft.ChatFormatting.GRAY)); } });
     }
 
     public static final Supplier<BlockEntityType<BenchBlockEntity>> BENCH_BE = BES.register("exo_bench", () -> BlockEntityType.Builder.of(BenchBlockEntity::new, BENCH.get()).build(null));
-    public static final Supplier<BlockEntityType<DockBlockEntity>> DOCK_BE = BES.register("suit_dock", () -> BlockEntityType.Builder.of(DockBlockEntity::new, DOCK.get()).build(null));
+    public static final Supplier<BlockEntityType<DockBlockEntity>> DOCK_BE = BES.register("suit_dock", () -> BlockEntityType.Builder.of(DockBlockEntity::new, DOCK.get(), NANO_DOCK.get()).build(null));
     public static final Supplier<BlockEntityType<RackBlockEntity>> RACK_BE = BES.register("suit_rack", () -> BlockEntityType.Builder.of(RackBlockEntity::new, RACK.get()).build(null));
+    public static final Supplier<BlockEntityType<CableBlockEntity>> CABLE_BE = BES.register("exo_cable", () -> BlockEntityType.Builder.of(CableBlockEntity::new, CABLE.get()).build(null));
     public static final Supplier<BlockEntityType<GeneratorBlockEntity>> GENERATOR_BE = BES.register("steam_generator", () -> BlockEntityType.Builder.of(GeneratorBlockEntity::new, GENERATOR.get()).build(null));
 
     public static final Supplier<MenuType<BenchMenu>> BENCH_MENU = MENUS.register("exo_bench", () -> IMenuTypeExtension.create((id, inv, buf) -> new BenchMenu(id, inv, buf.readBlockPos())));
     public static final Supplier<MenuType<DockMenu>> DOCK_MENU = MENUS.register("suit_dock", () -> IMenuTypeExtension.create((id, inv, buf) -> new DockMenu(id, inv, buf.readBlockPos())));
     public static final Supplier<MenuType<CrateMenu>> CRATE_MENU = MENUS.register("suit_crate", () -> IMenuTypeExtension.create((id, inv, buf) -> new CrateMenu(id, inv, buf.readBlockPos())));
+    public static final Supplier<MenuType<ReactorMenu>> REACTOR_MENU = MENUS.register("reactor", () -> IMenuTypeExtension.create((id, inv, buf) -> new ReactorMenu(id, inv)));
     public static final Supplier<MenuType<GeneratorMenu>> GENERATOR_MENU = MENUS.register("steam_generator", () -> IMenuTypeExtension.create((id, inv, buf) -> new GeneratorMenu(id, inv, buf.readBlockPos())));
 
     public static final Supplier<EntityType<ExoBolt>> BOLT = ENTITIES.register("bolt", () -> EntityType.Builder.<ExoBolt>of(ExoBolt::new, MobCategory.MISC).sized(.35f, .35f).clientTrackingRange(8).updateInterval(2).fireImmune().build("bolt"));
     public static final Supplier<EntityType<SuitPieceEntity>> PIECE = ENTITIES.register("suit_piece", () -> EntityType.Builder.<SuitPieceEntity>of(SuitPieceEntity::new, MobCategory.MISC).sized(.6f, .6f).clientTrackingRange(10).updateInterval(1).fireImmune().build("suit_piece"));
 
+    public static final Supplier<EntityType<OpenSuitEntity>> OPEN_SUIT = ENTITIES.register("open_suit", () -> EntityType.Builder.<OpenSuitEntity>of(OpenSuitEntity::new, MobCategory.MISC).sized(.9f, 2).clientTrackingRange(8).updateInterval(3).fireImmune().build("open_suit"));
     public static final Supplier<RecipeType<AssemblyRecipe>> ASSEMBLY = RECIPES.register("assembly", () -> RecipeType.simple(ExoArmors.id("assembly")));
     public static final Supplier<RecipeSerializer<AssemblyRecipe>> ASSEMBLY_SERIALIZER = SERIALIZERS.register("assembly", AssemblyRecipe.Serializer::new);
 
     static {
         TABS.register("main", () -> CreativeModeTab.builder().title(Component.translatable("itemGroup.exoarmors"))
                 .icon(() -> new ItemStack(SUITS.get(SuitType.MK2).get(Type.HELMET).get())).displayItems((p, out) -> {
-                    out.accept(BENCH.get()); out.accept(RACK.get()); out.accept(DOCK.get()); out.accept(CABLE.get()); out.accept(GENERATOR.get());
+                    out.accept(BENCH.get()); out.accept(RACK.get()); out.accept(DOCK.get()); out.accept(NANO_DOCK.get()); out.accept(CABLE.get()); out.accept(GENERATOR.get());
                     PARTS.forEach(i -> out.accept(i.get()));
                     MODULE.forEach((m, i) -> { if (m.available()) out.accept(i.get()); });
+                    out.accept(NANO_CORE.get()); out.accept(dev.exoarmors.item.NanoCoreItem.charged()); out.accept(COOLANT_CELL.get().full()); out.accept(FUEL_CELL.get().full());
                     for (var a : armor()) {
+                        if (a.get().suit == SuitType.MK4) continue; // so existe dentro do nucleo
                         out.accept(a.get());
                         ItemStack s = new ItemStack(a.get()); s.set(ENERGY.get(), a.get().capacity()); out.accept(s);
                     }

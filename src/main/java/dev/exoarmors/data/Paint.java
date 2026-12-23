@@ -8,8 +8,10 @@ import net.minecraft.network.codec.*;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.item.ItemStack;
 
-/** Pintura de uma peca: duas cores de blindagem e a cor das luzes. A MK1 nao aceita pintura. */
-public record Paint(int primary, int secondary, int light) {
+/** Pintura de uma peca: duas cores de blindagem e a cor das luzes. A MK1 nao aceita pintura. design: codigo da forma da MK4, vazio na de fabrica; vem do item, nao e salvo aqui. */
+public record Paint(int primary, int secondary, int light, String design) {
+    public Paint(int primary, int secondary, int light) { this(primary, secondary, light, ""); }
+    public Paint as(String design) { return new Paint(primary, secondary, light, design); }
     public static final Codec<Paint> CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.INT.fieldOf("primary").forGetter(Paint::primary), Codec.INT.fieldOf("secondary").forGetter(Paint::secondary), Codec.INT.fieldOf("light").forGetter(Paint::light)).apply(i, Paint::new));
     public static final StreamCodec<ByteBuf, Paint> STREAM = StreamCodec.composite(ByteBufCodecs.INT, Paint::primary, ByteBufCodecs.INT, Paint::secondary, ByteBufCodecs.INT, Paint::light, Paint::new);
@@ -18,7 +20,8 @@ public record Paint(int primary, int secondary, int light) {
     public static Paint of(ItemStack s) {
         SuitType t = Suit.type(s);
         Paint d = standard(t == null ? SuitType.MK2 : t);
-        return t == null || t.paint == null ? d : s.getOrDefault(Reg.PAINT.get(), d);
+        if (t == null || t.paint == null) return d;
+        Paint p = s.getOrDefault(Reg.PAINT.get(), d); return t == SuitType.MK4 ? p.as(s.getOrDefault(Reg.DESIGN.get(), "")) : p;
     }
     /** Cor das luzes do nucleo vestido: usada em disparos, escudo, rastros e HUD. */
     public static int light(LivingEntity e) {

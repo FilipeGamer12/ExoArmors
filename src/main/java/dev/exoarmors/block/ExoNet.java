@@ -15,7 +15,9 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
 /** Quem esta ligado a quem: maquinas encostadas, Cabo Exo ou cabos do AE2/Refined Storage com acoplador. */
 public final class ExoNet {
     public static final TagKey<Block> LINKABLE = TagKey.create(Registries.BLOCK, ExoArmors.id("linkable_cables"));
-    public record View(List<BenchBlockEntity> benches, List<DockBlockEntity> docks, List<RackBlockEntity> racks) {}
+    public record View(List<BenchBlockEntity> benches, List<DockBlockEntity> docks, List<RackBlockEntity> racks, List<Tap> taps) {}
+    /** Lado de um cabo posto para empurrar energia ao vizinho. */
+    public record Tap(BlockPos cable, Direction side) {}
     private static final int LIMIT = 2048;
     private static int version;
     /** Algo mudou no mundo: as redes guardadas sao refeitas no proximo uso. */
@@ -36,10 +38,10 @@ public final class ExoNet {
     }
 
     public static View scan(ServerLevel l, BlockPos from) {
-        View v = new View(new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
+        View v = new View(new ArrayList<>(), new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
         LongOpenHashSet seen = new LongOpenHashSet(); ArrayDeque<BlockPos> open = new ArrayDeque<>();
         enter(l, from, v, seen, open);
-        while (!open.isEmpty() && seen.size() < LIMIT) { BlockPos p = open.poll(); for (Direction d : Direction.values()) enter(l, p.relative(d), v, seen, open); }
+        while (!open.isEmpty() && seen.size() < LIMIT) { BlockPos p = open.poll(); for (Direction d : Direction.values()) { BlockPos n = p.relative(d); if (!l.isLoaded(n) || CableBlock.cut(l, p, d) || CableBlock.cut(l, n, d.getOpposite())) continue; if (l.getBlockState(p).getBlock() instanceof CableBlock && CableBlock.mode(l, p, d) == CableBlock.PUSH) v.taps.add(new Tap(p, d)); enter(l, n, v, seen, open); } }
         return v;
     }
     /** Blocos em que um acoplador se conecta. */
@@ -77,10 +79,13 @@ public final class ExoNet {
         }
     }
     /** Energia que entra por um cabo: enche as bancadas primeiro, depois docas e suportes. */
-    public static IEnergyStorage sink(ServerLevel l, BlockPos p) {
+    public static IEnergyStorage sink(ServerLevel l, BlockPos p, Direction from) {
         return new IEnergyStorage() {
             private List<ExoEnergy> all() { View v = at(l, p); List<ExoEnergy> e = new ArrayList<>(); v.benches.forEach(b -> e.add(b.energy)); v.docks.forEach(d -> e.add(d.energy)); v.racks.forEach(r -> e.add(r.energy)); return e; }
-            public int receiveEnergy(int n, boolean sim) { int left = n; for (ExoEnergy e : all()) { left -= e.insert(left, sim); if (left <= 0) break; } return n - left; }
+            public int receiveEnergy(int max, boolean sim) {
+                int n = Math.min(max, ExoConfig.get(ExoConfig.CABLE_RATE)), left = n; for (ExoEnergy e : all()) { left -= e.insert(left, sim); if (left <= 0) return n; }
+                for (Tap t : at(l, p).taps) { if (left <= 0) break; if (t.cable.equals(p) && t.side == from) continue; IEnergyStorage e = l.getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK, t.cable.relative(t.side), t.side.getOpposite()); if (e != null && e.canReceive()) left -= e.receiveEnergy(left, sim); } return n - left; // o que sobra das maquinas do mod vai para os lados que empurram
+            }
             public int extractEnergy(int n, boolean sim) { return 0; }
             public int getEnergyStored() { long t = 0; for (ExoEnergy e : all()) t += e.getEnergyStored(); return (int) Math.min(Integer.MAX_VALUE, t); }
             public int getMaxEnergyStored() { long t = 0; for (ExoEnergy e : all()) t += e.getMaxEnergyStored(); return (int) Math.min(Integer.MAX_VALUE, t); }

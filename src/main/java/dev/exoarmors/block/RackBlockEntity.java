@@ -59,7 +59,7 @@ public class RackBlockEntity extends BlockEntity {
 
     void tick() {
         ExoNet.View v = net.get((ServerLevel) level, worldPosition);
-        ExoNet.pull(v, energy, ExoConfig.get(ExoConfig.LINK_RATE));
+        ExoNet.pull(v, energy, ExoConfig.get(ExoConfig.CABLE_RATE));
         if (linked == v.benches().isEmpty()) { linked = !linked; sync(); }
         if (level.getGameTime() % 40 == 0 && owner.refresh()) sync();
         if (mode == OPENED || mode == CLOSING) { waiting(); return; }
@@ -87,15 +87,16 @@ public class RackBlockEntity extends BlockEntity {
         if (no != null) { tell(p, no); return; }
         if (worn && !over(p)) { awaited = p.getUUID(); awaitUntil = level.getGameTime() + WAIT; note(p, "rack_step"); return; } // guarda assim que ele subir
         if (worn) { begin(p, UNDRESS); return; }
-        mode = OPENED; begun = level.getGameTime(); wearer = null; play(SoundEvents.FIRE_EXTINGUISH, .5f, .7f); play(Reg.SERVO_SOUND.get(), .8f, .8f); note(p, "rack_open"); sync();
+        mode = OPENED; begun = level.getGameTime(); wearer = null; hinge(false); note(p, "rack_open"); sync();
     }
     private UUID awaited; private long awaitUntil; private final java.util.Set<UUID> ready = new java.util.HashSet<>();
     private void note(ServerPlayer p, String k) { p.displayClientMessage(Component.translatable("message.exoarmors." + k).withColor(0xFFB45A), true); }
     private void begin(ServerPlayer p, int m) {
         energy.use(ExoConfig.get(ExoConfig.RACK_USE_COST)); awaited = null; ready.clear();
-        mode = m; begun = level.getGameTime(); wearer = p.getUUID(); SuitServer.ground(p); p.stopRiding(); hold(p); play(Reg.SERVO_SOUND.get(), .8f, .8f); sync();
+        mode = m; begun = level.getGameTime(); wearer = p.getUUID(); SuitServer.ground(p); p.stopRiding(); hold(p); sync();
     }
-    private void shut() { mode = CLOSING; begun = level.getGameTime(); play(Reg.SERVO_SOUND.get(), .8f, .9f); sync(); }
+    private void shut() { mode = CLOSING; begun = level.getGameTime(); hinge(false); sync(); }
+    private void hinge(boolean more) { SuitSteps.hinge(level, worldPosition.getX() + .5, worldPosition.getY() + 1.5, worldPosition.getZ() + .5, more); }
     /** Parada: quem veste a MK1 e agacha em cima da base a guarda. So vale agachar depois de subir, para nao prender quem acabou de vestir. */
     private void step() {
         if (!ready.isEmpty()) ready.removeIf(u -> !(level.getPlayerByUUID(u) instanceof ServerPlayer q) || !over(q));
@@ -112,7 +113,7 @@ public class RackBlockEntity extends BlockEntity {
     /** Aberta: o primeiro jogador liberado que subir na base e quem veste. */
     private void waiting() {
         int t = (int) (level.getGameTime() - begun);
-        if (mode == CLOSING) { if (t < 0 || t >= CLOSE_END) { mode = 0; play(Reg.LOCK.get(), .8f, .8f); sync(); } return; }
+        if (t == 10) hinge(true); if (mode == CLOSING) { if (t < 0 || t >= CLOSE_END) { mode = 0; sync(); } return; }
         if (t < 0 || t > WAIT) { shut(); return; }
         if (t < OPEN_END) return;
         for (ServerPlayer p : ((ServerLevel) level).players()) if (over(p) && p.isAlive() && !p.isSpectator() && !Suit.wearing(p) && owner.allows(p) && !Suit.state(p).has(SuitState.DOCKED)) {
@@ -130,15 +131,14 @@ public class RackBlockEntity extends BlockEntity {
         if (p == null || !p.isAlive() || p.isSpectator() || t < 0 || p.position().distanceToSqr(spot(0)) > 36) { finish(p); return; }
         hold(p);
         boolean dress = mode == DRESS;
-        if (!dress && t == UNDRESS_SWAP + 3 || dress && t == DRESS_END - 6) play(SoundEvents.FIRE_EXTINGUISH, .5f, .7f); // valvulas soltando pressao
-        if (dress && t == 9) play(Reg.SERVO_SOUND.get(), .8f, .9f);
+        int move = dress ? 9 : UNDRESS_SWAP + 4; if (t == move) hinge(false); if (t == move + 10) hinge(true); // quando as placas de fato se mexem
+        if (dress && t == DRESS_END - 6) play(SoundEvents.FIRE_EXTINGUISH, .5f, .7f); // valvulas soltando pressao
         if (t == (dress ? DRESS_SWAP : UNDRESS_SWAP)) {
-            play(Reg.LOCK.get(), 1, .85f);
             // garante que o jogador esta mesmo dentro, ainda que algo tenha atrapalhado o caminho
             Vec3 in = spot(HANG); if (p.position().distanceToSqr(in) > .1) SuitServer.place(p, in);
             for (int i = 0; i < 4; i++) {
                 EquipmentSlot es = Suit.SLOTS[i]; ItemStack here = items.getStackInSlot(i).copy(), on = p.getItemBySlot(es).copy();
-                if (dress) { if (here.isEmpty()) continue; items.setStackInSlot(i, ItemStack.EMPTY); p.setItemSlot(es, here); if (!on.isEmpty()) p.getInventory().placeItemBackInInventory(on); }
+                if (dress) { if (here.isEmpty()) continue; items.setStackInSlot(i, ItemStack.EMPTY); Suit.swap(p, es, here); if (!on.isEmpty()) p.getInventory().placeItemBackInInventory(on); }
                 else if (Suit.type(on) == SuitType.MK1 && here.isEmpty()) { p.setItemSlot(es, ItemStack.EMPTY); items.setStackInSlot(i, on); }
             }
         }

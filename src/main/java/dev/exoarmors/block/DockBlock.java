@@ -3,7 +3,7 @@ package dev.exoarmors.block;
 import com.mojang.serialization.MapCodec;
 import dev.exoarmors.*;
 import dev.exoarmors.data.*;
-import dev.exoarmors.item.ExoArmorItem;
+import dev.exoarmors.item.*;
 import dev.exoarmors.net.Net;
 import net.minecraft.core.*;
 import net.minecraft.network.chat.Component;
@@ -25,13 +25,17 @@ import net.neoforged.neoforge.items.IItemHandler;
 
 /** Doca MK2, centro da plataforma 3x3. Na tela: estoque, bau, exibicao e pintura. De cima dela: veste ou guarda. Agachar + clicar vincula. */
 public class DockBlock extends MachineBlock {
-    public static final MapCodec<DockBlock> CODEC = simpleCodec(DockBlock::new);
+    public static final MapCodec<DockBlock> CODEC = simpleCodec(p -> new DockBlock(p)), NANO = simpleCodec(p -> new DockBlock(p, true));
+    /** Doca MK3: dois bracos rapidos e nanobos nos cantos. */
+    public final boolean nano;
+    DockPartBlock part() { return nano ? Reg.NANO_DOCK_PART.get() : Reg.DOCK_PART.get(); }
     /** Bau erguido no elevador. */
     public static final BooleanProperty CRATE = BooleanProperty.create("crate");
     static final VoxelShape SHAPE = box(0, 0, 0, 16, 5, 16), WITH_CRATE = Shapes.or(SHAPE, box(2, 5, 2, 14, 17, 14));
-    public DockBlock(Properties p) { super(p); registerDefaultState(defaultBlockState().setValue(CRATE, false)); }
+    public DockBlock(Properties p) { this(p, false); }
+    public DockBlock(Properties p, boolean nano) { super(p); this.nano = nano; registerDefaultState(defaultBlockState().setValue(CRATE, false)); }
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { super.createBlockStateDefinition(b); b.add(CRATE); }
-    @Override protected MapCodec<? extends BaseEntityBlock> codec() { return CODEC; }
+    @Override protected MapCodec<? extends BaseEntityBlock> codec() { return nano ? NANO : CODEC; }
     @Override protected RenderShape getRenderShape(BlockState s) { return RenderShape.ENTITYBLOCK_ANIMATED; }
     @Override protected VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return s.getValue(CRATE) ? WITH_CRATE : SHAPE; }
     @Override protected float getDestroyProgress(BlockState s, Player pl, BlockGetter l, BlockPos p) { return sealed(l, p, pl) ? 0 : super.getDestroyProgress(s, pl, l, p); }
@@ -61,11 +65,12 @@ public class DockBlock extends MachineBlock {
     }
     /** Completa as bordas que faltarem e poe a tela na borda direita (tambem atualiza docas de versoes anteriores). */
     static void fill(Level l, BlockPos p) {
+        if (!(l.getBlockState(p).getBlock() instanceof DockBlock me)) return; DockPartBlock part = me.part();
         Direction side = l.getBlockState(p).getValue(FACING).getCounterClockWise();
         for (int i = 0; i < 9; i++) {
             BlockPos q = p.offset(i % 3 - 1, 0, i / 3 - 1); BlockState now = l.getBlockState(q);
-            BlockState want = Reg.DOCK_PART.get().defaultBlockState().setValue(DockPartBlock.CELL, i).setValue(DockPartBlock.CONSOLE, q.equals(p.relative(side)));
-            if (i != 4 && now != want && (now.canBeReplaced() || now.is(Reg.DOCK_PART.get()) && now.getValue(DockPartBlock.CELL) == i)) l.setBlock(q, want, 3);
+            BlockState want = part.defaultBlockState().setValue(DockPartBlock.CELL, i).setValue(DockPartBlock.CONSOLE, q.equals(p.relative(side)));
+            if (i != 4 && now != want && (now.canBeReplaced() || now.is(part) && now.getValue(DockPartBlock.CELL) == i)) l.setBlock(q, want, 3);
         }
     }
     @Override public void setPlacedBy(Level l, BlockPos p, BlockState s, LivingEntity e, ItemStack st) {
@@ -77,9 +82,10 @@ public class DockBlock extends MachineBlock {
     @Override protected void onRemove(BlockState s, Level l, BlockPos p, BlockState n, boolean moved) {
         if (!s.is(n.getBlock()) && l.getBlockEntity(p) instanceof DockBlockEntity d && d.bays > DockBlockEntity.START) popResource(l, p, new ItemStack(Reg.BAY.get(), (d.bays - DockBlockEntity.START) / 2));
         super.onRemove(s, l, p, n, moved);
+        if (!(n.getBlock() instanceof DockBlock) && l instanceof net.minecraft.server.level.ServerLevel sl) { GlobalPos g = GlobalPos.of(l.dimension(), p.immutable()); for (ServerPlayer q : sl.getServer().getPlayerList().getPlayers()) if (Research.of(q).docks.remove(g)) Net.syncData(q); } // quem esta fora do jogo limpa a lista ao usa-la
         if (!s.is(n.getBlock())) for (int i = 0; i < 9; i++) {
             BlockPos q = p.offset(i % 3 - 1, 0, i / 3 - 1); BlockState b = l.getBlockState(q);
-            if (i != 4 && b.is(Reg.DOCK_PART.get()) && b.getValue(DockPartBlock.CELL) == i) l.setBlock(q, Blocks.AIR.defaultBlockState(), 3);
+            if (i != 4 && b.is(part()) && b.getValue(DockPartBlock.CELL) == i) l.setBlock(q, Blocks.AIR.defaultBlockState(), 3);
         }
     }
 
@@ -108,6 +114,8 @@ public class DockBlock extends MachineBlock {
             pl.displayClientMessage(Component.translatable("message.exoarmors.bays", be.bays).withColor(0x46D6C4), true);
             return ItemInteractionResult.CONSUME;
         }
+        if (st.is(Reg.NANO_KIT.get()) && !nano) { if (pl instanceof ServerPlayer sp && evolve(l, p, be, sp)) st.consume(1, pl); return ItemInteractionResult.sidedSuccess(l.isClientSide); }
+        if (st.getItem() instanceof NanoCoreItem) { if (pl instanceof ServerPlayer sp && be.owner.check(sp)) be.core(sp, st); return ItemInteractionResult.sidedSuccess(l.isClientSide); }
         if (!(st.getItem() instanceof ExoArmorItem) || be.mode != 0) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         if (l.isClientSide) return ItemInteractionResult.SUCCESS;
         ItemStack one = st.copyWithCount(1);
@@ -115,10 +123,20 @@ public class DockBlock extends MachineBlock {
         st.shrink(1); l.playSound(null, p, SoundEvents.ARMOR_EQUIP_IRON.value(), SoundSource.BLOCKS, .8f, 1.2f);
         return ItemInteractionResult.CONSUME;
     }
+    /** Kit MK3: troca a plataforma no lugar, levando vagas, armaduras, energia e dono. */
+    public static boolean evolve(Level l, BlockPos p, DockBlockEntity be, ServerPlayer sp) {
+        String no = !Research.unlocked(sp, ExoArmors.id("nano_theory")) ? "need_nano" : !be.owner.rules(sp) ? "not_yours" : be.mode != 0 ? "busy" : be.crate ? "crate_up" : null;
+        if (no != null) { sp.displayClientMessage(Component.translatable("message.exoarmors.fail." + no).withColor(0xFF6B5A), true); return false; }
+        net.minecraft.nbt.CompoundTag t = be.saveWithoutMetadata(l.registryAccess()); BlockState now = l.getBlockState(p);
+        for (int i = 0; i < be.items.getSlots(); i++) be.items.setStackInSlot(i, ItemStack.EMPTY); be.bays = DockBlockEntity.START; // ja estao em t: nada cai no chao
+        l.setBlock(p, Reg.NANO_DOCK.get().defaultBlockState().setValue(FACING, now.getValue(FACING)), 3); fill(l, p);
+        if (l.getBlockEntity(p) instanceof DockBlockEntity d) { d.loadWithComponents(t, l.registryAccess()); d.sync(); }
+        l.playSound(null, p, Reg.NANO.get(), SoundSource.BLOCKS, 1, .8f); Awards.give(sp, "nano_dock"); return true;
+    }
     InteractionResult activate(Level l, BlockPos p, Player pl, boolean console) {
         if (pl instanceof ServerPlayer sp && l.getBlockEntity(p) instanceof DockBlockEntity be) {
             if (!be.owner.check(sp)) return InteractionResult.CONSUME;
-            if (sp.isSecondaryUseActive()) link(sp, p, true);
+            if (sp.isSecondaryUseActive()) { if (!be.absorb(sp)) link(sp, p, true); }
             else if (console) be.openScreen(sp);
             else if (be.crate) be.openCrate(sp);
             else if (be.over(sp)) be.start(sp);

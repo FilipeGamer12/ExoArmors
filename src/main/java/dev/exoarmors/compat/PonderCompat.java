@@ -28,13 +28,15 @@ public final class PonderCompat implements PonderPlugin {
         h.forComponents(ExoArmors.id("suit_rack")).addStoryBoard("rack", PonderCompat::rack);
         h.forComponents(ExoArmors.id("suit_dock"), ExoArmors.id("dock_kit"), ExoArmors.id("suit_rack")).addStoryBoard("dock", PonderCompat::kit);
         h.forComponents(ExoArmors.id("suit_dock"), ExoArmors.id("dock_bay")).addStoryBoard("dock", PonderCompat::dock);
+        h.forComponents(ExoArmors.id("nano_dock"), ExoArmors.id("nano_kit"), ExoArmors.id("suit_dock"), ExoArmors.id("nano_core")).addStoryBoard("nanodock", PonderCompat::nanodock);
+        h.forComponents(ExoArmors.id("nano_dock"), ExoArmors.id("nano_core")).addStoryBoard("editor", PonderCompat::editor);
         h.forComponents(ExoArmors.id("net_coupler"), ExoArmors.id("exo_cable")).addStoryBoard("network", PonderCompat::network);
     }
     @Override public void registerTags(PonderTagRegistrationHelper<ResourceLocation> h) {
         ResourceLocation tag = ExoArmors.id("machines");
         h.registerTag(tag).addToIndex().item(Reg.BENCH.get(), true, false).title("ExoArmors").description("Suits, docks and power").register();
         var t = h.addToTag(tag);
-        for (String s : new String[]{"exo_bench", "steam_generator", "exo_cable", "net_coupler", "suit_rack", "dock_kit", "suit_dock"}) t.add(ExoArmors.id(s));
+        for (String s : new String[]{"exo_bench", "steam_generator", "exo_cable", "net_coupler", "suit_rack", "dock_kit", "suit_dock", "nano_kit", "nano_dock"}) t.add(ExoArmors.id(s));
     }
 
     // ---- auxiliares
@@ -118,6 +120,38 @@ public final class PonderCompat implements PonderPlugin {
         click(s, u.vector().topOf(c), new ItemStack(Reg.BAY.get())); s.world().modifyBlockEntity(c, DockBlockEntity.class, d -> d.bays = 4); s.effects().indicateSuccess(c); say(s, u.vector().topOf(c), 60);
         s.overlay().showControls(u.vector().topOf(c), Pointing.DOWN, 50).rightClick().whileSneaking(); s.idle(15); say(s, u.vector().topOf(c), 80);
         say(s, u.vector().centerOf(console).add(0, .6, 0), 70);
+        s.markAsFinished();
+    }
+    private static void nanodock(SceneBuilder s, SceneBuildingUtil u) {
+        s.title("nanodock", ""); s.configureBasePlate(0, 0, 7); s.scaleSceneView(.85f); s.showBasePlate(); s.idle(10);
+        BlockPos c = u.grid().at(3, 1, 3); Vec3 up = u.vector().centerOf(3, 2, 3); s.world().showSection(u.select().layersFrom(1), Direction.DOWN); s.world().modifyBlockEntity(c, DockBlockEntity.class, d -> { d.linked = true; d.energy.set(800_000); }); s.idle(15);
+        say(s, u.vector().topOf(c), 60);
+        click(s, u.vector().topOf(c), new ItemStack(Reg.NANO_KIT.get())); nano(s, c); s.world().modifyBlockEntity(c, DockBlockEntity.class, d -> { d.linked = true; d.energy.set(8_000_000); for (int i = 0; i < 4; i++) d.items.setStackInSlot(i, charged(SuitType.MK3, i)); d.display = true; }); s.effects().indicateSuccess(c); s.idle(25);
+        say(s, up, 70);
+        Paint p = new Paint(0x2F5D50, 0xE8DCC0, 0xFFC23C); s.world().modifyBlockEntity(c, DockBlockEntity.class, d -> { d.mode = DockBlockEntity.PAINT; d.begun = now(); d.paint = p; }); s.idle(DockBlockEntity.PAINT_AT);
+        s.world().modifyBlockEntity(c, DockBlockEntity.class, d -> { for (int i = 0; i < 4; i++) { ItemStack q = d.items.getStackInSlot(i).copy(); q.set(Reg.PAINT.get(), p); d.items.setStackInSlot(i, q); } }); s.idle(DockBlockEntity.PAINT_END - DockBlockEntity.PAINT_AT); s.world().modifyBlockEntity(c, DockBlockEntity.class, d -> d.mode = 0);
+        say(s, up, 70);
+        click(s, u.vector().topOf(c), new ItemStack(Reg.NANO_CORE.get())); s.world().modifyBlockEntity(c, DockBlockEntity.class, d -> { d.selected = 1; for (int i = 0; i < 4; i++) d.items.setStackInSlot(4 + i, charged(SuitType.MK4, i)); }); s.idle(40);
+        say(s, up, 60);
+        morph(s, c, Paint.standard(SuitType.MK4)); say(s, up, 70);
+        s.markAsFinished();
+    }
+    /** Troca a Doca MK2 da cena pela MK3. */
+    private static void nano(SceneBuilder s, BlockPos c) {
+        s.world().setBlock(c, Reg.NANO_DOCK.get().defaultBlockState().setValue(MachineBlock.FACING, Direction.NORTH), false); for (int i = 0; i < 9; i++) if (i != 4) s.world().setBlock(c.offset(i % 3 - 1, 0, i / 3 - 1), Reg.NANO_DOCK_PART.get().defaultBlockState().setValue(DockPartBlock.CELL, i).setValue(DockPartBlock.CONSOLE, i == 3), false);
+    }
+    /** Os nanobos refazem a MK4 da vaga selecionada com esta pintura e forma. */
+    private static void morph(SceneBuilder s, BlockPos c, Paint p) {
+        s.world().modifyBlockEntity(c, DockBlockEntity.class, d -> { d.bots = true; d.mode = DockBlockEntity.PAINT; d.begun = now(); d.paint = p; }); s.idle(DockBlockEntity.PAINT_AT);
+        s.world().modifyBlockEntity(c, DockBlockEntity.class, d -> { for (int i = 0; i < 4; i++) { ItemStack q = d.cur(i).copy(); q.set(Reg.PAINT.get(), p.as("")); q.set(Reg.DESIGN.get(), p.design()); d.items.setStackInSlot(d.selected * 4 + i, q); } }); s.idle(DockBlockEntity.PAINT_END - DockBlockEntity.PAINT_AT); s.world().modifyBlockEntity(c, DockBlockEntity.class, d -> { d.mode = 0; d.bots = false; });
+    }
+    private static void editor(SceneBuilder s, SceneBuildingUtil u) {
+        s.title("editor", ""); s.configureBasePlate(0, 0, 7); s.scaleSceneView(.85f); s.showBasePlate(); s.idle(10);
+        BlockPos c = u.grid().at(3, 1, 3), console = c.west(); Vec3 up = u.vector().centerOf(3, 2, 3); s.world().showSection(u.select().layersFrom(1), Direction.DOWN); s.world().modifyBlockEntity(c, DockBlockEntity.class, d -> { d.linked = true; d.energy.set(8_000_000); for (int i = 0; i < 4; i++) d.items.setStackInSlot(i, charged(SuitType.MK4, i)); d.display = true; }); s.idle(45);
+        click(s, u.vector().centerOf(console).add(0, .6, 0), ItemStack.EMPTY); say(s, u.vector().centerOf(console).add(0, .6, 0), 70);
+        morph(s, c, new Paint(0x7A1C2A, 0xC9CED8, 0xFFC23C, dev.exoarmors.client.NanoModel.demo(1))); say(s, up, 70);
+        morph(s, c, new Paint(0x2F5D50, 0xE8DCC0, 0x54E8FF, dev.exoarmors.client.NanoModel.demo(2))); say(s, up, 70);
+        s.effects().indicateSuccess(c); say(s, u.vector().centerOf(console).add(0, .6, 0), 70);
         s.markAsFinished();
     }
     private static void network(SceneBuilder s, SceneBuildingUtil u) {

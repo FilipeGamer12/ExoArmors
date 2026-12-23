@@ -24,6 +24,6 @@
  },
  "energy": 12000,
  "time": 120,
- "order": 32,
+ "order": 40,
  "research": "exoarmors:module_tactical"
 }

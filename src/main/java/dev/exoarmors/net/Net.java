@@ -23,7 +23,7 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 public final class Net {
-    public enum Key { FLIGHT, BOOST, PRIMARY, SECONDARY, NIGHT_VISION, MINING, SHIELD, CALL, STEAM_JUMP, BEAM }
+    public enum Key { FLIGHT, BOOST, PRIMARY, SECONDARY, NIGHT_VISION, MINING, SHIELD, CALL, STEAM_JUMP, BEAM, TOOLS, CLOAK, SHIFT, DOME, REACTOR, CALL_MENU, THERMAL, SUIT_UP, SUIT_OFF, MARK }
 
     private static <T extends CustomPacketPayload> CustomPacketPayload.Type<T> type(String n) { return new CustomPacketPayload.Type<>(ExoArmors.id(n)); }
 
@@ -89,8 +89,21 @@ public final class Net {
         public Type<Supply> type() { return TYPE; }
     }
     /** Armadura disponivel numa doca vinculada, para a roda de chamada. */
-    public record DockEntry(GlobalPos pos, int bay, SuitType suit, Paint paint, int percent, int pieces) {
-        static final StreamCodec<RegistryFriendlyByteBuf, DockEntry> CODEC = StreamCodec.composite(GlobalPos.STREAM_CODEC, DockEntry::pos, ByteBufCodecs.VAR_INT, DockEntry::bay, SuitType.STREAM, DockEntry::suit, Paint.STREAM, DockEntry::paint, ByteBufCodecs.VAR_INT, DockEntry::percent, ByteBufCodecs.VAR_INT, DockEntry::pieces, DockEntry::new);
+    public record DockEntry(GlobalPos pos, int bay, SuitType suit, Paint paint, int percent, int pieces, String name, boolean favorite) {
+        static final StreamCodec<RegistryFriendlyByteBuf, DockEntry> CODEC = StreamCodec.of((b, e) -> { GlobalPos.STREAM_CODEC.encode(b, e.pos); b.writeVarInt(e.bay); SuitType.STREAM.encode(b, e.suit); Paint.STREAM.encode(b, e.paint); b.writeVarInt(e.percent); b.writeVarInt(e.pieces); b.writeUtf(e.name, 64); b.writeBoolean(e.favorite); },
+                b -> new DockEntry(GlobalPos.STREAM_CODEC.decode(b), b.readVarInt(), SuitType.STREAM.decode(b), Paint.STREAM.decode(b), b.readVarInt(), b.readVarInt(), b.readUtf(64), b.readBoolean()));
+    }
+    /** Novo nome da doca aberta; vazio volta ao do bloco. */
+    public record DockName(String name) implements CustomPacketPayload {
+        public static final Type<DockName> TYPE = Net.type("dock_name");
+        static final StreamCodec<RegistryFriendlyByteBuf, DockName> CODEC = ByteBufCodecs.stringUtf8(64).<RegistryFriendlyByteBuf>cast().map(DockName::new, DockName::name);
+        public Type<DockName> type() { return TYPE; }
+    }
+    /** Ajustes do Carregador sem Fio nas calcas vestidas. */
+    public record ChargerSet(int value) implements CustomPacketPayload {
+        public static final Type<ChargerSet> TYPE = Net.type("charger");
+        static final StreamCodec<RegistryFriendlyByteBuf, ChargerSet> CODEC = ByteBufCodecs.VAR_INT.<RegistryFriendlyByteBuf>cast().map(ChargerSet::new, ChargerSet::value);
+        public Type<ChargerSet> type() { return TYPE; }
     }
     public record DockList(List<DockEntry> docks) implements CustomPacketPayload {
         public static final Type<DockList> TYPE = Net.type("dock_list");
@@ -108,7 +121,7 @@ public final class Net {
         public Type<PaintApply> type() { return TYPE; }
     }
     public record DockAction(int action, int arg) implements CustomPacketPayload {
-        public static final int SELECT = 0, WEAR = 1, PACK = 2, DISPLAY = 3, DEPOSIT = 4, LINK = 5, PRIVATE = 6;
+        public static final int SELECT = 0, WEAR = 1, PACK = 2, DISPLAY = 3, DEPOSIT = 4, LINK = 5, PRIVATE = 6, CORE = 7, FAVORITE = 8;
         public static final Type<DockAction> TYPE = Net.type("dock_action");
         static final StreamCodec<RegistryFriendlyByteBuf, DockAction> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, DockAction::action, ByteBufCodecs.VAR_INT, DockAction::arg, DockAction::new);
         public Type<DockAction> type() { return TYPE; }
@@ -132,8 +145,68 @@ public final class Net {
         public Type<Fx> type() { return TYPE; }
     }
 
+    /** Ferramenta nano escolhida na roda. */
+    public record ToolPick(int tool, int precision) implements CustomPacketPayload {
+        public static final Type<ToolPick> TYPE = Net.type("tool");
+        static final StreamCodec<RegistryFriendlyByteBuf, ToolPick> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, ToolPick::tool, ByteBufCodecs.VAR_INT, ToolPick::precision, ToolPick::new);
+        public Type<ToolPick> type() { return TYPE; }
+    }
+    /** O cliente encontrou um desenho da MK4 que nao conhece. */
+    public record DesignAsk(String id) implements CustomPacketPayload {
+        public static final Type<DesignAsk> TYPE = Net.type("design_ask");
+        static final StreamCodec<RegistryFriendlyByteBuf, DesignAsk> CODEC = ByteBufCodecs.stringUtf8(64).<RegistryFriendlyByteBuf>cast().map(DesignAsk::new, DesignAsk::id);
+        public Type<DesignAsk> type() { return TYPE; }
+    }
+    public record DesignData(String id, NanoDesign design) implements CustomPacketPayload {
+        public static final Type<DesignData> TYPE = Net.type("design");
+        static final StreamCodec<RegistryFriendlyByteBuf, DesignData> CODEC = StreamCodec.composite(ByteBufCodecs.stringUtf8(64), DesignData::id, NanoDesign.STREAM, DesignData::design, DesignData::new);
+        public Type<DesignData> type() { return TYPE; }
+    }
+    /** Editor de nanotecnologia: aplica o desenho na MK4 da vaga selecionada. Sem blocos = o de fabrica. */
+    public record Sculpt(Paint paint, NanoDesign design) implements CustomPacketPayload {
+        public static final Type<Sculpt> TYPE = Net.type("sculpt");
+        static final StreamCodec<RegistryFriendlyByteBuf, Sculpt> CODEC = StreamCodec.composite(Paint.STREAM, Sculpt::paint, NanoDesign.STREAM, Sculpt::design, Sculpt::new);
+        public Type<Sculpt> type() { return TYPE; }
+    }
+    /** Pedido ao Jervis; arg e n dependem da acao (JervisServer). */
+    public record JervisDo(int action, String arg, int n) implements CustomPacketPayload {
+        public static final Type<JervisDo> TYPE = Net.type("jervis");
+        static final StreamCodec<RegistryFriendlyByteBuf, JervisDo> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, JervisDo::action, ByteBufCodecs.stringUtf8(256), JervisDo::arg, ByteBufCodecs.VAR_INT, JervisDo::n, JervisDo::new);
+        public Type<JervisDo> type() { return TYPE; }
+    }
+    /** Fala do Jervis. tone: 0 normal, 1 bom, 2 alerta. */
+    public record JervisSay(List<net.minecraft.network.chat.Component> lines, int tone) implements CustomPacketPayload {
+        public static final Type<JervisSay> TYPE = Net.type("jervis_say");
+        static final StreamCodec<RegistryFriendlyByteBuf, JervisSay> CODEC = StreamCodec.composite(net.minecraft.network.chat.ComponentSerialization.STREAM_CODEC.apply(ByteBufCodecs.list()), JervisSay::lines, ByteBufCodecs.VAR_INT, JervisSay::tone, JervisSay::new);
+        public Type<JervisSay> type() { return TYPE; }
+    }
+    /** Um ponto marcado no mundo, visto atraves das paredes. */
+    public record Blip(BlockPos pos, ItemStack icon, int color) { static final StreamCodec<RegistryFriendlyByteBuf, Blip> CODEC = StreamCodec.composite(BlockPos.STREAM_CODEC, Blip::pos, ItemStack.OPTIONAL_STREAM_CODEC, Blip::icon, ByteBufCodecs.INT, Blip::color, Blip::new); }
+    /** kind: 0 minerio, 1 encantamento. Troca os marcadores daquele tipo; ticks: quanto duram. */
+    public record Blips(int kind, int ticks, List<Blip> all) implements CustomPacketPayload {
+        public static final Type<Blips> TYPE = Net.type("blips");
+        static final StreamCodec<RegistryFriendlyByteBuf, Blips> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Blips::kind, ByteBufCodecs.VAR_INT, Blips::ticks, Blip.CODEC.apply(ByteBufCodecs.list()), Blips::all, Blips::new);
+        public Type<Blips> type() { return TYPE; }
+    }
+    /** Destinos da navegacao. kind: 0 doca, 1 cama, 2 ultima morte, 3 salto espacial, 4 ponto marcado. */
+    public record Place(int kind, String name, GlobalPos pos, int icon, int color) {
+        public Place(int kind, String name, GlobalPos pos) { this(kind, name, pos, 0, 0xFFD27A); }
+        static final StreamCodec<RegistryFriendlyByteBuf, Place> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Place::kind, ByteBufCodecs.stringUtf8(64), Place::name, GlobalPos.STREAM_CODEC, Place::pos, ByteBufCodecs.VAR_INT, Place::icon, ByteBufCodecs.INT, Place::color, Place::new);
+    }
+    /** O Jervis manda o piloto automatico tirar o jogador dali; vazio = para cima. */
+    public record Flee(Optional<GlobalPos> to) implements CustomPacketPayload {
+        public static final Type<Flee> TYPE = Net.type("flee");
+        static final StreamCodec<RegistryFriendlyByteBuf, Flee> CODEC = ByteBufCodecs.optional(GlobalPos.STREAM_CODEC).<RegistryFriendlyByteBuf>cast().map(Flee::new, Flee::to);
+        public Type<Flee> type() { return TYPE; }
+    }
+    public record Places(boolean fly, List<Place> all) implements CustomPacketPayload {
+        public static final Type<Places> TYPE = Net.type("places");
+        static final StreamCodec<RegistryFriendlyByteBuf, Places> CODEC = StreamCodec.composite(ByteBufCodecs.BOOL, Places::fly, Place.CODEC.apply(ByteBufCodecs.list()), Places::all, Places::new);
+        public Type<Places> type() { return TYPE; }
+    }
+
     /** Preenchido pelo cliente; no servidor dedicado fica vazio. */
-    public interface ClientHandler { void scan(ScanReply r); void supply(Supply s); void fx(Fx f); void state(StateSync s); void docks(DockList d); void modules(BlockPos p); void gain(Gain g); void links(LinkSync l); }
+    public interface ClientHandler { void scan(ScanReply r); void supply(Supply s); void fx(Fx f); void state(StateSync s); void docks(DockList d); void modules(BlockPos p); void gain(Gain g); void links(LinkSync l); void design(DesignData d); void say(JervisSay s); void blips(Blips b); void places(Places p); void flee(Flee f); }
     public static ClientHandler client;
 
     public static void register(RegisterPayloadHandlersEvent e) {
@@ -149,7 +222,18 @@ public final class Net {
         r.playToServer(ModuleAction.TYPE, ModuleAction.CODEC, (p, c) -> { if (c.player() instanceof ServerPlayer sp) ModuleServer.action(sp, p); });
         r.playToServer(Access.TYPE, Access.CODEC, (p, c) -> { if (c.player() instanceof ServerPlayer sp) ModuleServer.access(sp, p); });
         r.playToClient(OpenModules.TYPE, OpenModules.CODEC, (p, c) -> client.modules(p.pos));
+        r.playToServer(ToolPick.TYPE, ToolPick.CODEC, (p, c) -> { if (c.player() instanceof ServerPlayer sp) NanoServer.pick(sp, p.tool, p.precision); });
+        r.playToServer(DesignAsk.TYPE, DesignAsk.CODEC, (p, c) -> { if (c.player() instanceof ServerPlayer sp) { NanoDesign d = NanoDesigns.get(sp.server).of(p.id); PacketDistributor.sendToPlayer(sp, new DesignData(p.id, d == null ? new NanoDesign(List.of()) : d)); } });
+        r.playToServer(Sculpt.TYPE, Sculpt.CODEC, (p, c) -> { if (c.player() instanceof ServerPlayer sp && sp.containerMenu instanceof DockMenu m && m.stillValid(sp) && sp.level().getBlockEntity(m.pos) instanceof DockBlockEntity d && d.owner.check(sp)) d.sculpt(sp, p.paint, p.design); });
+        r.playToServer(JervisDo.TYPE, JervisDo.CODEC, (p, c) -> { if (c.player() instanceof ServerPlayer sp) JervisServer.act(sp, p.action, p.arg, p.n); });
+        r.playToClient(DesignData.TYPE, DesignData.CODEC, (p, c) -> client.design(p));
+        r.playToClient(JervisSay.TYPE, JervisSay.CODEC, (p, c) -> client.say(p));
+        r.playToClient(Blips.TYPE, Blips.CODEC, (p, c) -> client.blips(p));
+        r.playToClient(Flee.TYPE, Flee.CODEC, (p, c) -> client.flee(p));
+        r.playToClient(Places.TYPE, Places.CODEC, (p, c) -> client.places(p));
         r.playToServer(DockAction.TYPE, DockAction.CODEC, (p, c) -> { if (c.player() instanceof ServerPlayer sp && sp.containerMenu instanceof DockMenu m && m.stillValid(sp) && sp.level().getBlockEntity(m.pos) instanceof DockBlockEntity d) SuitServer.dock(sp, d, p); });
+        r.playToServer(DockName.TYPE, DockName.CODEC, (p, c) -> { if (c.player() instanceof ServerPlayer sp && sp.containerMenu instanceof DockMenu m && m.stillValid(sp) && sp.level().getBlockEntity(m.pos) instanceof DockBlockEntity d && d.owner.check(sp)) { String n = net.minecraft.util.StringUtil.filterText(p.name).strip(); d.name = n.length() > 24 ? n.substring(0, 24).strip() : n; d.sync(); } });
+        r.playToServer(ChargerSet.TYPE, ChargerSet.CODEC, (p, c) -> { if (c.player() instanceof ServerPlayer sp) Charger.set(sp, p.value); });
         r.playToClient(LinkSync.TYPE, LinkSync.CODEC, (p, c) -> client.links(p));
         r.playToClient(DockList.TYPE, DockList.CODEC, (p, c) -> client.docks(p));
         r.playToClient(Gain.TYPE, Gain.CODEC, (p, c) -> client.gain(p));

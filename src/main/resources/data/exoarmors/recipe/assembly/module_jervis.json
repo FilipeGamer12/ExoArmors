@@ -1,0 +1,29 @@
+{
+ "type": "exoarmors:assembly",
+ "ingredients": [
+  {
+   "item": "exoarmors:ai_chip",
+   "count": 1
+  },
+  {
+   "item": "exoarmors:nano_link",
+   "count": 1
+  },
+  {
+   "item": "minecraft:spyglass",
+   "count": 1
+  },
+  {
+   "item": "minecraft:note_block",
+   "count": 1
+  }
+ ],
+ "result": {
+  "id": "exoarmors:module_jervis",
+  "count": 1
+ },
+ "energy": 120000,
+ "time": 240,
+ "order": 51,
+ "research": "exoarmors:ai_theory"
+}

@@ -26,7 +26,14 @@ public class ExoSuitLayer<T extends LivingEntity, M extends HumanoidModel<T>> ex
                 getParentModel().copyPropertiesTo((HumanoidModel<T>) (HumanoidModel<?>) m);
                 m.animate(SuitAnim.of(e), pt, age); posed = t;
             }
-            m.draw(ps, buf, light, i, glow(s, age), s.hasFoil(), dev.exoarmors.data.Paint.of(s));
+            m.wound(s.getDamageValue() / (float) Math.max(1, s.getMaxDamage())); m.draw(ps, buf, light, i, glow(s, age), s.hasFoil(), dev.exoarmors.data.Paint.of(s));
+        }
+        if (e instanceof net.minecraft.world.entity.player.Player q && !e.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).is(Reg.COMMUNICATOR.get()) && Suit.at(e, net.minecraft.world.entity.EquipmentSlot.HEAD) == null && dev.exoarmors.item.CommunicatorItem.curio(q)) { // no Curios: o jogo so desenha o que esta na cabeca
+            ps.pushPose(); getParentModel().head.translateAndRotate(ps); net.minecraft.client.renderer.entity.layers.CustomHeadLayer.translateToHead(ps, false); net.minecraft.client.Minecraft.getInstance().getItemRenderer().renderStatic(new ItemStack(Reg.COMMUNICATOR.get()), net.minecraft.world.item.ItemDisplayContext.HEAD, light, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, ps, buf, e.level(), 0); ps.popPose();
+        }
+        SuitAnim a = SuitAnim.of(e); for (int i = 0; i < 4; i++) if (a.ghost[i] > 0 && ExoSuitModel.get(SuitType.MK4) instanceof NanoSuitModel m) { // nanobos recolhendo: a armadura ja nao esta no corpo
+            if (posed != SuitType.MK4) { getParentModel().copyPropertiesTo((HumanoidModel<T>) (HumanoidModel<?>) m); m.animate(a, pt, age); posed = SuitType.MK4; }
+            m.cover(i, SuitAnim.l(pt, a.ghostO[i], a.ghost[i]) * SuitAnim.SEALED); m.draw(ps, buf, light, i, 1, false, a.ghostPaint[i]);
         }
     }
     static float glow(ItemStack s, float age) {

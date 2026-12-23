@@ -1,0 +1,24 @@
+{
+ "values": [
+  "minecraft:enchanted_book",
+  "minecraft:nether_star",
+  "minecraft:totem_of_undying",
+  "minecraft:elytra",
+  "minecraft:trident",
+  "minecraft:mace",
+  "minecraft:heavy_core",
+  "minecraft:heart_of_the_sea",
+  "minecraft:echo_shard",
+  "minecraft:netherite_ingot",
+  "minecraft:netherite_scrap",
+  "minecraft:ancient_debris",
+  "minecraft:netherite_upgrade_smithing_template",
+  "minecraft:wither_skeleton_skull",
+  "minecraft:dragon_egg",
+  "minecraft:dragon_head",
+  "minecraft:sniffer_egg",
+  "minecraft:sponge",
+  "minecraft:music_disc_pigstep",
+  "exoarmors:nano_core"
+ ]
+}
