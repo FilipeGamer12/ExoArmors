@@ -1,0 +1,26 @@
+{
+ "icon": "exoarmors:module_life_support",
+ "x": 6,
+ "y": 2,
+ "parents": [
+  "exoarmors:module_tactical"
+ ],
+ "cost": [
+  {
+   "tier": 2,
+   "amount": 60
+  }
+ ],
+ "items": [
+  {
+   "item": "exoarmors:ceramic_plate",
+   "count": 8
+  },
+  {
+   "item": "minecraft:magma_cream",
+   "count": 2
+  }
+ ],
+ "energy": 60000,
+ "features": []
+}

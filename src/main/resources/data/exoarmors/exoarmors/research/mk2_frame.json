@@ -1,0 +1,26 @@
+{
+ "icon": "exoarmors:mk2_chestplate",
+ "x": 4,
+ "y": 0,
+ "parents": [
+  "exoarmors:ion_theory"
+ ],
+ "cost": [
+  {
+   "tier": 1,
+   "amount": 160
+  }
+ ],
+ "items": [
+  {
+   "item": "exoarmors:ion_cell",
+   "count": 2
+  },
+  {
+   "tag": "c:gems/diamond",
+   "count": 4
+  }
+ ],
+ "energy": 50000,
+ "features": []
+}

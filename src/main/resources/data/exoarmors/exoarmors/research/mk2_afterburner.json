@@ -1,0 +1,24 @@
+{
+ "icon": "exoarmors:ion_thruster",
+ "x": 5,
+ "y": -1,
+ "parents": [
+  "exoarmors:mk2_frame"
+ ],
+ "cost": [
+  {
+   "tier": 2,
+   "amount": 40
+  }
+ ],
+ "items": [
+  {
+   "item": "exoarmors:ion_thruster",
+   "count": 2
+  }
+ ],
+ "energy": 40000,
+ "features": [
+  "boost"
+ ]
+}

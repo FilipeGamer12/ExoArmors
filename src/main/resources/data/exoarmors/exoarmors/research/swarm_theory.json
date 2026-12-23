@@ -1,0 +1,28 @@
+{
+ "icon": "exoarmors:swarm_core",
+ "x": 6,
+ "y": 0,
+ "parents": [
+  "exoarmors:mk2_afterburner",
+  "exoarmors:mk2_optics",
+  "exoarmors:mk2_excavation"
+ ],
+ "cost": [
+  {
+   "tier": 2,
+   "amount": 180
+  }
+ ],
+ "items": [
+  {
+   "item": "minecraft:ender_pearl",
+   "count": 8
+  },
+  {
+   "item": "minecraft:echo_shard",
+   "count": 2
+  }
+ ],
+ "energy": 100000,
+ "features": []
+}

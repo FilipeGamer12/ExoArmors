@@ -1,0 +1,36 @@
+{
+ "variants": {
+  "facing=north,side=false": {
+   "model": "exoarmors:block/exo_bench",
+   "y": 0
+  },
+  "facing=north,side=true": {
+   "model": "exoarmors:block/exo_bench_side",
+   "y": 0
+  },
+  "facing=east,side=false": {
+   "model": "exoarmors:block/exo_bench",
+   "y": 90
+  },
+  "facing=east,side=true": {
+   "model": "exoarmors:block/exo_bench_side",
+   "y": 90
+  },
+  "facing=south,side=false": {
+   "model": "exoarmors:block/exo_bench",
+   "y": 180
+  },
+  "facing=south,side=true": {
+   "model": "exoarmors:block/exo_bench_side",
+   "y": 180
+  },
+  "facing=west,side=false": {
+   "model": "exoarmors:block/exo_bench",
+   "y": 270
+  },
+  "facing=west,side=true": {
+   "model": "exoarmors:block/exo_bench_side",
+   "y": 270
+  }
+ }
+}

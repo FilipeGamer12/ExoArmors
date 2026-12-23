@@ -1,0 +1,60 @@
+{
+ "type": "exoarmors:assembly",
+ "ingredients": [
+  {
+   "item": "exoarmors:ion_circuit",
+   "count": 2
+  },
+  {
+   "choose": [
+    {
+     "mod": "ae2",
+     "items": [
+      {
+       "item": "ae2:wireless_receiver",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "mod": "refinedstorage",
+     "items": [
+      {
+       "item": "refinedstorage:range_upgrade",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "mod": "mekanism",
+     "items": [
+      {
+       "item": "mekanism:teleportation_core",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "items": [
+      {
+       "item": "minecraft:ender_pearl",
+       "count": 2
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "item": "minecraft:echo_shard",
+   "count": 1
+  }
+ ],
+ "result": {
+  "id": "exoarmors:nano_link",
+  "count": 1
+ },
+ "energy": 25000,
+ "time": 120,
+ "order": 20,
+ "research": "exoarmors:swarm_theory"
+}

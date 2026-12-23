@@ -1,0 +1,23 @@
+{
+ "display": {
+  "icon": {
+   "id": "exoarmors:nano_link"
+  },
+  "title": {
+   "translate": "advancements.exoarmors.call"
+  },
+  "description": {
+   "translate": "advancements.exoarmors.call.desc"
+  },
+  "frame": "task",
+  "background": "exoarmors:textures/block/metal_dark.png",
+  "show_toast": true,
+  "announce_to_chat": false
+ },
+ "criteria": {
+  "done": {
+   "trigger": "minecraft:impossible"
+  }
+ },
+ "parent": "exoarmors:mk3"
+}

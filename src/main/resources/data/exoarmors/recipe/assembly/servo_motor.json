@@ -1,0 +1,60 @@
+{
+ "type": "exoarmors:assembly",
+ "ingredients": [
+  {
+   "tag": "c:ingots/iron",
+   "count": 2
+  },
+  {
+   "choose": [
+    {
+     "mod": "create",
+     "items": [
+      {
+       "item": "create:cogwheel",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "mod": "mekanism",
+     "items": [
+      {
+       "item": "mekanism:alloy_infused",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "mod": "immersiveengineering",
+     "items": [
+      {
+       "item": "immersiveengineering:component_iron",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "items": [
+      {
+       "tag": "c:ingots/copper",
+       "count": 2
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "item": "minecraft:redstone",
+   "count": 3
+  }
+ ],
+ "result": {
+  "id": "exoarmors:servo_motor",
+  "count": 1
+ },
+ "energy": 800,
+ "time": 60,
+ "order": 1,
+ "research": "exoarmors:foundations"
+}

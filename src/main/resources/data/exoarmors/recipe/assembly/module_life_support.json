@@ -1,0 +1,29 @@
+{
+ "type": "exoarmors:assembly",
+ "ingredients": [
+  {
+   "item": "exoarmors:control_circuit",
+   "count": 1
+  },
+  {
+   "item": "exoarmors:pressure_core",
+   "count": 1
+  },
+  {
+   "item": "minecraft:pufferfish",
+   "count": 1
+  },
+  {
+   "tag": "c:glass_blocks",
+   "count": 2
+  }
+ ],
+ "result": {
+  "id": "exoarmors:module_life_support",
+  "count": 1
+ },
+ "energy": 8000,
+ "time": 120,
+ "order": 29,
+ "research": "exoarmors:module_field"
+}

@@ -1,0 +1,29 @@
+{
+ "neoforge:conditions": [
+  {
+   "type": "neoforge:mod_loaded",
+   "modid": "mekanism"
+  }
+ ],
+ "type": "minecraft:crafting_shaped",
+ "pattern": [
+  " R ",
+  "CGC",
+  " R "
+ ],
+ "key": {
+  "R": {
+   "item": "minecraft:redstone"
+  },
+  "C": {
+   "tag": "c:circuits/basic"
+  },
+  "G": {
+   "tag": "c:ingots/gold"
+  }
+ },
+ "result": {
+  "id": "exoarmors:control_circuit",
+  "count": 3
+ }
+}

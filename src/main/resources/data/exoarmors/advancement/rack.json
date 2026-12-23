@@ -1,0 +1,30 @@
+{
+ "display": {
+  "icon": {
+   "id": "exoarmors:suit_rack"
+  },
+  "title": {
+   "translate": "advancements.exoarmors.rack"
+  },
+  "description": {
+   "translate": "advancements.exoarmors.rack.desc"
+  },
+  "frame": "task",
+  "background": "exoarmors:textures/block/metal_dark.png",
+  "show_toast": true,
+  "announce_to_chat": false
+ },
+ "criteria": {
+  "done": {
+   "trigger": "minecraft:inventory_changed",
+   "conditions": {
+    "items": [
+     {
+      "items": "exoarmors:suit_rack"
+     }
+    ]
+   }
+  }
+ },
+ "parent": "exoarmors:mk1"
+}

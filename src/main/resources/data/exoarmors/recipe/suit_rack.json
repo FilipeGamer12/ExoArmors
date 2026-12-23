@@ -1,0 +1,23 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "pattern": [
+  "PCP",
+  " S ",
+  "PPP"
+ ],
+ "key": {
+  "P": {
+   "item": "exoarmors:reinforced_plate"
+  },
+  "S": {
+   "item": "exoarmors:servo_motor"
+  },
+  "C": {
+   "item": "exoarmors:control_circuit"
+  }
+ },
+ "result": {
+  "id": "exoarmors:suit_rack",
+  "count": 1
+ }
+}

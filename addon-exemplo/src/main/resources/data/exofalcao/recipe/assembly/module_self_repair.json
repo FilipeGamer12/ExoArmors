@@ -1,0 +1,25 @@
+{
+ "type": "exoarmors:assembly",
+ "ingredients": [
+  {
+   "item": "exoarmors:ion_circuit",
+   "count": 1
+  },
+  {
+   "item": "exofalcao:aero_alloy",
+   "count": 2
+  },
+  {
+   "item": "minecraft:slime_ball",
+   "count": 2
+  }
+ ],
+ "result": {
+  "id": "exofalcao:module_self_repair",
+  "count": 1
+ },
+ "energy": 14000,
+ "time": 140,
+ "order": 511,
+ "research": "exofalcao:falcon_frame"
+}

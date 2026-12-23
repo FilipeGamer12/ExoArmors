@@ -1,0 +1,29 @@
+{
+ "type": "exoarmors:assembly",
+ "ingredients": [
+  {
+   "item": "exoarmors:hexalloy_scale",
+   "count": 7
+  },
+  {
+   "item": "exoarmors:nano_link",
+   "count": 1
+  },
+  {
+   "item": "exoarmors:swarm_circuit",
+   "count": 1
+  },
+  {
+   "item": "exoarmors:ion_cell",
+   "count": 3
+  }
+ ],
+ "result": {
+  "id": "exoarmors:mk3_leggings",
+  "count": 1
+ },
+ "energy": 180000,
+ "time": 500,
+ "order": 25,
+ "research": "exoarmors:mk3_frame"
+}

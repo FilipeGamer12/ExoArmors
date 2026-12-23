@@ -1,0 +1,25 @@
+{
+ "type": "exoarmors:assembly",
+ "ingredients": [
+  {
+   "item": "exoarmors:ion_circuit",
+   "count": 1
+  },
+  {
+   "item": "minecraft:golden_carrot",
+   "count": 4
+  },
+  {
+   "item": "exoarmors:pressure_core",
+   "count": 1
+  }
+ ],
+ "result": {
+  "id": "exoarmors:module_nutrition",
+  "count": 1
+ },
+ "energy": 15000,
+ "time": 140,
+ "order": 34,
+ "research": "exoarmors:module_tactical"
+}

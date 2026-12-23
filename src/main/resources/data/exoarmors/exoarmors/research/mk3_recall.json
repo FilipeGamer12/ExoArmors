@@ -1,0 +1,28 @@
+{
+ "icon": "exoarmors:nano_link",
+ "x": 8,
+ "y": -1,
+ "parents": [
+  "exoarmors:mk3_frame"
+ ],
+ "cost": [
+  {
+   "tier": 3,
+   "amount": 40
+  }
+ ],
+ "items": [
+  {
+   "item": "exoarmors:nano_link",
+   "count": 4
+  },
+  {
+   "item": "minecraft:ender_eye",
+   "count": 4
+  }
+ ],
+ "energy": 120000,
+ "features": [
+  "recall"
+ ]
+}

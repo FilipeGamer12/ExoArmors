@@ -1,0 +1,23 @@
+{
+ "display": {
+  "icon": {
+   "id": "minecraft:totem_of_undying"
+  },
+  "title": {
+   "translate": "advancements.exoarmors.homecoming"
+  },
+  "description": {
+   "translate": "advancements.exoarmors.homecoming.desc"
+  },
+  "frame": "task",
+  "background": "exoarmors:textures/block/metal_dark.png",
+  "show_toast": true,
+  "announce_to_chat": false
+ },
+ "criteria": {
+  "done": {
+   "trigger": "minecraft:impossible"
+  }
+ },
+ "parent": "exoarmors:call"
+}

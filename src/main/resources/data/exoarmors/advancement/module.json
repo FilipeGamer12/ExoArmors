@@ -1,0 +1,23 @@
+{
+ "display": {
+  "icon": {
+   "id": "exoarmors:module_battery"
+  },
+  "title": {
+   "translate": "advancements.exoarmors.module"
+  },
+  "description": {
+   "translate": "advancements.exoarmors.module.desc"
+  },
+  "frame": "task",
+  "background": "exoarmors:textures/block/metal_dark.png",
+  "show_toast": true,
+  "announce_to_chat": false
+ },
+ "criteria": {
+  "done": {
+   "trigger": "minecraft:impossible"
+  }
+ },
+ "parent": "exoarmors:rack"
+}

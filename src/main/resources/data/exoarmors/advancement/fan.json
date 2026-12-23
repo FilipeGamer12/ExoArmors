@@ -1,0 +1,21 @@
+{
+ "display": {
+  "icon": {
+   "id": "minecraft:red_dye"
+  },
+  "title": {
+   "translate": "advancements.exoarmors.fan"
+  },
+  "description": {
+   "translate": "advancements.exoarmors.fan.desc"
+  },
+  "frame": "challenge",
+  "hidden": true
+ },
+ "criteria": {
+  "done": {
+   "trigger": "minecraft:impossible"
+  }
+ },
+ "parent": "exoarmors:paint"
+}

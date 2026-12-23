@@ -1,0 +1,25 @@
+{
+ "type": "exoarmors:assembly",
+ "ingredients": [
+  {
+   "item": "exoarmors:ion_circuit",
+   "count": 1
+  },
+  {
+   "item": "exoarmors:servo_motor",
+   "count": 4
+  },
+  {
+   "item": "minecraft:compass",
+   "count": 1
+  }
+ ],
+ "result": {
+  "id": "exoarmors:module_gyro",
+  "count": 1
+ },
+ "energy": 15000,
+ "time": 120,
+ "order": 38,
+ "research": "exoarmors:module_tactical"
+}

@@ -1,0 +1,29 @@
+{
+ "neoforge:conditions": [
+  {
+   "type": "neoforge:mod_loaded",
+   "modid": "ae2"
+  }
+ ],
+ "type": "minecraft:crafting_shaped",
+ "pattern": [
+  " R ",
+  "LFL",
+  " R "
+ ],
+ "key": {
+  "R": {
+   "item": "minecraft:redstone"
+  },
+  "L": {
+   "item": "ae2:logic_processor"
+  },
+  "F": {
+   "tag": "c:gems/fluix"
+  }
+ },
+ "result": {
+  "id": "exoarmors:control_circuit",
+  "count": 3
+ }
+}

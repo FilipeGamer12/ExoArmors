@@ -1,0 +1,227 @@
+package dev.exoarmors.client;
+
+import com.google.gson.*;
+import com.mojang.blaze3d.vertex.*;
+import dev.exoarmors.*;
+import dev.exoarmors.data.Paint;
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.*;
+import java.util.*;
+import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.model.geom.*;
+import net.minecraft.client.model.geom.builders.*;
+import net.minecraft.client.renderer.*;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
+
+/** Modelo 3D articulado, lido do JSON gerado por tools/suits.py. */
+public class ExoSuitModel extends HumanoidModel<LivingEntity> {
+    public static ModelLayerLocation layer(SuitType t) { return new ModelLayerLocation(t.key, "main"); }
+    private static final Map<SuitType, ExoSuitModel> MODELS = new HashMap<>();
+    private static final Map<SuitType, List<String[]>> TREE = new HashMap<>();
+
+    public final SuitType suit;
+    public final ResourceLocation texture, glow, layerA, layerB;
+    private final Map<ModelPart, Float> rank = new HashMap<>();
+    private final Map<String, ModelPart> parts = new HashMap<>();
+    private final Map<ModelPart, Integer> slotOf = new LinkedHashMap<>();
+    private final ModelPart[][] groups;
+
+    static LayerDefinition build(SuitType t) { List<String[]> tree = new ArrayList<>(); LayerDefinition d = build(owner(t, "exo_models/" + t.id + ".json"), tree); TREE.put(t, tree); return d; }
+    /** Um addon pode trazer modelo e texturas proprios; o que faltar vem da base. */
+    private static SuitType owner(SuitType t, String file) { return t.addon() && !Files.exists(at(t.key.getNamespace(), file)) ? t.base : t; }
+    private static Path at(String mod, String file) { return net.neoforged.fml.ModList.get().getModFileById(mod).getFile().findResource("assets", mod, file); }
+    private static LayerDefinition build(SuitType t, List<String[]> tree) { return build(t.key.getNamespace(), t.id, tree); }
+    static LayerDefinition build(String file, List<String[]> tree) { return build(ExoArmors.ID, file, tree); }
+    private static LayerDefinition build(String mod, String file, List<String[]> tree) {
+        try (var in = Files.newBufferedReader(at(mod, "exo_models/" + file + ".json"), StandardCharsets.UTF_8)) {
+            JsonObject o = JsonParser.parseReader(in).getAsJsonObject();
+            MeshDefinition mesh = new MeshDefinition();
+            Map<String, PartDefinition> defs = new HashMap<>();
+            mesh.getRoot().addOrReplaceChild("hat", CubeListBuilder.create(), PartPose.ZERO);
+            for (JsonElement el : o.getAsJsonArray("parts")) {
+                JsonObject p = el.getAsJsonObject();
+                CubeListBuilder b = CubeListBuilder.create();
+                for (JsonElement ce : p.getAsJsonArray("cubes")) {
+                    JsonObject c = ce.getAsJsonObject();
+                    float[] q = f(c.getAsJsonArray("o")), s = f(c.getAsJsonArray("s")), uv = f(c.getAsJsonArray("uv"));
+                    b.texOffs((int) uv[0], (int) uv[1]).addBox(q[0], q[1], q[2], s[0], s[1], s[2]);
+                }
+                String name = p.get("name").getAsString(), parent = p.get("parent").isJsonNull() ? null : p.get("parent").getAsString();
+                float[] v = f(p.getAsJsonArray("pivot")), r = f(p.getAsJsonArray("rot"));
+                defs.put(name, (parent == null ? mesh.getRoot() : defs.get(parent)).addOrReplaceChild(name, b, PartPose.offsetAndRotation(v[0], v[1], v[2], r[0], r[1], r[2])));
+                tree.add(new String[]{name, parent});
+            }
+            int size = o.get("texture").getAsInt();
+            return LayerDefinition.create(mesh, size, size);
+        } catch (IOException e) { throw new UncheckedIOException(e); }
+    }
+    private static float[] f(JsonArray a) { float[] r = new float[a.size()]; for (int i = 0; i < r.length; i++) r[i] = a.get(i).getAsFloat(); return r; }
+
+    static void bake(EntityModelSet set) { for (SuitType t : SuitType.values()) MODELS.put(t, new ExoSuitModel(t, set.bakeLayer(layer(t)))); }
+    public static ExoSuitModel get(SuitType t) { return MODELS.get(t); }
+
+    private ExoSuitModel(SuitType t, ModelPart root) {
+        super(root);
+        suit = t; texture = skin(t, ""); glow = skin(t, "_glow");
+        boolean tint = t.paint != null && Files.exists(at(owner(t, "textures/suit/" + t.id + "_a.png").key.getNamespace(), "textures/suit/" + owner(t, "textures/suit/" + t.id + "_a.png").id + "_a.png")); layerA = tint ? skin(t, "_a") : null; layerB = tint ? skin(t, "_b") : null;
+        for (String[] e : TREE.get(t)) parts.put(e[0], (e[1] == null ? root : parts.get(e[1])).getChild(e[0]));
+        parts.forEach((k, v) -> name.put(v, k));
+        groups = new ModelPart[][]{g("head"), g("chest", "right_arm", "left_arm"), g("waist", "right_thigh", "left_thigh"), g("right_boot", "left_boot")};
+        String[][] roots = {{"head"}, {"chest", "right_gauntlet", "left_gauntlet"}, {"waist", "right_thigh", "left_thigh"}, {"right_boot", "left_boot"}};
+        Map<String, String> up = new HashMap<>();
+        for (String[] e : TREE.get(t)) up.put(e[0], e[1]);
+        for (String[] e : TREE.get(t)) {
+            if (e[1] == null) continue;
+            String n = e[0]; int slot = -1;
+            while (n != null && slot < 0) { for (int i = 0; i < 4; i++) if (List.of(roots[i]).contains(n)) slot = i; n = up.get(n); }
+            slotOf.put(parts.get(e[0]), slot);
+        }
+        // ordem de encaixe dentro de cada peca, para as placas travarem uma a uma
+        for (int i = 0; i < 4; i++) { int k = i; var l = slotOf.entrySet().stream().filter(e -> e.getValue() == k).map(Map.Entry::getKey).toList(); for (int j = 0; j < l.size(); j++) rank.put(l.get(j), l.size() < 2 ? 0 : j / (float) (l.size() - 1)); }
+    }
+    private static ResourceLocation skin(SuitType t, String part) { return owner(t, "textures/suit/" + t.id + part + ".png").key.withPath(k -> "textures/suit/" + k + part + ".png"); }
+    private static final Set<String> SHELLS = Set.of("chest", "waist", "right_gauntlet", "left_gauntlet", "right_thigh", "left_thigh", "right_boot", "left_boot");
+    private final Map<ModelPart, String> name = new HashMap<>();
+    /** Enquanto monta, a casca fica maior que o corpo e o envolve; so no fim ela aperta ate o tamanho real. */
+    private static void wrap(ModelPart m, float t, String n) {
+        float tight = Mth.clamp((t - SuitAnim.SEALED) / (1 - SuitAnim.SEALED), 0, 1), far = 1 - Mth.clamp(t / .3f, 0, 1);
+        boolean limb = !n.equals("head") && !n.equals("chest") && !n.equals("waist");
+        float k = 1 + (1 - tight * tight) * (limb ? .34f : .14f) + far * far * .3f;
+        float roll = Mth.clamp(t / .4f, 0, 1); // a casca desenrola pelo corpo em vez de surgir pronta
+        m.xScale = m.zScale = k; m.yScale = Math.max(.02f, roll * roll * (3 - 2 * roll)) * (1 + (1 - tight) * .05f);
+        if (n.endsWith("gauntlet")) m.x += (n.startsWith("right") ? 1 : -1) * (k - 1); // mantem centrado no braco
+    }
+    private ModelPart[] g(String... n) { return Arrays.stream(n).map(this::p).toArray(ModelPart[]::new); }
+    /** Parte pelo nome; se o modelo de um addon nao tiver, uma vazia no lugar. */
+    public ModelPart p(String n) { return parts.getOrDefault(n, VOID); }
+    private static final ModelPart VOID = new ModelPart(List.of(), Map.of());
+
+    /** Pose neutra em pe, usada na doca, nas telas e nas pecas voando. */
+    public void neutral() {
+        for (ModelPart m : new ModelPart[]{head, body, rightArm, leftArm, rightLeg, leftLeg}) m.resetPose();
+        animate(SuitAnim.IDLE, 0, 0);
+    }
+
+    /** Anima todas as subpecas. As seis partes principais ja copiaram a pose do corpo. */
+    public void animate(SuitAnim a, float pt, float age) {
+        for (var e : slotOf.entrySet()) {
+            ModelPart m = e.getKey();
+            m.resetPose();
+            m.xScale = m.yScale = m.zScale = 1;
+            float all = SuitAnim.l(pt, a.assembleO[e.getValue()], a.assemble[e.getValue()]);
+            boolean shell = SHELLS.contains(name.get(m));
+            float t = shell ? 1 : Mth.clamp((all / SuitAnim.SEALED - rank.get(m) * .55f) / .45f, 0, 1);
+            if (t < 1) { // cada placa vem de fora e trava no lugar, com leve ultrapassagem
+                float k = 1 - t, o = k * k * (1 + 1.6f * t * Mth.sin(t * 6));
+                float len = Math.max(.6f, Mth.sqrt(m.x * m.x + m.y * m.y + m.z * m.z));
+                m.x += m.x / len * o * 8; m.z += (m.z >= 0 ? 1 : -1) * o * 7; m.y -= o * 1.5f;
+                m.zRot += o * 1.2f * Math.signum(m.x + .01f); m.xRot += o * .8f;
+            }
+            if (all < 1 && shell) wrap(m, all, name.get(m));
+        }
+        if (SuitAnim.l(pt, a.assembleO[0], a.assemble[0]) < 1) wrap(head, SuitAnim.l(pt, a.assembleO[0], a.assemble[0]), "head"); else head.xScale = head.yScale = head.zScale = 1;
+        float wing = SuitAnim.l(pt, a.wingsO, a.wings), boost = SuitAnim.l(pt, a.boostO, a.boost), fire = SuitAnim.l(pt, a.fireO, a.fire);
+        float slam = SuitAnim.l(pt, a.slamO, a.slam), kr = SuitAnim.l(pt, a.kickRO, a.kickR), kl = SuitAnim.l(pt, a.kickLO, a.kickL);
+        float head0 = SuitAnim.l(pt, a.assembleO[0], a.assemble[0]), kneel = a.landing(pt);
+        if (kneel > 0) { knee(p("right_boot"), kneel * .72f); knee(p("left_boot"), kneel * 1.42f); }
+        switch (suit.base.id) {
+            case "mk1" -> {
+                p("needle").zRot = -.9f + Mth.sin(age * .13f) * .12f + Mth.sin(age * .9f) * .04f + fire * 1.6f + slam;
+                p("piston").y += Mth.sin(Mth.clamp(slam * 1.4f, 0, 1) * Mth.PI) * 4.5f + Math.abs(Mth.sin(age * .06f)) * .25f;
+                p("boiler").x += Mth.sin(age * 2.1f) * (.04f + fire * .12f);
+                p("boiler").yScale *= 1 + Mth.sin(age * .18f) * .012f + fire * .02f;
+                p("visor").xRot -= (1 - head0) * 1.6f;
+            }
+            case "mk2" -> {
+                float flap = Mth.sin(age * .35f) * .035f * wing, open = wing * wing * (3 - 2 * wing);
+                for (int i = 0; i < 2; i++) for (int s = -1; s <= 1; s += 2) {
+                    ModelPart w = p((s < 0 ? "right_wing" : "left_wing") + (i == 0 ? "" : "2"));
+                    float ang = (i == 0 ? 1.95f : 1.55f) - boost * .75f;
+                    w.zRot -= s * (open * ang + flap); w.yRot += s * open * (.14f + boost * .35f);
+                    w.yScale *= 1 + open * .8f; w.z += open * .8f;
+                }
+                p("right_forearm").y -= kr * 1.3f; p("left_forearm").y -= kl * 1.3f;
+                p("right_pauldron").zRot += open * .12f; p("left_pauldron").zRot -= open * .12f;
+                p("visor").y -= (1 - head0) * 2.6f;
+            }
+            case "mk3" -> {
+                float out = Math.max(wing * .7f + boost * .3f, fire * .5f), br = Mth.sin(age * .09f) * .5f + .5f;
+                for (int i = 0; i < 4; i++) for (int s = -1; s <= 1; s += 2) {
+                    ModelPart q = p((s < 0 ? "right" : "left") + "_plate" + i); q.x += s * out * .55f; q.z -= out * .5f + br * .08f; q.xRot -= out * .05f;
+                }
+                for (int s = -1; s <= 1; s += 2) {
+                    String n = s < 0 ? "right" : "left";
+                    p(n + "_pauldron").y -= out * .9f + br * .12f; p(n + "_pauldron").zRot -= s * out * .2f; p(n + "_pauldron2").x += s * out * .4f;
+                    p(n + "_blade").y += fire * 3.4f; p(n + "_blade").x += s * fire * .3f;
+                    p(n + "_vambrace").y -= (s < 0 ? kr : kl) * .8f;
+                }
+                float d = SuitAnim.l(pt, a.dronesO, a.drones);
+                for (int i = 0; i < 6; i++) { // orbitam em voo; somem ao serem lancados e se refazem um a um
+                    ModelPart q = p("drone" + i);
+                    float show = Mth.clamp(d * 6 - i, 0, 1), ph = age * .06f + i * Mth.PI / 3;
+                    float tx = Mth.cos(ph) * 7.5f, ty = 3.5f + Mth.sin(ph) * 6f;
+                    q.x = Mth.lerp(wing, q.x, tx); q.y = Mth.lerp(wing, q.y, ty); q.z += wing * 2.6f; q.zRot += wing * ph;
+                    q.xScale = q.yScale = q.zScale = q.xScale * show;
+                }
+            }
+        }
+        Animator extra = EXTRA.get(suit); if (extra != null) extra.animate(this, a, pt, age);
+    }
+
+    /** Movimento extra de um addon, somado ao da base: partes pelo nome em model.p(...), estado em anim (voo, disparo, carga). */
+    @FunctionalInterface public interface Animator { void animate(ExoSuitModel model, SuitAnim anim, float partialTick, float age); }
+    private static final Map<SuitType, Animator> EXTRA = new java.util.concurrent.ConcurrentHashMap<>();
+    public static void animator(SuitType t, Animator a) { EXTRA.put(t, a); }
+
+    /** Dobra a canela em volta do joelho, 6,5 unidades abaixo do quadril. */
+    private static void knee(ModelPart m, float a) { m.xRot += a; m.y += 6.5f * (1 - Mth.cos(a)); m.z -= 6.5f * Mth.sin(a); }
+
+    /** Desenha so as pecas de um slot (0 cabeca .. 3 pes), com pintura e luzes. */
+    public void draw(PoseStack ps, MultiBufferSource buf, int light, int slot, float glowPower, boolean foil, Paint paint) {
+        hideAll();
+        for (ModelPart m : groups[slot]) m.visible = true;
+        if (slot == 1 || slot == 2) body.visible = true;
+        if (slot >= 2) rightLeg.visible = leftLeg.visible = true;
+        passes(ps, buf, light, glowPower, foil, paint);
+    }
+    /** Desenha uma unica parte (ex.: "right_boot"), usada pelos bracos da doca. */
+    void drawOnly(PoseStack ps, MultiBufferSource buf, int light, String part, Paint paint, float glowPower) {
+        hideAll(); p(part).visible = true;
+        wrap(p(part), SuitAnim.DOCK_FIT, part); // mesma folga que a peca tem no corpo ao ser entregue, para nao saltar
+        if (part.equals("chest") || part.equals("waist")) body.visible = true;
+        if (part.endsWith("thigh") || part.endsWith("boot")) (part.startsWith("right") ? rightLeg : leftLeg).visible = true;
+        passes(ps, buf, light, glowPower, false, paint);
+    }
+    private void hideAll() {
+        head.visible = body.visible = rightArm.visible = leftArm.visible = rightLeg.visible = leftLeg.visible = false;
+        for (String n : new String[]{"chest", "waist", "right_thigh", "left_thigh", "right_boot", "left_boot"}) p(n).visible = false;
+    }
+    /** As camadas pintaveis sao tons de cinza relativos a 80% da cor, para sobrar brilho nas quinas. */
+    private static int tint(int c) { return 0xFF000000 | Math.min(255, (c >> 16 & 255) * 5 / 4) << 16 | Math.min(255, (c >> 8 & 255) * 5 / 4) << 8 | Math.min(255, (c & 255) * 5 / 4); }
+    private int glowColor(float p, Paint paint) {
+        if (layerA == null) return gray(p);
+        float k = Mth.clamp(p, 0, 1); int c = paint.light();
+        return 0xFF000000 | (int) ((c >> 16 & 255) * k) << 16 | (int) ((c >> 8 & 255) * k) << 8 | (int) ((c & 255) * k);
+    }
+    private void passes(PoseStack ps, MultiBufferSource buf, int light, float glowPower, boolean foil, Paint paint) {
+        VertexConsumer base = buf.getBuffer(RenderType.entityCutoutNoCull(texture));
+        renderAll(ps, foil ? VertexMultiConsumer.create(buf.getBuffer(RenderType.armorEntityGlint()), buf.getBuffer(RenderType.entityCutoutNoCull(texture))) : base, light, -1);
+        if (layerA != null) {
+            renderAll(ps, buf.getBuffer(RenderType.entityCutoutNoCull(layerA)), light, tint(paint.primary()));
+            renderAll(ps, buf.getBuffer(RenderType.entityCutoutNoCull(layerB)), light, tint(paint.secondary()));
+        }
+        if (glowPower > 0) renderAll(ps, buf.getBuffer(RenderType.eyes(glow)), LightTexture.FULL_BRIGHT, glowColor(glowPower, paint));
+    }
+    static int gray(float p) { int v = (int) (255 * Mth.clamp(p, 0, 1)); return 0xFF000000 | v << 16 | v << 8 | v; }
+    private void renderAll(PoseStack ps, VertexConsumer vc, int light, int color) {
+        for (ModelPart m : new ModelPart[]{head, body, rightArm, leftArm, rightLeg, leftLeg}) m.render(ps, vc, light, OverlayTexture.NO_OVERLAY, color);
+    }
+    public void drawArm(PoseStack ps, MultiBufferSource buf, int light, boolean right, float glowPower, Paint paint) {
+        hideAll(); (right ? rightArm : leftArm).visible = true;
+        passes(ps, buf, light, glowPower, false, paint);
+    }
+}

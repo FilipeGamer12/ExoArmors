@@ -1,0 +1,24 @@
+// Addon de exemplo do ExoArmors. Copie esta pasta, troque os nomes e rode: gradlew build
+plugins { id 'java-library'; id 'net.neoforged.moddev' version '2.0.151' }
+
+version = mod_version
+group = 'exemplo'
+base { archivesName = "${mod_id}-neoforge-${minecraft_version}" }
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+neoForge {
+    version = neo_version
+    runs { client { client() } }
+    mods { "${mod_id}" { sourceSet sourceSets.main } }
+}
+// Coloque o jar do ExoArmors em libs/. Dentro do projeto do ExoArmors, a pasta dist tambem serve.
+def exo = fileTree('libs') { include 'exoarmors-*.jar' }
+if (exo.isEmpty()) exo = fileTree('../dist') { include 'exoarmors-*.jar' }
+dependencies { implementation exo }
+
+tasks.withType(ProcessResources).configureEach {
+    def props = [mod_id: mod_id, mod_version: mod_version]
+    inputs.properties props
+    filesMatching('META-INF/neoforge.mods.toml') { expand props }
+}
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }

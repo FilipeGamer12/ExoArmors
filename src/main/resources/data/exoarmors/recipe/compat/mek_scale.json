@@ -1,0 +1,29 @@
+{
+ "neoforge:conditions": [
+  {
+   "type": "neoforge:mod_loaded",
+   "modid": "mekanism"
+  }
+ ],
+ "type": "minecraft:crafting_shaped",
+ "pattern": [
+  "PAP",
+  "AOA",
+  "PAP"
+ ],
+ "key": {
+  "P": {
+   "item": "mekanism:pellet_polonium"
+  },
+  "A": {
+   "tag": "c:alloys/ultimate"
+  },
+  "O": {
+   "tag": "c:ingots/refined_obsidian"
+  }
+ },
+ "result": {
+  "id": "exoarmors:hexalloy_scale",
+  "count": 8
+ }
+}

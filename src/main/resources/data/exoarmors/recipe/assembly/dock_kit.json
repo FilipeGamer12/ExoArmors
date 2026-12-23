@@ -1,0 +1,54 @@
+{
+ "type": "exoarmors:assembly",
+ "ingredients": [
+  {
+   "item": "exoarmors:reinforced_plate",
+   "count": 8
+  },
+  {
+   "choose": [
+    {
+     "mod": "create",
+     "items": [
+      {
+       "item": "exoarmors:servo_motor",
+       "count": 4
+      },
+      {
+       "item": "create:brass_hand",
+       "count": 4
+      }
+     ]
+    },
+    {
+     "items": [
+      {
+       "item": "exoarmors:servo_motor",
+       "count": 8
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "item": "exoarmors:ceramic_plate",
+   "count": 4
+  },
+  {
+   "item": "exoarmors:ion_circuit",
+   "count": 2
+  },
+  {
+   "item": "exoarmors:ion_cell",
+   "count": 1
+  }
+ ],
+ "result": {
+  "id": "exoarmors:dock_kit",
+  "count": 1
+ },
+ "energy": 20000,
+ "time": 200,
+ "order": 17,
+ "research": "exoarmors:ion_theory"
+}

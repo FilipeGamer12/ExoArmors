@@ -1,0 +1,25 @@
+{
+ "type": "exoarmors:assembly",
+ "ingredients": [
+  {
+   "item": "exoarmors:hexalloy_scale",
+   "count": 4
+  },
+  {
+   "item": "exoarmors:swarm_circuit",
+   "count": 1
+  },
+  {
+   "item": "exoarmors:ion_thruster",
+   "count": 2
+  }
+ ],
+ "result": {
+  "id": "exoarmors:mk3_boots",
+  "count": 1
+ },
+ "energy": 150000,
+ "time": 400,
+ "order": 26,
+ "research": "exoarmors:mk3_frame"
+}

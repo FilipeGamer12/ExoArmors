@@ -1,0 +1,77 @@
+{
+ "type": "exoarmors:assembly",
+ "ingredients": [
+  {
+   "item": "minecraft:amethyst_shard",
+   "count": 4
+  },
+  {
+   "choose": [
+    {
+     "mod": "ae2",
+     "items": [
+      {
+       "item": "ae2:fluix_crystal",
+       "count": 4
+      }
+     ]
+    },
+    {
+     "mod": "mekanism",
+     "items": [
+      {
+       "item": "mekanism:energy_tablet",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "items": [
+      {
+       "item": "minecraft:redstone_block",
+       "count": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "choose": [
+    {
+     "mod": "create",
+     "items": [
+      {
+       "tag": "c:plates/gold",
+       "count": 2
+      }
+     ]
+    },
+    {
+     "mod": "immersiveengineering",
+     "items": [
+      {
+       "tag": "c:plates/electrum",
+       "count": 2
+      }
+     ]
+    },
+    {
+     "items": [
+      {
+       "tag": "c:ingots/gold",
+       "count": 2
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "result": {
+  "id": "exoarmors:ion_cell",
+  "count": 1
+ },
+ "energy": 8000,
+ "time": 100,
+ "order": 10,
+ "research": "exoarmors:ion_theory"
+}

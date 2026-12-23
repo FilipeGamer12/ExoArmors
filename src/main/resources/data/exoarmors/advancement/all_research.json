@@ -1,0 +1,23 @@
+{
+ "display": {
+  "icon": {
+   "id": "exoarmors:swarm_core"
+  },
+  "title": {
+   "translate": "advancements.exoarmors.all_research"
+  },
+  "description": {
+   "translate": "advancements.exoarmors.all_research.desc"
+  },
+  "frame": "challenge",
+  "background": "exoarmors:textures/block/metal_dark.png",
+  "show_toast": true,
+  "announce_to_chat": false
+ },
+ "criteria": {
+  "done": {
+   "trigger": "minecraft:impossible"
+  }
+ },
+ "parent": "exoarmors:mk3"
+}

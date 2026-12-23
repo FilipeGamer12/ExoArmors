@@ -1,0 +1,25 @@
+{
+ "type": "exoarmors:assembly",
+ "ingredients": [
+  {
+   "item": "exoarmors:swarm_circuit",
+   "count": 1
+  },
+  {
+   "item": "exoarmors:ion_cell",
+   "count": 4
+  },
+  {
+   "item": "exoarmors:hexalloy_scale",
+   "count": 4
+  }
+ ],
+ "result": {
+  "id": "exoarmors:module_shield_core",
+  "count": 1
+ },
+ "energy": 80000,
+ "time": 240,
+ "order": 42,
+ "research": "exoarmors:mk3_shield"
+}

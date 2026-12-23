@@ -1,0 +1,95 @@
+{
+ "type": "exoarmors:assembly",
+ "ingredients": [
+  {
+   "item": "minecraft:redstone",
+   "count": 4
+  },
+  {
+   "choose": [
+    {
+     "mod": "create",
+     "items": [
+      {
+       "item": "create:electron_tube",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "mod": "immersiveengineering",
+     "items": [
+      {
+       "item": "immersiveengineering:electron_tube",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "items": [
+      {
+       "tag": "c:ingots/gold",
+       "count": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "choose": [
+    {
+     "mod": "ae2",
+     "items": [
+      {
+       "item": "ae2:logic_processor",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "mod": "refinedstorage",
+     "items": [
+      {
+       "item": "refinedstorage:basic_processor",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "mod": "mekanism",
+     "items": [
+      {
+       "tag": "c:circuits/basic",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "mod": "immersiveengineering",
+     "items": [
+      {
+       "item": "immersiveengineering:component_electronic",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "items": [
+      {
+       "tag": "c:gems/quartz",
+       "count": 1
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "result": {
+  "id": "exoarmors:control_circuit",
+  "count": 1
+ },
+ "energy": 1000,
+ "time": 60,
+ "order": 3,
+ "research": "exoarmors:foundations"
+}

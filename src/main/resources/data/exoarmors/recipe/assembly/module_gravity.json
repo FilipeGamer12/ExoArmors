@@ -1,0 +1,31 @@
+{
+ "neoforge:conditions": [
+  {
+   "type": "neoforge:mod_loaded",
+   "modid": "ad_astra"
+  }
+ ],
+ "type": "exoarmors:assembly",
+ "ingredients": [
+  {
+   "item": "exoarmors:ion_circuit",
+   "count": 1
+  },
+  {
+   "item": "exoarmors:ion_thruster",
+   "count": 1
+  },
+  {
+   "item": "minecraft:lodestone",
+   "count": 1
+  }
+ ],
+ "result": {
+  "id": "exoarmors:module_gravity",
+  "count": 1
+ },
+ "energy": 40000,
+ "time": 200,
+ "order": 41,
+ "research": "exoarmors:module_sealed"
+}

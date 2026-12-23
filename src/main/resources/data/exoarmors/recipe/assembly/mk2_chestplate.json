@@ -1,0 +1,139 @@
+{
+ "type": "exoarmors:assembly",
+ "ingredients": [
+  {
+   "choose": [
+    {
+     "mod": "create",
+     "items": [
+      {
+       "item": "exoarmors:ceramic_plate",
+       "count": 8
+      },
+      {
+       "item": "create:sturdy_sheet",
+       "count": 2
+      }
+     ]
+    },
+    {
+     "mod": "mekanism",
+     "items": [
+      {
+       "item": "exoarmors:ceramic_plate",
+       "count": 8
+      },
+      {
+       "item": "mekanism:hdpe_sheet",
+       "count": 4
+      }
+     ]
+    },
+    {
+     "mod": "immersiveengineering",
+     "items": [
+      {
+       "item": "exoarmors:ceramic_plate",
+       "count": 8
+      },
+      {
+       "tag": "c:plates/aluminum",
+       "count": 4
+      }
+     ]
+    },
+    {
+     "items": [
+      {
+       "item": "exoarmors:ceramic_plate",
+       "count": 12
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "choose": [
+    {
+     "mod": "ae2",
+     "items": [
+      {
+       "item": "exoarmors:ion_cell",
+       "count": 3
+      },
+      {
+       "item": "ae2:energy_cell",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "mod": "mekanism",
+     "items": [
+      {
+       "item": "exoarmors:ion_cell",
+       "count": 3
+      },
+      {
+       "item": "mekanism:energy_tablet",
+       "count": 2
+      }
+     ]
+    },
+    {
+     "items": [
+      {
+       "item": "exoarmors:ion_cell",
+       "count": 4
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "item": "exoarmors:ion_thruster",
+   "count": 2
+  },
+  {
+   "choose": [
+    {
+     "mod": "create",
+     "items": [
+      {
+       "item": "exoarmors:servo_motor",
+       "count": 2
+      },
+      {
+       "item": "create:precision_mechanism",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "items": [
+      {
+       "item": "exoarmors:servo_motor",
+       "count": 4
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "item": "exoarmors:ion_circuit",
+   "count": 2
+  },
+  {
+   "tag": "c:gems/diamond",
+   "count": 3
+  }
+ ],
+ "result": {
+  "id": "exoarmors:mk2_chestplate",
+  "count": 1
+ },
+ "energy": 60000,
+ "time": 360,
+ "order": 14,
+ "research": "exoarmors:mk2_frame"
+}

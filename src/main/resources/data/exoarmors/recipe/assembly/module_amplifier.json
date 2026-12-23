@@ -1,0 +1,29 @@
+{
+ "type": "exoarmors:assembly",
+ "ingredients": [
+  {
+   "item": "exoarmors:ion_circuit",
+   "count": 1
+  },
+  {
+   "item": "exoarmors:ion_cell",
+   "count": 2
+  },
+  {
+   "item": "minecraft:blaze_powder",
+   "count": 4
+  },
+  {
+   "tag": "c:gems/diamond",
+   "count": 1
+  }
+ ],
+ "result": {
+  "id": "exoarmors:module_amplifier",
+  "count": 1
+ },
+ "energy": 30000,
+ "time": 160,
+ "order": 37,
+ "research": "exoarmors:module_tactical"
+}

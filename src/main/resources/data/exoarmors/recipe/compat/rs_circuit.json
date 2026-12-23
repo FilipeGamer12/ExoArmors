@@ -1,0 +1,29 @@
+{
+ "neoforge:conditions": [
+  {
+   "type": "neoforge:mod_loaded",
+   "modid": "refinedstorage"
+  }
+ ],
+ "type": "minecraft:crafting_shaped",
+ "pattern": [
+  " R ",
+  "PSP",
+  " R "
+ ],
+ "key": {
+  "R": {
+   "item": "minecraft:redstone"
+  },
+  "P": {
+   "item": "refinedstorage:improved_processor"
+  },
+  "S": {
+   "tag": "c:silicon"
+  }
+ },
+ "result": {
+  "id": "exoarmors:control_circuit",
+  "count": 3
+ }
+}

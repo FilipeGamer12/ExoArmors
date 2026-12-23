@@ -1,0 +1,26 @@
+{
+ "icon": "exoarmors:mk3_chestplate",
+ "x": 7,
+ "y": 0,
+ "parents": [
+  "exoarmors:swarm_theory"
+ ],
+ "cost": [
+  {
+   "tier": 2,
+   "amount": 300
+  }
+ ],
+ "items": [
+  {
+   "item": "exoarmors:nano_link",
+   "count": 2
+  },
+  {
+   "tag": "c:ingots/netherite",
+   "count": 1
+  }
+ ],
+ "energy": 150000,
+ "features": []
+}

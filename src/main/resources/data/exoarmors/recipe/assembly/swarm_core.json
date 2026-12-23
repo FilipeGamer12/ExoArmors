@@ -1,0 +1,63 @@
+{
+ "type": "exoarmors:assembly",
+ "ingredients": [
+  {
+   "item": "exoarmors:nano_link",
+   "count": 2
+  },
+  {
+   "choose": [
+    {
+     "mod": "ae2",
+     "items": [
+      {
+       "item": "exoarmors:ion_cell",
+       "count": 3
+      },
+      {
+       "item": "ae2:energy_cell",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "mod": "mekanism",
+     "items": [
+      {
+       "item": "exoarmors:ion_cell",
+       "count": 3
+      },
+      {
+       "item": "mekanism:energy_tablet",
+       "count": 2
+      }
+     ]
+    },
+    {
+     "items": [
+      {
+       "item": "exoarmors:ion_cell",
+       "count": 4
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "item": "exoarmors:swarm_circuit",
+   "count": 1
+  },
+  {
+   "item": "exoarmors:hexalloy_scale",
+   "count": 2
+  }
+ ],
+ "result": {
+  "id": "exoarmors:swarm_core",
+  "count": 1
+ },
+ "energy": 60000,
+ "time": 200,
+ "order": 22,
+ "research": "exoarmors:swarm_theory"
+}

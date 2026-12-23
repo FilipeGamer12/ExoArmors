@@ -1,0 +1,30 @@
+{
+ "display": {
+  "icon": {
+   "id": "exoarmors:net_coupler"
+  },
+  "title": {
+   "translate": "advancements.exoarmors.coupler"
+  },
+  "description": {
+   "translate": "advancements.exoarmors.coupler.desc"
+  },
+  "frame": "task",
+  "background": "exoarmors:textures/block/metal_dark.png",
+  "show_toast": true,
+  "announce_to_chat": false
+ },
+ "criteria": {
+  "done": {
+   "trigger": "minecraft:inventory_changed",
+   "conditions": {
+    "items": [
+     {
+      "items": "exoarmors:net_coupler"
+     }
+    ]
+   }
+  }
+ },
+ "parent": "exoarmors:dock"
+}

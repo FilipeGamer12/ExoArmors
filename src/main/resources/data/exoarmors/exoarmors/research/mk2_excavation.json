@@ -1,0 +1,28 @@
+{
+ "icon": "minecraft:diamond_pickaxe",
+ "x": 5,
+ "y": 1,
+ "parents": [
+  "exoarmors:mk2_frame"
+ ],
+ "cost": [
+  {
+   "tier": 2,
+   "amount": 70
+  }
+ ],
+ "items": [
+  {
+   "item": "exoarmors:servo_motor",
+   "count": 6
+  },
+  {
+   "tag": "c:gems/diamond",
+   "count": 4
+  }
+ ],
+ "energy": 60000,
+ "features": [
+  "area_mining"
+ ]
+}

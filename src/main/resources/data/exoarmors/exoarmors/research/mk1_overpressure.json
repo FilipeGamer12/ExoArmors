@@ -1,0 +1,28 @@
+{
+ "icon": "minecraft:blaze_powder",
+ "x": 2,
+ "y": 1,
+ "parents": [
+  "exoarmors:mk1_frame"
+ ],
+ "cost": [
+  {
+   "tier": 1,
+   "amount": 40
+  }
+ ],
+ "items": [
+  {
+   "item": "exoarmors:pressure_core",
+   "count": 1
+  },
+  {
+   "item": "minecraft:blaze_powder",
+   "count": 4
+  }
+ ],
+ "energy": 8000,
+ "features": [
+  "overpressure"
+ ]
+}

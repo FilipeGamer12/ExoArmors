@@ -1,0 +1,27 @@
+{
+ "icon": "exoarmors:ion_cell",
+ "x": 3,
+ "y": 0,
+ "parents": [
+  "exoarmors:mk1_piston",
+  "exoarmors:mk1_overpressure"
+ ],
+ "cost": [
+  {
+   "tier": 1,
+   "amount": 90
+  }
+ ],
+ "items": [
+  {
+   "item": "minecraft:amethyst_shard",
+   "count": 16
+  },
+  {
+   "tag": "c:ingots/gold",
+   "count": 8
+  }
+ ],
+ "energy": 20000,
+ "features": []
+}

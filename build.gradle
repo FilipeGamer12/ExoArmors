@@ -1,0 +1,91 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.151'
+}
+
+version = mod_version
+group = mod_group
+base { archivesName = "${mod_id}-neoforge-${minecraft_version}" }
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+// O projeto fica no OneDrive: a pasta de build vai para fora dele para evitar arquivos travados.
+layout.buildDirectory = file("${gradle.gradleUserHomeDir}/exoarmors-build")
+
+repositories {
+    exclusiveContent {
+        forRepository { maven { url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
+    maven { url = 'https://maven.createmod.net' }
+    maven { url = 'https://maven.ithundxr.dev/snapshots'; content { includeGroup 'com.tterrag.registrate' } }
+    maven { url = 'https://modmaven.dev' }
+    maven { url = 'https://maven.blamejared.com' }
+    maven { url = 'https://maven.ftb.dev/releases'; content { includeGroup 'dev.ftb.mods' } }
+    mavenCentral()
+}
+
+neoForge {
+    version = neo_version
+    runs {
+        client { client(); if (project.hasProperty('devtest')) gameDirectory = file("run/part${project.property('devtest')}"); programArguments.addAll('--width', '1280', '--height', '720') }
+        server { server(); programArgument '--nogui' }
+        // Carrega o mod num servidor dedicado sem precisar de mundo nem EULA.
+        servercheck { type = 'gameTestServer'; gameDirectory = file('run/servercheck') }
+        configureEach {
+            logLevel = org.slf4j.event.Level.INFO
+            jvmArgument '-Xmx2G'
+            if (project.hasProperty('devtest')) {
+                systemProperty 'exoarmors.devtest', project.property('devtest')
+            }
+        }
+    }
+    mods { "${mod_id}" { sourceSet sourceSets.main } }
+}
+
+dependencies {
+    compileOnly "maven.modrinth:create:${create_version}"
+    compileOnly "maven.modrinth:refined-storage:lHHiI26k"
+    compileOnly("maven.modrinth:ad-astra:9pnKHdCG") { transitive = false }
+    compileOnly("net.createmod.ponder:ponder-neoforge:1.0.82+mc1.21.1") { transitive = false }
+    compileOnly("dev.ftb.mods:ftb-teams-neoforge:2101.1.11") { transitive = false }
+    compileOnly("dev.ftb.mods:ftb-library-neoforge:2101.1.37") { transitive = false }
+    compileOnly "mekanism:Mekanism:${mekanism_version}:api"
+    compileOnly("org.appliedenergistics:appliedenergistics2:${ae2_version}:api") { transitive = false }
+    compileOnly "mezz.jei:jei-1.21.1-neoforge-api:${jei_version}"
+    // capacete no lugar da identificacao destes mods
+    compileOnly("maven.modrinth:jade:eYz2YBGT") { transitive = false }
+    compileOnly("maven.modrinth:wthit:1MZXi2LH") { transitive = false }
+    compileOnly "mezz.jei:jei-1.21.1-common-api:${jei_version}"
+
+    // gradlew runClient -Pcompat : abre o jogo com todos os mods tecnicos suportados
+    if (project.hasProperty('compat')) {
+        runtimeOnly "maven.modrinth:create:${create_version}"
+        runtimeOnly "maven.modrinth:mekanism:FySlQ9qE"
+        runtimeOnly "maven.modrinth:ae2:7Ac6mXbf"
+        runtimeOnly "maven.modrinth:guideme:QeYKsstN"
+        runtimeOnly "maven.modrinth:refined-storage:lHHiI26k"
+        runtimeOnly "maven.modrinth:jei:Eynzc0hl"
+        runtimeOnly "maven.modrinth:mezzconfig:SRjy4ICI" // exigido pelo JEI
+    }
+}
+
+tasks.withType(ProcessResources).configureEach {
+    def props = [mod_id: mod_id, mod_name: mod_name, mod_version: mod_version]
+    inputs.properties props
+    filesMatching('META-INF/neoforge.mods.toml') { expand props }
+}
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+
+// Ferramentas de teste em jogo nunca entram no jar final.
+jar { exclude 'dev/exoarmors/devtest/**' }
+
+tasks.register('deliver', Copy) {
+    from jar
+    into 'dist'
+}
+
+// Baixa os mods de teste sem abrir o jogo.
+tasks.register('resolveCompat') {
+    def files = configurations.runtimeClasspath
+    doLast { println "arquivos: ${files.files.size()}" }
+}

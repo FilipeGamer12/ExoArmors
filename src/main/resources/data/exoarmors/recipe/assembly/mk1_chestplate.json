@@ -1,0 +1,80 @@
+{
+ "type": "exoarmors:assembly",
+ "ingredients": [
+  {
+   "choose": [
+    {
+     "mod": "create",
+     "items": [
+      {
+       "item": "exoarmors:reinforced_plate",
+       "count": 5
+      },
+      {
+       "tag": "c:plates/brass",
+       "count": 8
+      }
+     ]
+    },
+    {
+     "mod": "mekanism",
+     "items": [
+      {
+       "item": "exoarmors:reinforced_plate",
+       "count": 5
+      },
+      {
+       "tag": "c:ingots/steel",
+       "count": 4
+      }
+     ]
+    },
+    {
+     "mod": "immersiveengineering",
+     "items": [
+      {
+       "item": "exoarmors:reinforced_plate",
+       "count": 5
+      },
+      {
+       "tag": "c:plates/steel",
+       "count": 4
+      }
+     ]
+    },
+    {
+     "items": [
+      {
+       "item": "exoarmors:reinforced_plate",
+       "count": 9
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "item": "exoarmors:pressure_core",
+   "count": 1
+  },
+  {
+   "item": "exoarmors:servo_motor",
+   "count": 3
+  },
+  {
+   "item": "exoarmors:control_circuit",
+   "count": 2
+  },
+  {
+   "item": "minecraft:leather",
+   "count": 4
+  }
+ ],
+ "result": {
+  "id": "exoarmors:mk1_chestplate",
+  "count": 1
+ },
+ "energy": 8000,
+ "time": 240,
+ "order": 6,
+ "research": "exoarmors:mk1_frame"
+}

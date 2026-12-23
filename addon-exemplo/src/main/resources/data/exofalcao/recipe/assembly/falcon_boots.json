@@ -1,0 +1,29 @@
+{
+ "type": "exoarmors:assembly",
+ "ingredients": [
+  {
+   "item": "exofalcao:aero_alloy",
+   "count": 4
+  },
+  {
+   "item": "exoarmors:ion_circuit",
+   "count": 1
+  },
+  {
+   "item": "exoarmors:ion_cell",
+   "count": 2
+  },
+  {
+   "item": "exoarmors:ion_thruster",
+   "count": 2
+  }
+ ],
+ "result": {
+  "id": "exofalcao:falcon_boots",
+  "count": 1
+ },
+ "energy": 60000,
+ "time": 300,
+ "order": 504,
+ "research": "exofalcao:falcon_frame"
+}

@@ -1,0 +1,81 @@
+{
+ "laser_ion": {
+  "subtitle": "subtitles.exoarmors.laser_ion",
+  "sounds": [
+   "exoarmors:laser_ion1",
+   "exoarmors:laser_ion2",
+   "exoarmors:laser_ion3"
+  ]
+ },
+ "laser_plasma": {
+  "subtitle": "subtitles.exoarmors.laser_plasma",
+  "sounds": [
+   "exoarmors:laser_plasma1",
+   "exoarmors:laser_plasma2",
+   "exoarmors:laser_plasma3"
+  ]
+ },
+ "beam_charge": {
+  "subtitle": "subtitles.exoarmors.beam_charge",
+  "sounds": [
+   "exoarmors:beam_charge"
+  ]
+ },
+ "beam_ready": {
+  "subtitle": "subtitles.exoarmors.beam_ready",
+  "sounds": [
+   "exoarmors:beam_ready"
+  ]
+ },
+ "beam_fire": {
+  "subtitle": "subtitles.exoarmors.beam_fire",
+  "sounds": [
+   "exoarmors:beam_fire"
+  ]
+ },
+ "shield_up": {
+  "subtitle": "subtitles.exoarmors.shield_up",
+  "sounds": [
+   "exoarmors:shield_up"
+  ]
+ },
+ "shield_down": {
+  "subtitle": "subtitles.exoarmors.shield_down",
+  "sounds": [
+   "exoarmors:shield_down"
+  ]
+ },
+ "shield_hit": {
+  "subtitle": "subtitles.exoarmors.shield_hit",
+  "sounds": [
+   "exoarmors:shield_hit1",
+   "exoarmors:shield_hit2"
+  ]
+ },
+ "shield_break": {
+  "subtitle": "subtitles.exoarmors.shield_break",
+  "sounds": [
+   "exoarmors:shield_break"
+  ]
+ },
+ "lock": {
+  "subtitle": "subtitles.exoarmors.lock",
+  "sounds": [
+   "exoarmors:lock1",
+   "exoarmors:lock2",
+   "exoarmors:lock3"
+  ]
+ },
+ "servo": {
+  "subtitle": "subtitles.exoarmors.servo",
+  "sounds": [
+   "exoarmors:servo"
+  ]
+ },
+ "hatch": {
+  "subtitle": "subtitles.exoarmors.hatch",
+  "sounds": [
+   "exoarmors:hatch"
+  ]
+ }
+}

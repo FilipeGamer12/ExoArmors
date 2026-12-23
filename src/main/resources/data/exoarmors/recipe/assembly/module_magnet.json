@@ -1,0 +1,29 @@
+{
+ "type": "exoarmors:assembly",
+ "ingredients": [
+  {
+   "item": "exoarmors:ion_circuit",
+   "count": 1
+  },
+  {
+   "item": "minecraft:redstone",
+   "count": 8
+  },
+  {
+   "tag": "c:ingots/iron",
+   "count": 6
+  },
+  {
+   "tag": "c:ingots/gold",
+   "count": 2
+  }
+ ],
+ "result": {
+  "id": "exoarmors:module_magnet",
+  "count": 1
+ },
+ "energy": 12000,
+ "time": 120,
+ "order": 32,
+ "research": "exoarmors:module_tactical"
+}

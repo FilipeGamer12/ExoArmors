@@ -1,0 +1,24 @@
+{
+ "icon": "minecraft:iron_pickaxe",
+ "x": 2,
+ "y": -1,
+ "parents": [
+  "exoarmors:mk1_frame"
+ ],
+ "cost": [
+  {
+   "tier": 1,
+   "amount": 30
+  }
+ ],
+ "items": [
+  {
+   "item": "minecraft:piston",
+   "count": 4
+  }
+ ],
+ "energy": 6000,
+ "features": [
+  "mining"
+ ]
+}

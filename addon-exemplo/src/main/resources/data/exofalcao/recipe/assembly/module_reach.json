@@ -1,0 +1,25 @@
+{
+ "type": "exoarmors:assembly",
+ "ingredients": [
+  {
+   "item": "exoarmors:ion_circuit",
+   "count": 1
+  },
+  {
+   "item": "exoarmors:servo_motor",
+   "count": 2
+  },
+  {
+   "item": "minecraft:stick",
+   "count": 4
+  }
+ ],
+ "result": {
+  "id": "exofalcao:module_reach",
+  "count": 1
+ },
+ "energy": 9000,
+ "time": 120,
+ "order": 510,
+ "research": "exofalcao:falcon_frame"
+}

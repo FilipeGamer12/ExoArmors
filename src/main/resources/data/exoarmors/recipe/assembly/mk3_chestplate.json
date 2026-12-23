@@ -1,0 +1,59 @@
+{
+ "type": "exoarmors:assembly",
+ "ingredients": [
+  {
+   "item": "exoarmors:hexalloy_scale",
+   "count": 8
+  },
+  {
+   "item": "exoarmors:swarm_core",
+   "count": 1
+  },
+  {
+   "item": "exoarmors:swarm_circuit",
+   "count": 2
+  },
+  {
+   "choose": [
+    {
+     "mod": "ae2",
+     "items": [
+      {
+       "item": "ae2:dense_energy_cell",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "mod": "mekanism",
+     "items": [
+      {
+       "tag": "c:alloys/ultimate",
+       "count": 2
+      }
+     ]
+    },
+    {
+     "items": [
+      {
+       "item": "exoarmors:ion_cell",
+       "count": 4
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "item": "exoarmors:ion_thruster",
+   "count": 2
+  }
+ ],
+ "result": {
+  "id": "exoarmors:mk3_chestplate",
+  "count": 1
+ },
+ "energy": 200000,
+ "time": 600,
+ "order": 24,
+ "research": "exoarmors:mk3_frame"
+}

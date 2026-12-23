@@ -1,0 +1,29 @@
+{
+ "type": "exoarmors:assembly",
+ "ingredients": [
+  {
+   "item": "exoarmors:ion_circuit",
+   "count": 1
+  },
+  {
+   "item": "exoarmors:ceramic_plate",
+   "count": 4
+  },
+  {
+   "item": "minecraft:magma_cream",
+   "count": 3
+  },
+  {
+   "item": "minecraft:blue_ice",
+   "count": 1
+  }
+ ],
+ "result": {
+  "id": "exoarmors:module_thermal",
+  "count": 1
+ },
+ "energy": 35000,
+ "time": 180,
+ "order": 39,
+ "research": "exoarmors:module_sealed"
+}

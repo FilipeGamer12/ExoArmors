@@ -1,0 +1,90 @@
+{
+ "type": "exoarmors:assembly",
+ "ingredients": [
+  {
+   "item": "exoarmors:control_circuit",
+   "count": 1
+  },
+  {
+   "item": "minecraft:amethyst_shard",
+   "count": 2
+  },
+  {
+   "choose": [
+    {
+     "mod": "ae2",
+     "items": [
+      {
+       "item": "ae2:engineering_processor",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "mod": "refinedstorage",
+     "items": [
+      {
+       "item": "refinedstorage:improved_processor",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "mod": "mekanism",
+     "items": [
+      {
+       "tag": "c:circuits/advanced",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "mod": "immersiveengineering",
+     "items": [
+      {
+       "item": "immersiveengineering:component_electronic_adv",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "items": [
+      {
+       "tag": "c:gems/quartz",
+       "count": 3
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "choose": [
+    {
+     "mod": "create",
+     "items": [
+      {
+       "item": "create:polished_rose_quartz",
+       "count": 2
+      }
+     ]
+    },
+    {
+     "items": [
+      {
+       "tag": "c:ingots/gold",
+       "count": 1
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "result": {
+  "id": "exoarmors:ion_circuit",
+  "count": 1
+ },
+ "energy": 6000,
+ "time": 100,
+ "order": 11,
+ "research": "exoarmors:ion_theory"
+}

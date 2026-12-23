@@ -1,0 +1,24 @@
+{
+ "icon": "exoarmors:control_circuit",
+ "x": 0,
+ "y": 0,
+ "parents": [],
+ "cost": [
+  {
+   "tier": 0,
+   "amount": 15
+  }
+ ],
+ "items": [
+  {
+   "item": "minecraft:redstone",
+   "count": 8
+  },
+  {
+   "tag": "c:ingots/copper",
+   "count": 8
+  }
+ ],
+ "energy": 0,
+ "features": []
+}

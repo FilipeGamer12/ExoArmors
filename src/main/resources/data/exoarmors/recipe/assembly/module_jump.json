@@ -1,0 +1,25 @@
+{
+ "type": "exoarmors:assembly",
+ "ingredients": [
+  {
+   "item": "exoarmors:control_circuit",
+   "count": 1
+  },
+  {
+   "item": "exoarmors:servo_motor",
+   "count": 2
+  },
+  {
+   "item": "minecraft:slime_ball",
+   "count": 2
+  }
+ ],
+ "result": {
+  "id": "exoarmors:module_jump",
+  "count": 1
+ },
+ "energy": 6000,
+ "time": 100,
+ "order": 31,
+ "research": "exoarmors:module_field"
+}

@@ -1,0 +1,25 @@
+{
+ "icon": "exofalcao:falcon_helmet",
+ "x": 5,
+ "y": -2,
+ "parents": [
+  "exoarmors:mk2_frame"
+ ],
+ "cost": [
+  {
+   "tier": 2,
+   "amount": 80
+  }
+ ],
+ "items": [
+  {
+   "item": "exoarmors:ion_circuit",
+   "count": 2
+  },
+  {
+   "item": "minecraft:phantom_membrane",
+   "count": 4
+  }
+ ],
+ "energy": 60000
+}

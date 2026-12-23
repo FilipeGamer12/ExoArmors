@@ -1,0 +1,29 @@
+{
+ "type": "exoarmors:assembly",
+ "ingredients": [
+  {
+   "item": "exoarmors:ion_circuit",
+   "count": 1
+  },
+  {
+   "item": "exoarmors:ceramic_plate",
+   "count": 3
+  },
+  {
+   "item": "exoarmors:ion_cell",
+   "count": 1
+  },
+  {
+   "item": "minecraft:cactus",
+   "count": 4
+  }
+ ],
+ "result": {
+  "id": "exoarmors:module_reactive",
+  "count": 1
+ },
+ "energy": 20000,
+ "time": 140,
+ "order": 36,
+ "research": "exoarmors:module_tactical"
+}

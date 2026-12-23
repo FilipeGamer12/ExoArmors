@@ -1,0 +1,29 @@
+{
+ "type": "exoarmors:assembly",
+ "ingredients": [
+  {
+   "item": "exoarmors:ion_circuit",
+   "count": 1
+  },
+  {
+   "item": "exoarmors:ceramic_plate",
+   "count": 2
+  },
+  {
+   "tag": "minecraft:wool",
+   "count": 4
+  },
+  {
+   "item": "minecraft:honeycomb",
+   "count": 4
+  }
+ ],
+ "result": {
+  "id": "exoarmors:module_filter",
+  "count": 1
+ },
+ "energy": 30000,
+ "time": 160,
+ "order": 40,
+ "research": "exoarmors:module_sealed"
+}

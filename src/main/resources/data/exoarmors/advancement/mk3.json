@@ -1,0 +1,23 @@
+{
+ "display": {
+  "icon": {
+   "id": "exoarmors:mk3_chestplate"
+  },
+  "title": {
+   "translate": "advancements.exoarmors.mk3"
+  },
+  "description": {
+   "translate": "advancements.exoarmors.mk3.desc"
+  },
+  "frame": "goal",
+  "background": "exoarmors:textures/block/metal_dark.png",
+  "show_toast": true,
+  "announce_to_chat": false
+ },
+ "criteria": {
+  "done": {
+   "trigger": "minecraft:impossible"
+  }
+ },
+ "parent": "exoarmors:mk2"
+}

@@ -1,0 +1,29 @@
+{
+ "type": "exoarmors:assembly",
+ "ingredients": [
+  {
+   "item": "exoarmors:ion_circuit",
+   "count": 1
+  },
+  {
+   "item": "exoarmors:ion_cell",
+   "count": 1
+  },
+  {
+   "item": "minecraft:ghast_tear",
+   "count": 1
+  },
+  {
+   "item": "minecraft:glistering_melon_slice",
+   "count": 2
+  }
+ ],
+ "result": {
+  "id": "exoarmors:module_regeneration",
+  "count": 1
+ },
+ "energy": 25000,
+ "time": 160,
+ "order": 35,
+ "research": "exoarmors:module_tactical"
+}

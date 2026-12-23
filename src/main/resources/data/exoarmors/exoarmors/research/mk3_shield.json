@@ -1,0 +1,28 @@
+{
+ "icon": "minecraft:shield",
+ "x": 8,
+ "y": 1,
+ "parents": [
+  "exoarmors:mk3_frame"
+ ],
+ "cost": [
+  {
+   "tier": 3,
+   "amount": 120
+  }
+ ],
+ "items": [
+  {
+   "item": "exoarmors:ion_cell",
+   "count": 6
+  },
+  {
+   "item": "minecraft:nether_star",
+   "count": 1
+  }
+ ],
+ "energy": 180000,
+ "features": [
+  "shield"
+ ]
+}

@@ -1,0 +1,7 @@
+{
+  "exoarmors:helmet": {
+    "entrypoints": { "client": "dev.exoarmors.compat.WthitCompat" },
+    "side": "client",
+    "required": []
+  }
+}

@@ -1,0 +1,25 @@
+{
+ "type": "exoarmors:assembly",
+ "ingredients": [
+  {
+   "item": "exoarmors:control_circuit",
+   "count": 1
+  },
+  {
+   "item": "minecraft:daylight_detector",
+   "count": 2
+  },
+  {
+   "tag": "c:glass_blocks",
+   "count": 3
+  }
+ ],
+ "result": {
+  "id": "exoarmors:module_solar",
+  "count": 1
+ },
+ "energy": 6000,
+ "time": 100,
+ "order": 28,
+ "research": "exoarmors:module_field"
+}

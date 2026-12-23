@@ -1,0 +1,575 @@
+package dev.exoarmors;
+
+import dev.exoarmors.block.DockBlockEntity;
+import dev.exoarmors.data.*;
+import dev.exoarmors.entity.*;
+import dev.exoarmors.net.Net;
+import java.util.*;
+import net.minecraft.core.*;
+import net.minecraft.core.particles.*;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.*;
+import net.minecraft.sounds.*;
+import net.minecraft.util.Mth;
+import net.minecraft.tags.*;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.*;
+import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.ai.attributes.*;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.*;
+import net.minecraft.world.level.*;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.*;
+import net.neoforged.bus.api.*;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.common.*;
+import net.neoforged.neoforge.event.entity.living.*;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+/** Toda a logica das armaduras roda aqui, no servidor; o cliente so envia teclas. */
+@EventBusSubscriber(modid = ExoArmors.ID)
+public final class SuitServer {
+    private static final ResourceLocation MOD_FLY = ExoArmors.id("flight"), MOD_SPEED = ExoArmors.id("speed"), MOD_STEP = ExoArmors.id("step"), MOD_PUNCH = ExoArmors.id("punch");
+
+    // ------------------------------------------------------------------ teclas
+    public static void input(ServerPlayer p, Net.Key k, boolean on) {
+        SuitState s = Suit.state(p);
+        if (p.isSpectator() || !p.isAlive() || s.has(SuitState.DOCKED)) return;
+        if (k == Net.Key.CALL) { if (on) call(p); return; }
+        SuitType t = Suit.core(p);
+        if (t == null) return;
+        ExoConfig.Suit c = ExoConfig.of(t);
+        switch (k) {
+            case FLIGHT -> {
+                if (!on) return;
+                if (!Suit.canFly(p)) { tell(p, "boots"); return; }
+                boolean fly = !s.has(SuitState.FLIGHT);
+                if (fly && Suit.energy(p) < 200 && !p.isCreative()) { tell(p, "energy"); return; }
+                setFlight(p, s, fly); if (fly) Awards.give(p, "flight");
+            }
+            case BOOST -> { if (s.set(SuitState.BOOST, on && s.has(SuitState.FLIGHT) && Research.feature(p, Research.BOOST))) Net.syncState(p); }
+            case PRIMARY -> { if (s.set(SuitState.FIRING, on)) { if (on) s.fireTicks = 0; Net.syncState(p); } }
+            case STEAM_JUMP -> { if (on && SuitType.like(t, SuitType.MK1)) steamJump(p); }
+            case SECONDARY -> {
+                if (SuitType.like(t, SuitType.MK2) && t.secondary == null) charge(p, s, t, on); else if (on) secondary(p, t, c);
+            }
+            case BEAM -> { if (SuitType.like(t, SuitType.MK3)) charge(p, s, t, on); }
+            case NIGHT_VISION -> { if (on) { SuitType h = Suit.at(p, EquipmentSlot.HEAD); if (h == null || SuitType.like(h, SuitType.MK1)) tell(p, "optics"); else toggle(p, s, SuitState.NIGHT_VISION, Research.NIGHT_VISION, "night_vision"); } }
+            case SHIELD -> { if (on) { if (!SuitType.like(t, SuitType.MK3)) tell(p, "need_mk3"); else if (s.has(SuitState.BROKEN)) p.displayClientMessage(Component.translatable("message.exoarmors.fail.shield_broken", (s.shieldDown + 19) / 20).withColor(0xFF6B5A), true); else toggle(p, s, SuitState.SHIELD, Research.SHIELD, "shield"); } }
+            case MINING -> {
+                if (!on) return;
+                if (!Research.feature(p, Research.MINING)) { tell(p, "locked"); return; }
+                boolean area = Research.feature(p, Research.AREA) && ExoConfig.get(ExoConfig.ABILITIES_BREAK_BLOCKS);
+                int mode = !s.has(SuitState.MINING) ? 1 : area && !s.has(SuitState.AREA) ? 2 : 0;
+                s.set(SuitState.MINING, mode > 0); s.set(SuitState.AREA, mode == 2); Net.syncState(p);
+                p.displayClientMessage(Component.translatable("message.exoarmors.mining." + mode).withColor(t.color), true);
+            }
+            default -> {}
+        }
+    }
+    private static void toggle(ServerPlayer p, SuitState s, int flag, String feature, String name) {
+        if (!Research.feature(p, feature)) { tell(p, "locked"); return; }
+        boolean on = !s.has(flag); s.set(flag, on); Net.syncState(p);
+        if (flag == SuitState.SHIELD) sound(p, on ? Reg.SHIELD_UP.get() : Reg.SHIELD_DOWN.get(), .8f, 1);
+        else p.playNotifySound(SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.PLAYERS, .4f, on ? 1.6f : 1.1f);
+        p.displayClientMessage(Component.translatable("message.exoarmors." + name + (on ? ".on" : ".off")).withColor(Paint.light(p)), true);
+    }
+    private static void tell(ServerPlayer p, String why) { p.displayClientMessage(Component.translatable("message.exoarmors.fail." + why).withColor(0xFF6B5A), true); }
+
+    private static void setFlight(ServerPlayer p, SuitState s, boolean on) {
+        s.set(SuitState.FLIGHT, on); if (!on) s.set(SuitState.BOOST, false);
+        modifier(p, NeoForgeMod.CREATIVE_FLIGHT, MOD_FLY, on ? 1 : 0, AttributeModifier.Operation.ADD_VALUE);
+        if (!p.isCreative()) p.getAbilities().flying = on;
+        else if (on) p.getAbilities().flying = true;
+        p.onUpdateAbilities();
+        s.grace = 20;
+        if (on && p.onGround()) push(p, new Vec3(p.getDeltaMovement().x, .55, p.getDeltaMovement().z));
+        sound(p, on ? SoundEvents.TRIDENT_RIPTIDE_1.value() : SoundEvents.BEACON_DEACTIVATE, .6f, on ? 1.3f : 1.7f);
+        Net.syncState(p);
+    }
+    /** Desliga voo e disparos antes de a doca assumir o jogador. */
+    public static void ground(ServerPlayer p) {
+        SuitState s = Suit.state(p);
+        if (s.has(SuitState.FLIGHT)) setFlight(p, s, false);
+        s.set(SuitState.FIRING | SuitState.CHARGING | SuitState.BOOST, false); Net.syncState(p);
+    }
+    static void modifier(LivingEntity e, Holder<Attribute> a, ResourceLocation id, double v, AttributeModifier.Operation op) {
+        AttributeInstance i = e.getAttribute(a);
+        if (i == null) return;
+        AttributeModifier m = i.getModifier(id);
+        if (v == 0) { if (m != null) i.removeModifier(id); }
+        else if (m == null || m.amount() != v) i.addOrUpdateTransientModifier(new AttributeModifier(id, v, op));
+    }
+    /** Poe o jogador num ponto sem mexer para onde ele olha. */
+    public static void place(ServerPlayer p, Vec3 v) { p.teleportTo(p.serverLevel(), v.x, v.y, v.z, java.util.EnumSet.of(RelativeMovement.X_ROT, RelativeMovement.Y_ROT), p.getYRot(), p.getXRot()); }
+
+    // ------------------------------------------------------------------ pouso
+    /** O servidor nao conhece a velocidade real do jogador: mede pela altura entre ticks. */
+    private static void dive(ServerPlayer p, SuitState s) {
+        double v = Double.isNaN(s.lastY) ? 0 : s.lastY - p.getY(), go = Double.isNaN(s.lastY) ? 0 : Math.sqrt(p.distanceToSqr(s.lastX, s.lastY, s.lastZ)); s.lastX = p.getX(); s.lastY = p.getY(); s.lastZ = p.getZ();
+        boolean air = s.has(SuitState.FLIGHT) || p.getAbilities().flying && Suit.canFly(p); // no criativo o voo pode ser o do proprio jogo
+        if (!air && s.aloft && !p.onGround() && go <= 8 && ++s.off < 4) return; // o aviso de que o voo acabou pode chegar antes do de que tocou o chao
+        s.off = 0; if (go > 8 || !air) { if (!air && s.aloft && p.onGround()) slam(p, s, Suit.core(p)); s.aloft = false; s.dive = s.drop = s.rush = 0; s.dash = 0; return; } // teleporte ou no chao
+        s.aloft = true; s.rush = Math.max(go, s.rush * .8); if (s.has(SuitState.BOOST) || go > .8) s.dash = 8; else if (s.dash > 0) s.dash--;
+        s.dive = Math.max(v, s.dive * .8); if (v > .02) { s.drop += v; s.still = 0; } else if (!p.onGround() && (v < -.02 || ++s.still > 4)) s.drop = 0; // um tick sem pacote do cliente nao conta como parada
+    }
+    /** Chegou ao chao mergulhando: impacto proporcional a velocidade. */
+    private static void slam(ServerPlayer p, SuitState s, SuitType t) {
+        double v = s.dive, h = s.drop; boolean crash = s.dash > 0 && s.rush > .45 && v > .05 && h > .5; // de cara no chao, em qualquer angulo
+        if (crash) v = Math.max(v, s.rush * .75); s.dive = s.drop = s.rush = 0; s.aloft = false; s.dash = 0;
+        if (t == null || !ExoConfig.get(ExoConfig.HERO_LANDING) || !(crash || v >= .28 && h >= 2.5 || v >= .2 && h >= 6) || p.isInWater()) return;
+        float k = (float) Mth.clamp((v - .28) / .95, 0, 1); ServerLevel l = p.serverLevel();
+        BlockPos under = p.getOnPos(); BlockState g = l.getBlockState(under);
+        push(p, Vec3.ZERO);
+        Net.fx(p, 5, new Vec3(k, 0, 0), p.position());
+        if (!g.isAir()) for (int i = 0; i < 28; i++) { // anel de terra arrancada
+            double a = i * Math.PI / 14, r = .7 + k * 1.1;
+            l.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, g), p.getX() + Math.cos(a) * r, p.getY() + .1, p.getZ() + Math.sin(a) * r, 2 + (int) (k * 5), .15, .05, .15, .12 + k * .25);
+        }
+        for (int i = 0; i < 16 + k * 20; i++) { double a = i * 2.4, sp = .1 + k * .2; l.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, p.getX() + Math.cos(a) * .6, p.getY() + .1, p.getZ() + Math.sin(a) * .6, 0, Math.cos(a), .06, Math.sin(a), sp); }
+        if (k > .5) l.sendParticles(ParticleTypes.EXPLOSION, p.getX(), p.getY() + .2, p.getZ(), 1, 0, 0, 0, 0);
+        for (LivingEntity e : l.getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(2 + k * 2, .5, 2 + k * 2), e -> e instanceof Enemy && e.isAlive())) { // so empurra, nao fere
+            Vec3 d = e.position().subtract(p.position()).multiply(1, 0, 1).normalize().scale(.4 + k * .8); e.push(d.x, .2 + k * .3, d.z); e.hurtMarked = true;
+        }
+        sound(p, k > .35 ? SoundEvents.MACE_SMASH_GROUND_HEAVY : SoundEvents.MACE_SMASH_GROUND, .7f + k * .7f, .75f - k * .15f); sound(p, SoundEvents.ANVIL_LAND, .18f + k * .3f, .5f); sound(p, Reg.SERVO_SOUND.get(), .5f, .6f);
+        Awards.give(p, "landing");
+    }
+    private static void push(ServerPlayer p, Vec3 v) { p.setDeltaMovement(v); p.hurtMarked = true; }
+    private static void sound(Entity e, SoundEvent s, float vol, float pitch) { e.level().playSound(null, e.getX(), e.getY(), e.getZ(), s, SoundSource.PLAYERS, vol, pitch); }
+    private static Item piece(SuitType t, ArmorItem.Type y) { return Reg.SUITS.get(t).get(y).get(); }
+
+    private static void steamJump(ServerPlayer p) {
+        if (!SuitType.like(Suit.at(p, EquipmentSlot.FEET), SuitType.MK1)) return;
+        Item boots = p.getItemBySlot(EquipmentSlot.FEET).getItem();
+        if (p.getCooldowns().isOnCooldown(boots)) return;
+        if (!Suit.drain(p, ExoConfig.get(ExoConfig.STEAM_JUMP_COST))) { tell(p, "energy"); return; }
+        Vec3 l = p.getLookAngle();
+        push(p, new Vec3(l.x * .9, ExoConfig.get(ExoConfig.STEAM_JUMP_POWER), l.z * .9));
+        p.getCooldowns().addCooldown(boots, 50);
+        p.serverLevel().sendParticles(ParticleTypes.CLOUD, p.getX(), p.getY(), p.getZ(), 40, .4, .1, .4, .12);
+        sound(p, SoundEvents.FIRE_EXTINGUISH, 1, .6f);
+    }
+
+    // ------------------------------------------------------------------ ataques
+    private static Vec3 hand(Player p, boolean right) {
+        Vec3 look = p.getLookAngle(), side = Vec3.directionFromRotation(0, p.getYRot() + 90).scale(right ? .42 : -.42);
+        return p.getEyePosition().add(side).add(0, -.35, 0).add(look.scale(.7));
+    }
+    private static Vec3 aimFrom(Player p, Vec3 from) {
+        Vec3 end = p.getEyePosition().add(p.getLookAngle().scale(48));
+        HitResult h = p.level().clip(new ClipContext(p.getEyePosition(), end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
+        Vec3 d = h.getLocation().subtract(from);
+        return d.dot(p.getLookAngle()) < 1 ? p.getLookAngle() : d.normalize();
+    }
+
+    private static void primary(ServerPlayer p, SuitType t, ExoConfig.Suit c, SuitState s) {
+        if (!Suit.drain(p, c.primaryCost.get())) { s.set(SuitState.FIRING, false); Net.syncState(p); tell(p, "energy"); return; }
+        ServerLevel l = p.serverLevel();
+        float dmg = ModuleServer.amplify(p, c.primaryDamage.get().floatValue());
+        Vec3 look = p.getLookAngle();
+        if (t.primary != null) { s.alternate = !s.alternate; t.primary.use(p, t); Net.fx(p, 2, p.position(), new Vec3(s.alternate ? 1 : 0, 0, 0)); return; }
+        if (SuitType.like(t, SuitType.MK1)) {
+            boolean over = Research.feature(p, Research.OVERPRESSURE);
+            Vec3 h = hand(p, false);
+            for (int i = 0; i < 7; i++) {
+                Vec3 v = look.add(l.random.nextGaussian() * .09, l.random.nextGaussian() * .09, l.random.nextGaussian() * .09).scale(.65);
+                l.sendParticles(over && i % 2 == 0 ? ParticleTypes.FLAME : ParticleTypes.CLOUD, h.x, h.y, h.z, 0, v.x, v.y, v.z, 1);
+            }
+            for (LivingEntity e : l.getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(6.5), e -> e != p && e.isAlive())) {
+                Vec3 d = e.getBoundingBox().getCenter().subtract(p.getEyePosition());
+                if (d.length() > 6.5 || d.normalize().dot(look) < .84 || !p.hasLineOfSight(e)) continue;
+                hurt(e, l.damageSources().playerAttack(p), over ? dmg * 1.6f : dmg);
+                if (over) e.igniteForSeconds(3);
+            }
+            if (s.fireTicks % 8 == 0) sound(p, SoundEvents.FIRE_EXTINGUISH, .35f, 1.5f);
+            return;
+        }
+        s.alternate = !s.alternate;
+        Vec3 from = hand(p, s.alternate), dir = aimFrom(p, from);
+        ExoBolt b = new ExoBolt(p, SuitType.like(t, SuitType.MK2) ? ExoBolt.ION : ExoBolt.PLASMA, dmg, from, dir.scale(SuitType.like(t, SuitType.MK2) ? 2.4 : 1.9));
+        if (SuitType.like(t, SuitType.MK3)) b.aim(lookTarget(p, 32, .93));
+        l.addFreshEntity(b);
+        Net.fx(p, 2, from, new Vec3(s.alternate ? 1 : 0, 0, 0));
+        sound(p, SuitType.like(t, SuitType.MK2) ? Reg.LASER_ION.get() : Reg.LASER_PLASMA.get(), .7f, .95f + l.random.nextFloat() * .1f);
+    }
+    private static LivingEntity lookTarget(Player p, double r, double cone) {
+        LivingEntity best = null; double bd = cone;
+        for (LivingEntity e : p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(r), e -> e instanceof Enemy && e.isAlive())) {
+            double d = e.getBoundingBox().getCenter().subtract(p.getEyePosition()).normalize().dot(p.getLookAngle());
+            if (d > bd && p.hasLineOfSight(e)) { bd = d; best = e; }
+        }
+        return best;
+    }
+    private static void hurt(LivingEntity e, DamageSource s, float d) { e.invulnerableTime = 0; e.hurt(s, d); }
+
+    private static void secondary(ServerPlayer p, SuitType t, ExoConfig.Suit c) {
+        Item key = piece(t, ArmorItem.Type.CHESTPLATE);
+        if (p.getCooldowns().isOnCooldown(key)) return;
+        if (t.secondary == null && SuitType.like(t, SuitType.MK3) && !Research.feature(p, Research.DRONES)) { tell(p, "locked"); return; }
+        if (!Suit.drain(p, c.secondaryCost.get())) { tell(p, "energy"); return; }
+        p.getCooldowns().addCooldown(key, c.secondaryCooldown.get());
+        ServerLevel l = p.serverLevel();
+        if (t.secondary != null) { t.secondary.use(p, t); return; }
+        float dmg = SuitType.like(t, SuitType.MK2) ? 0 : ModuleServer.amplify(p, c.secondaryDamage.get().floatValue());
+        switch (t.base.id) {
+            case "mk1" -> { // martelo-pistao: onda de choque
+                Vec3 at = p.position().add(p.getLookAngle().multiply(1, 0, 1).normalize().scale(1.6));
+                BlockState g = l.getBlockState(BlockPos.containing(at.x, p.getY() - .5, at.z));
+                if (!g.isAir()) for (int i = 0; i < 36; i++) {
+                    double a = i * Math.PI / 18;
+                    l.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, g), at.x + Math.cos(a) * 2.6, p.getY() + .15, at.z + Math.sin(a) * 2.6, 4, .2, .1, .2, .3);
+                }
+                l.sendParticles(ParticleTypes.EXPLOSION, at.x, at.y + .3, at.z, 2, .3, 0, .3, 0);
+                for (LivingEntity e : l.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(5, 2.5, 5), e -> e != p && e.isAlive())) {
+                    hurt(e, l.damageSources().playerAttack(p), dmg);
+                    Vec3 k = e.position().subtract(at).multiply(1, 0, 1).normalize().scale(.9);
+                    e.push(k.x, .55, k.z); e.hurtMarked = true;
+                }
+                Net.fx(p, 1, at, at); sound(p, SoundEvents.MACE_SMASH_GROUND_HEAVY, 1, .8f);
+            }
+            case "mk2" -> {} // o especial dela e o feixe carregado
+            case "mk3" -> { // seis zangoes, cada um procura uma ameaca diferente
+                List<LivingEntity> foes = new ArrayList<>(l.getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(32), e -> e instanceof Enemy && e.isAlive()));
+                foes.sort(Comparator.comparingDouble(e -> e.distanceToSqr(p)));
+                Vec3 back = p.getLookAngle().multiply(-.35, 0, -.35);
+                for (int i = 0; i < 6; i++) {
+                    Vec3 side = Vec3.directionFromRotation(0, p.getYRot() - 75 + i * 30 + 180).scale(.35);
+                    l.addFreshEntity(new ExoBolt(p, ExoBolt.DRONE, dmg, p.position().add(back).add(side.scale(2)).add(0, 1.8, 0), side.add(0, .42, 0)).aim(foes.isEmpty() ? null : foes.get(i % foes.size())));
+                }
+                sound(p, SoundEvents.EVOKER_PREPARE_WOLOLO, .5f, 2);
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ feixe carregado: MK2 e, mais forte e rapido, MK3
+    public static int beamTicks(SuitType t) { return t.addon() && t.config().beamTicks != null ? ExoConfig.get(t.config().beamTicks) : ExoConfig.get(SuitType.like(t, SuitType.MK3) ? ExoConfig.BEAM3_CHARGE : ExoConfig.BEAM_CHARGE_TICKS); }
+    private static int beamCost(SuitType t) { return t.addon() && t.config().beamCost != null ? t.config().beamCost.get() : SuitType.like(t, SuitType.MK3) ? ExoConfig.get(ExoConfig.BEAM3_COST) : ExoConfig.of(SuitType.MK2).secondaryCost.get(); }
+    /** Na MK3 o peitoral ja marca a espera dos zangoes; a do feixe fica no capacete. */
+    public static Item beamKey(SuitType t) { return piece(t, SuitType.like(t, SuitType.MK3) ? ArmorItem.Type.HELMET : ArmorItem.Type.CHESTPLATE); }
+    private static void charge(ServerPlayer p, SuitState s, SuitType t, boolean on) {
+        if (!on) { if (s.has(SuitState.CHARGING)) release(p, s, t); return; }
+        if (s.has(SuitState.CHARGING) || p.getCooldowns().isOnCooldown(beamKey(t))) return;
+        if (Suit.energy(p) < beamCost(t) && !p.isCreative()) { tell(p, "energy"); return; }
+        s.charge = 0; s.set(SuitState.CHARGING, true); Net.syncState(p); sound(p, Reg.BEAM_CHARGE.get(), .9f, 40f / beamTicks(t));
+    }
+    private static void release(ServerPlayer p, SuitState s, SuitType t) {
+        boolean ready = s.charge >= beamTicks(t);
+        s.set(SuitState.CHARGING, false); s.charge = 0; Net.syncState(p);
+        p.serverLevel().getChunkSource().broadcastAndSend(p, new net.minecraft.network.protocol.game.ClientboundStopSoundPacket(ExoArmors.id("beam_charge"), SoundSource.PLAYERS));
+        if (!ready) { sound(p, Reg.SHIELD_DOWN.get(), .4f, 1.5f); return; }
+        p.getCooldowns().addCooldown(beamKey(t), t.addon() ? t.config().beamCooldown.get() : SuitType.like(t, SuitType.MK3) ? ExoConfig.get(ExoConfig.BEAM3_COOLDOWN) : ExoConfig.of(t).secondaryCooldown.get());
+        ServerLevel l = p.serverLevel();
+        Vec3 a = p.getEyePosition(), dir = p.getLookAngle(), end = a.add(dir.scale(ExoConfig.get(ExoConfig.BEAM_RANGE)));
+        Vec3 stop = carve(p, l, s, a, dir, end);
+        double r = Math.max(.6, ExoConfig.get(ExoConfig.BEAM_RADIUS)); int hit = 0;
+        for (LivingEntity e : l.getEntitiesOfClass(LivingEntity.class, new AABB(a, stop).inflate(r + 1), e -> e != p && e.isAlive()))
+            if (e.getBoundingBox().inflate(r * .7).clip(a, stop).isPresent()) {
+                hurt(e, l.damageSources().playerAttack(p), ModuleServer.amplify(p, ExoConfig.get(t.addon() ? t.config().beamDamage : SuitType.like(t, SuitType.MK3) ? ExoConfig.BEAM3_DAMAGE : ExoConfig.BEAM_DAMAGE).floatValue())); hit++;
+                e.push(dir.x * 1.6, dir.y * .8 + .35, dir.z * 1.6); e.hurtMarked = true;
+            }
+        if (hit >= 3) Awards.give(p, "beam");
+        l.sendParticles(ParticleTypes.EXPLOSION_EMITTER, stop.x, stop.y, stop.z, 1, 0, 0, 0, 0);
+        Net.fx(p, 0, a.add(dir.scale(1.2)).add(0, -.3, 0), stop);
+        sound(p, Reg.BEAM_FIRE.get(), 1.6f, 1);
+        push(p, p.getDeltaMovement().subtract(dir.scale(p.onGround() ? .5 : .9)));
+    }
+    /** Abre um tunel cilindrico ate acabar a potencia, o alcance, ou bater em algo duro demais. Devolve onde o feixe parou. */
+    private static Vec3 carve(ServerPlayer p, ServerLevel l, SuitState s, Vec3 a, Vec3 dir, Vec3 end) {
+        int left = ExoConfig.get(ExoConfig.BEAM_BREAKS) && p.mayBuild() ? ExoConfig.get(ExoConfig.BEAM_BLOCKS) : 0;
+        double r = ExoConfig.get(ExoConfig.BEAM_RADIUS), max = ExoConfig.get(ExoConfig.BEAM_HARDNESS), range = end.distanceTo(a);
+        Set<BlockPos> seen = new HashSet<>();
+        int R = (int) Math.ceil(r);
+        s.beaming = true;
+        try {
+            for (double d = 1; d < range; d += .5) {
+                Vec3 c = a.add(dir.scale(d)); BlockPos o = BlockPos.containing(c);
+                if (!l.isLoaded(o)) return c;
+                for (BlockPos q0 : BlockPos.betweenClosed(o.offset(-R, -R, -R), o.offset(R, R, R))) {
+                    Vec3 v = q0.getCenter().subtract(a); double along = v.dot(dir);
+                    boolean core = q0.equals(o);
+                    if (!core && (along < 1.5 || Math.abs(along - d) > .8 || v.subtract(dir.scale(along)).lengthSqr() > r * r)) continue;
+                    BlockPos q = q0.immutable();
+                    if (!seen.add(q)) continue;
+                    BlockState b = l.getBlockState(q);
+                    if (b.isAir() || !b.getFluidState().isEmpty() && b.getCollisionShape(l, q).isEmpty()) continue;
+                    float h = b.getDestroySpeed(l, q);
+                    boolean ok = left > 0 && h >= 0 && h <= max && !b.hasBlockEntity() && l.mayInteract(p, q) // preserva baus e maquinas
+                            && !NeoForge.EVENT_BUS.post(new BlockEvent.BreakEvent(l, q, b, p)).isCanceled();
+                    if (ok) {
+                        Block.dropResources(b, l, q, null, p, ItemStack.EMPTY); l.setBlock(q, b.getFluidState().createLegacyBlock(), 3); left--;
+                        if (left % 4 == 0) l.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, b), q.getX() + .5, q.getY() + .5, q.getZ() + .5, 6, .3, .3, .3, .1);
+                    } else if (core && !b.getCollisionShape(l, q).isEmpty()) return c.subtract(dir.scale(.5));
+                }
+            }
+        } finally { s.beaming = false; }
+        return end;
+    }
+
+    // ------------------------------------------------------------------ tela da doca MK2
+    public static void dock(ServerPlayer p, DockBlockEntity d, Net.DockAction a) {
+        if (!d.owner.check(p)) return;
+        switch (a.action()) {
+            case Net.DockAction.PRIVATE -> { if (d.owner.toggle(p)) d.sync(); }
+            case Net.DockAction.SELECT -> d.select(a.arg());
+            case Net.DockAction.WEAR -> { p.closeContainer(); d.request(p); }
+            case Net.DockAction.PACK -> d.pack(p);
+            case Net.DockAction.DISPLAY -> d.toggleDisplay();
+            case Net.DockAction.DEPOSIT -> d.deposit(p);
+            case Net.DockAction.LINK -> dev.exoarmors.block.DockBlock.link(p, d.getBlockPos(), true);
+            default -> {}
+        }
+    }
+
+    // ------------------------------------------------------------------ chamada
+    private static boolean callable(SuitType t) { return t != null && ExoConfig.of(t).callable.get(); }
+    /** Peca que impede a chamada: outra armadura, do mod ou nao. As do jogo base cedem o lugar e vao para o inventario. */
+    public static boolean blocks(ItemStack s) { return !s.isEmpty() && !callable(Suit.type(s)) && !net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(s.getItem()).getNamespace().equals("minecraft"); }
+    private static boolean taken(ServerPlayer p) { for (EquipmentSlot s : Suit.SLOTS) if (blocks(p.getItemBySlot(s))) return true; return false; }
+    private static DockBlockEntity dock(ServerPlayer p, GlobalPos g) {
+        ServerLevel l = p.server.getLevel(g.dimension());
+        if (l == null || l != p.level() && !ExoConfig.get(ExoConfig.CROSS_DIMENSION_CALL)) return null;
+        return l.getBlockEntity(g.pos()) instanceof DockBlockEntity d && d.mode == 0 && d.owner.allows(p) ? d : null;
+    }
+    /** Vestindo: devolve. Sem armadura chamavel: chama a unica disponivel, ou manda a lista para a roda seletora. */
+    private static void call(ServerPlayer p) {
+        if (!Research.feature(p, Research.RECALL)) { tell(p, "locked"); return; }
+        List<GlobalPos> docks = Research.of(p).docks;
+        if (docks.isEmpty()) { tell(p, "no_dock"); return; }
+        for (EquipmentSlot s : Suit.SLOTS) if (callable(Suit.at(p, s))) { sendBack(p, false); return; }
+        if (taken(p)) { tell(p, "other_armor"); return; }
+        List<Net.DockEntry> found = new ArrayList<>();
+        for (GlobalPos g : docks) {
+            DockBlockEntity d = dock(p, g);
+            if (d == null) continue;
+            for (int k = 0; k < d.bays && found.size() < 12; k++) {
+                int b = (d.selected + k) % d.bays, n = 0; if (d.crate && b == d.selected) continue;
+                for (int i = 0; i < 4; i++) if (callable(Suit.type(d.get(b, i)))) n++;
+                if (n > 0) found.add(new Net.DockEntry(g, b, Suit.type(d.face(b)), Paint.of(d.face(b)), d.percent(b), n));
+            }
+        }
+        if (found.isEmpty()) tell(p, "dock_empty");
+        else if (found.size() == 1) callFrom(p, found.get(0).pos(), found.get(0).bay());
+        else PacketDistributor.sendToPlayer(p, new Net.DockList(found));
+    }
+
+    public static void callFrom(ServerPlayer p, GlobalPos g, int bay) {
+        PlayerData data = Research.of(p);
+        if (!p.isAlive() || Suit.state(p).has(SuitState.DOCKED) || !data.docks.contains(g) || !Research.feature(p, Research.RECALL)) return;
+        for (EquipmentSlot s : Suit.SLOTS) if (callable(Suit.at(p, s))) return;
+        if (taken(p)) { tell(p, "other_armor"); return; }
+        DockBlockEntity d = dock(p, g);
+        if (d == null) { tell(p, "no_dock"); return; }
+        if (bay < 0 || bay >= d.bays || d.crate && bay == d.selected || Arrays.stream(new int[]{0, 1, 2, 3}).noneMatch(i -> callable(Suit.type(d.get(bay, i))))) { tell(p, "dock_empty"); return; }
+        if (!d.pay(p)) return;
+        ServerLevel l = p.serverLevel(); boolean same = d.getLevel() == l, near = same && g.pos().getCenter().distanceTo(p.position()) < 64;
+        int n = 0;
+        for (int i = 3; i >= 0; i--) {
+            ItemStack st = d.get(bay, i);
+            if (!callable(Suit.type(st))) continue;
+            d.items.setStackInSlot(bay * 4 + i, ItemStack.EMPTY);
+            Vec3 at = d.stand().add(0, .1 + (3 - i) * .45, 0);
+            if (!near) { // surge a 40 blocos, vindo da direcao da doca
+                Vec3 dir = same ? at.subtract(p.position()).multiply(1, 0, 1).normalize() : Vec3.directionFromRotation(0, p.getYRot());
+                at = p.position().add(dir.scale(40)).add(0, 14 + i * 2, 0);
+            }
+            l.addFreshEntity(new SuitPieceEntity(l, st.copy(), p.getUUID(), null, at, n++ * 6));
+        }
+        d.flash(); Awards.give(p, "call");
+        data.docks.remove(g); data.docks.add(0, g); Net.syncData(p); // a armadura volta para a doca de onde saiu
+        sound(p, SoundEvents.BEACON_ACTIVATE, .7f, 1.8f);
+        p.displayClientMessage(Component.translatable("message.exoarmors.calling").withColor(0xB862FF), true);
+    }
+
+    /** Morreu vestindo pecas chamaveis: elas voltam sozinhas para a doca. Depois dos outros mods, para nao atropelar tumulos. */
+    @SubscribeEvent(priority = EventPriority.LOWEST) static void died(LivingDeathEvent e) {
+        if (!(e.getEntity() instanceof ServerPlayer p) || !ExoConfig.get(ExoConfig.DEATH_RETURN) || p.serverLevel().getGameRules().getBoolean(GameRules.RULE_KEEPINVENTORY)) return;
+        for (EquipmentSlot s : Suit.SLOTS) if (callable(Suit.at(p, s))) { sendBack(p, true); return; }
+    }
+    private static void sendBack(ServerPlayer p, boolean dead) {
+        DockBlockEntity d = null; GlobalPos at = null; int bay = -1;
+        for (GlobalPos g : Research.of(p).docks) {
+            DockBlockEntity k = dock(p, g);
+            if (k != null && (bay = k.room(p, SuitServer::callable)) >= 0) { d = k; at = g; break; }
+        }
+        if (d == null) { if (dead) p.sendSystemMessage(Component.translatable("message.exoarmors.death_drop").withColor(0xFFC23C)); else tell(p, "dock_full"); return; }
+        ServerLevel l = p.serverLevel(); boolean near = d.getLevel() == l && at.pos().getCenter().distanceTo(p.position()) < 64;
+        setFlight(p, Suit.state(p), false);
+        int n = 0;
+        for (int i = 3; i >= 0; i--) {
+            EquipmentSlot s = Suit.SLOTS[i];
+            if (!callable(Suit.at(p, s))) continue;
+            ItemStack st = p.getItemBySlot(s).copy(); p.setItemSlot(s, ItemStack.EMPTY);
+            Vec3 from = p.position().add(0, .4 + (3 - i) * .4, 0);
+            if (near) l.addFreshEntity(new SuitPieceEntity(l, st, p.getUUID(), at.pos(), from, n++ * 5).bay(bay));
+            else { // longe demais para acompanhar: guarda ja e mostra as pecas partindo; de outra dimensao, sobem
+                Vec3 to = d.getLevel() == l ? at.pos().getCenter().subtract(from).multiply(1, 0, 1).normalize().add(0, .28, 0) : new Vec3(0, 1, 0);
+                l.addFreshEntity(new SuitPieceEntity(l, st, p.getUUID(), null, from.add(to.multiply(1.3, 0, 1.3)), n++ * 5).leaving(to)); d.items.setStackInSlot(bay * 4 + i, st);
+            }
+        }
+        d.flash();
+        sound(p, SoundEvents.BEACON_ACTIVATE, .7f, 1.8f);
+        if (dead) { BlockPos q = at.pos(); p.sendSystemMessage(Component.translatable("message.exoarmors.death_return", q.getX(), q.getY(), q.getZ()).withColor(0xB862FF)); Awards.give(p, "homecoming"); return; }
+        p.displayClientMessage(Component.translatable("message.exoarmors.sending").withColor(0xB862FF), true);
+    }
+
+    // ------------------------------------------------------------------ tick
+    @SubscribeEvent static void tick(PlayerTickEvent.Post e) {
+        if (!(e.getEntity() instanceof ServerPlayer p)) return;
+        SuitState s = Suit.state(p);
+        SuitType t = Suit.core(p), head = Suit.at(p, EquipmentSlot.HEAD);
+        long energy = t == null && head == null ? 0 : Suit.energy(p);
+        int before = s.flags;
+        if (s.has(SuitState.DOCKED) && --s.dockTicks <= 0) s.set(SuitState.DOCKED | SuitState.RACK, false); // a doca renova a cada tick; se ela sumir, solta
+        if (s.grace > 0) s.grace--;
+        dive(p, s);
+        if (s.has(SuitState.FLIGHT) && s.grace == 0 && p.onGround() && !p.getAbilities().flying) { slam(p, s, t); setFlight(p, s, false); } // pousou
+        if (s.has(SuitState.CHARGING)) {
+            int full = beamTicks(t), cost = beamCost(t);
+            if (!SuitType.like(t, SuitType.MK2) && !SuitType.like(t, SuitType.MK3) || s.charge < full && !Suit.drain(p, Math.max(1, cost / full))) { s.set(SuitState.CHARGING, false); if (t != null) tell(p, "energy"); }
+            else if (++s.charge == full || s.charge > full && (s.charge - full) % 20 == 0) sound(p, Reg.BEAM_READY.get(), .5f, 1);
+        }
+
+        if (s.has(SuitState.FLIGHT)) {
+            boolean ok = Suit.canFly(p);
+            if (ok && p.getAbilities().flying) ok = Suit.drain(p, ExoConfig.get(s.has(SuitState.BOOST) ? ExoConfig.BOOST_COST : ExoConfig.HOVER_COST));
+            if (!ok) { setFlight(p, s, false); if (Suit.canFly(p)) tell(p, "energy"); }
+            else {
+                modifier(p, NeoForgeMod.CREATIVE_FLIGHT, MOD_FLY, 1, AttributeModifier.Operation.ADD_VALUE); // reaplica apos relogar
+                if (p.getAbilities().flying && ++s.flightTicks % (20 * ExoConfig.get(ExoConfig.DATA_FLIGHT_SECONDS)) == 0) Research.add(p, t.tier, 1, "flight");
+            }
+        }
+        if (s.has(SuitState.BROKEN)) { // conta mesmo sem a armadura, para tirar e por nao servir de atalho
+            if (s.shieldDown <= 0) s.shieldDown = ExoConfig.get(ExoConfig.SHIELD_RESTORE); // relogou
+            if (--s.shieldDown <= 0) { s.set(SuitState.BROKEN, false); s.blows.clear(); if (SuitType.like(t, SuitType.MK3)) { s.set(SuitState.SHIELD, true); sound(p, Reg.SHIELD_UP.get(), .8f, 1); } }
+        }
+        if (t == null) s.flags &= SuitState.NIGHT_VISION | SuitState.DOCKED | SuitState.RACK | SuitState.BROKEN;
+        if (s.has(SuitState.SHIELD) && !SuitType.like(t, SuitType.MK3)) s.set(SuitState.SHIELD, false);
+        boolean live = t != null && (energy > 0 || p.isCreative());
+        modifier(p, Attributes.MOVEMENT_SPEED, MOD_SPEED, t == null ? 0 : live || ExoConfig.of(t).moveSpeed.get() < 0 ? ExoConfig.of(t).moveSpeed.get() : 0, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
+        modifier(p, Attributes.ATTACK_DAMAGE, MOD_PUNCH, live ? ExoConfig.of(t).punch.get() * (p.getMainHandItem().isEmpty() ? 1 : ExoConfig.get(ExoConfig.PUNCH_ARMED)) : 0, AttributeModifier.Operation.ADD_VALUE);
+        modifier(p, Attributes.STEP_HEIGHT, MOD_STEP, live && !SuitType.like(t, SuitType.MK1) ? .5 : 0, AttributeModifier.Operation.ADD_VALUE);
+
+        if (s.has(SuitState.NIGHT_VISION)) {
+            if (head != null && !SuitType.like(head, SuitType.MK1) && Suit.drain(p, ExoConfig.get(ExoConfig.NIGHT_VISION_COST))) {
+                if (p.tickCount % 40 == 0 || !p.hasEffect(MobEffects.NIGHT_VISION)) p.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 300, 0, true, false, false));
+            } else s.set(SuitState.NIGHT_VISION, false);
+        } else if ((before & SuitState.NIGHT_VISION) == 0) {
+            MobEffectInstance m = p.getEffect(MobEffects.NIGHT_VISION); // remove apenas o efeito criado por nos
+            if (m != null && m.isAmbient() && !m.isVisible() && m.getDuration() <= 300) p.removeEffect(MobEffects.NIGHT_VISION);
+        }
+        if (head != null && !SuitType.like(head, SuitType.MK1) && energy > 0) p.setAirSupply(p.getMaxAirSupply());
+        if (t != null && s.has(SuitState.FIRING) && s.fireTicks++ % ExoConfig.of(t).primaryCooldown.get() == 0) primary(p, t, ExoConfig.of(t), s);
+        ModuleServer.tick(p, t, live);
+        if (p.tickCount % 40 == 0 && Suit.full(p)) Awards.give(p, t.key);
+        if (s.flags != before) Net.syncState(p);
+    }
+
+    // ------------------------------------------------------------------ defesa
+    @SubscribeEvent static void hurt(LivingIncomingDamageEvent e) {
+        if (!(e.getEntity() instanceof ServerPlayer p) || e.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
+        SuitType t = Suit.core(p);
+        if (ModuleServer.shrug(p, e.getSource(), e.getAmount())) { e.setCanceled(true); return; }
+        if (t == null || !Suit.full(p)) { ModuleServer.react(p, e.getSource()); return; }
+        if (Suit.state(p).has(SuitState.SHIELD)) {
+            float through = shield(p, Suit.state(p), e.getSource(), e.getAmount());
+            if (through <= 0) { e.setCanceled(true); return; }
+            e.setAmount(through);
+        }
+        ModuleServer.react(p, e.getSource());
+        float cut = e.getAmount() * ExoConfig.of(t).reduction.get().floatValue();
+        if (cut > 0 && Suit.drain(p, Math.round(cut * ExoConfig.of(t).energyPerDamage.get()))) e.setAmount(e.getAmount() - cut);
+    }
+    /** Limite do escudo dentro da janela, ja com o modulo. */
+    public static double shieldLimit(Player p) { double v = ExoConfig.get(ExoConfig.SHIELD_LIMIT); return v <= 0 ? 0 : v + SuitModule.SHIELD_CORE.force(Modules.active(p, SuitModule.SHIELD_CORE)); }
+    /** Absorve o golpe e devolve o que passou. Acima do limite dentro da janela o escudo quebra e so o excesso atinge o jogador. */
+    private static float shield(ServerPlayer p, SuitState s, DamageSource src, float amount) {
+        int now = p.tickCount; float count = amount;
+        if (now - s.blowAt < 10 && !src.is(DamageTypeTags.BYPASSES_COOLDOWN)) { // mesma tolerancia do jogo: lava e fogo batem todo tick
+            if (amount <= s.blow) return 0;
+            count = amount - s.blow;
+        } else s.blowAt = now;
+        s.blow = amount;
+        double limit = shieldLimit(p); float sum = count;
+        s.blows.removeIf(b -> now - b[0] >= ExoConfig.get(ExoConfig.SHIELD_WINDOW)); for (float[] b : s.blows) sum += b[1];
+        float over = limit > 0 && sum > limit ? (float) Math.min(count, sum - limit) : 0;
+        if (!Suit.drain(p, (int) Math.min(Integer.MAX_VALUE, (double) (count - over) * ExoConfig.get(ExoConfig.SHIELD_COST)))) return amount;
+        s.blows.add(new float[]{now, count});
+        Vec3 at = src.getSourcePosition(), dir = at == null ? new Vec3(0, 1, 0) : at.subtract(p.position().add(0, .9, 0)).normalize();
+        Net.fx(p, 3, new Vec3(count, 0, 0), dir);
+        if (over <= 0) { sound(p, Reg.SHIELD_HIT.get(), .9f, .9f + p.getRandom().nextFloat() * .2f); return 0; }
+        s.set(SuitState.SHIELD, false); s.set(SuitState.BROKEN, true); s.shieldDown = ExoConfig.get(ExoConfig.SHIELD_RESTORE); Net.syncState(p);
+        Net.fx(p, 4, Vec3.ZERO, dir); sound(p, Reg.SHIELD_BREAK.get(), 1.2f, 1); Awards.give(p, "shield_break");
+        return over;
+    }
+    @SubscribeEvent static void fall(LivingFallEvent e) {
+        if (e.getEntity() instanceof ServerPlayer p && Suit.at(p, EquipmentSlot.FEET) != null && e.getDistance() > 3 && Suit.drain(p, (int) (e.getDistance() * 30))) e.setCanceled(true);
+    }
+
+    // ------------------------------------------------------------------ mineracao
+    private static boolean canMine(Player p, BlockState b) {
+        SuitType t = Suit.core(p);
+        if (t == null || !Suit.state(p).has(SuitState.MINING) || !Research.feature(p, Research.MINING)) return false;
+        if (!p.isCreative() && Suit.energy(p) < ExoConfig.get(ExoConfig.MINE_COST)) return false;
+        TagKey<Block> no = switch (ExoConfig.get(ExoConfig.of(t).mineTier)) {
+            case "wood" -> BlockTags.INCORRECT_FOR_WOODEN_TOOL; case "stone" -> BlockTags.INCORRECT_FOR_STONE_TOOL;
+            case "iron" -> BlockTags.INCORRECT_FOR_IRON_TOOL; case "diamond" -> BlockTags.INCORRECT_FOR_DIAMOND_TOOL;
+            default -> BlockTags.INCORRECT_FOR_NETHERITE_TOOL; };
+        return !b.is(no);
+    }
+    @SubscribeEvent static void speed(PlayerEvent.BreakSpeed e) {
+        if (canMine(e.getEntity(), e.getState())) e.setNewSpeed((float) Math.max(e.getNewSpeed(), 1.5 * ExoConfig.get(ExoConfig.of(Suit.core(e.getEntity())).mineSpeed)));
+    }
+    @SubscribeEvent static void harvest(PlayerEvent.HarvestCheck e) { if (!e.canHarvest() && canMine(e.getEntity(), e.getTargetBlock())) e.setCanHarvest(true); }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST) static void broke(BlockEvent.BreakEvent e) {
+        if (!(e.getPlayer() instanceof ServerPlayer p) || e.isCanceled()) return;
+        SuitState s = Suit.state(p);
+        if (s.beaming) return; // blocos do feixe nao rendem dados
+        SuitType t = Suit.core(p);
+        if (t == null) { if (e.getState().is(Tags.Blocks.ORES)) Research.add(p, 0, ExoConfig.get(ExoConfig.DATA_PER_ORE), "ore"); return; }
+        if (++s.minedBlocks % ExoConfig.get(ExoConfig.DATA_BLOCKS) == 0) Research.add(p, t.tier, 1, "mine");
+        if (!canMine(p, e.getState())) return;
+        Suit.drain(p, ExoConfig.get(ExoConfig.MINE_COST));
+        if (s.breaking || !s.has(SuitState.AREA) || p.isSecondaryUseActive() || !Research.feature(p, Research.AREA)) return;
+        Direction.Axis ax = p.pick(p.blockInteractionRange() + 1, 1, false) instanceof BlockHitResult h && h.getType() == HitResult.Type.BLOCK ? h.getDirection().getAxis() : p.getNearestViewDirection().getAxis();
+        float hard = e.getState().getDestroySpeed(p.level(), e.getPos());
+        s.breaking = true;
+        try {
+            for (BlockPos q : BlockPos.betweenClosed(e.getPos().offset(-1, -1, -1), e.getPos().offset(1, 1, 1))) {
+                if (q.equals(e.getPos()) || ax.choose(q.getX() - e.getPos().getX(), q.getY() - e.getPos().getY(), q.getZ() - e.getPos().getZ()) != 0) continue;
+                BlockState b = p.level().getBlockState(q);
+                float d = b.getDestroySpeed(p.level(), q);
+                // nao quebra maquinas nem blocos muito mais duros que o alvo
+                if (b.isAir() || d < 0 || d > hard + 3 || b.hasBlockEntity() || !canMine(p, b)) continue;
+                p.gameMode.destroyBlock(q.immutable());
+            }
+        } finally { s.breaking = false; }
+    }
+
+    // ------------------------------------------------------------------ dados
+    @SubscribeEvent static void killed(LivingDeathEvent e) {
+        if (e.getSource().getEntity() instanceof ServerPlayer p && e.getEntity() != p) {
+            SuitType t = Suit.core(p);
+            Research.add(p, t == null ? 0 : t.tier, ExoConfig.get(ExoConfig.DATA_PER_KILL) * (e.getEntity().getMaxHealth() >= 100 ? 10 : 1), "kill");
+        }
+    }
+    @SubscribeEvent static void crafted(PlayerEvent.ItemCraftedEvent e) {
+        if (e.getEntity() instanceof ServerPlayer p) Research.discover(p, BuiltInRegistries.ITEM.getKey(e.getCrafting().getItem()).withPrefix("craft/"), 0, ExoConfig.get(ExoConfig.DATA_PER_CRAFT), "craft");
+    }
+    @SubscribeEvent static void login(PlayerEvent.PlayerLoggedInEvent e) { resync(e.getEntity()); }
+    @SubscribeEvent static void respawn(PlayerEvent.PlayerRespawnEvent e) { resync(e.getEntity()); }
+    @SubscribeEvent static void dimension(PlayerEvent.PlayerChangedDimensionEvent e) { resync(e.getEntity()); }
+    private static void resync(Player pl) { if (pl instanceof ServerPlayer p) { Net.syncData(p); Suit.state(p).set(SuitState.MOMENTARY, false); Net.syncState(p); } }
+    @SubscribeEvent static void track(PlayerEvent.StartTracking e) {
+        if (e.getTarget() instanceof ServerPlayer t && e.getEntity() instanceof ServerPlayer w) PacketDistributor.sendToPlayer(w, new Net.StateSync(t.getId(), Suit.state(t).flags));
+    }
+    private SuitServer() {}
+}

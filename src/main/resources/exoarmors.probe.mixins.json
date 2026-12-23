@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "dev.exoarmors.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["ProbeMixin"],
+  "injectors": { "defaultRequire": 0 }
+}

@@ -1,0 +1,23 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "pattern": [
+  "III",
+  "RCR",
+  "III"
+ ],
+ "key": {
+  "I": {
+   "tag": "c:nuggets/iron"
+  },
+  "R": {
+   "item": "minecraft:redstone"
+  },
+  "C": {
+   "tag": "c:ingots/copper"
+  }
+ },
+ "result": {
+  "id": "exoarmors:exo_cable",
+  "count": 8
+ }
+}

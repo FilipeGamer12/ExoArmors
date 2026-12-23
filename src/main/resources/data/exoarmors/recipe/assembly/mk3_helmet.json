@@ -1,0 +1,29 @@
+{
+ "type": "exoarmors:assembly",
+ "ingredients": [
+  {
+   "item": "exoarmors:hexalloy_scale",
+   "count": 5
+  },
+  {
+   "item": "exoarmors:nano_link",
+   "count": 1
+  },
+  {
+   "item": "exoarmors:swarm_circuit",
+   "count": 2
+  },
+  {
+   "item": "exoarmors:ion_cell",
+   "count": 2
+  }
+ ],
+ "result": {
+  "id": "exoarmors:mk3_helmet",
+  "count": 1
+ },
+ "energy": 150000,
+ "time": 400,
+ "order": 23,
+ "research": "exoarmors:mk3_frame"
+}

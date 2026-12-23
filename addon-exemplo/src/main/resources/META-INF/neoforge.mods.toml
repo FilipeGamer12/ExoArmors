@@ -1,0 +1,16 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="CC0-1.0"
+
+[[mods]]
+modId="${mod_id}"
+version="${mod_version}"
+displayName="ExoArmors: Falcao"
+description='''Addon de exemplo: uma armadura, dois upgrades e um item.'''
+
+[[dependencies.${mod_id}]]
+modId="exoarmors"
+type="required"
+versionRange="[1.0.0,2)"
+ordering="AFTER"
+side="BOTH"

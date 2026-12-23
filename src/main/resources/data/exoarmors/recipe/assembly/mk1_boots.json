@@ -1,0 +1,93 @@
+{
+ "type": "exoarmors:assembly",
+ "ingredients": [
+  {
+   "choose": [
+    {
+     "mod": "create",
+     "items": [
+      {
+       "item": "exoarmors:reinforced_plate",
+       "count": 2
+      },
+      {
+       "tag": "c:plates/brass",
+       "count": 4
+      }
+     ]
+    },
+    {
+     "mod": "mekanism",
+     "items": [
+      {
+       "item": "exoarmors:reinforced_plate",
+       "count": 2
+      },
+      {
+       "tag": "c:ingots/steel",
+       "count": 2
+      }
+     ]
+    },
+    {
+     "mod": "immersiveengineering",
+     "items": [
+      {
+       "item": "exoarmors:reinforced_plate",
+       "count": 2
+      },
+      {
+       "tag": "c:plates/steel",
+       "count": 2
+      }
+     ]
+    },
+    {
+     "items": [
+      {
+       "item": "exoarmors:reinforced_plate",
+       "count": 4
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "choose": [
+    {
+     "mod": "create",
+     "items": [
+      {
+       "item": "create:mechanical_piston",
+       "count": 2
+      }
+     ]
+    },
+    {
+     "items": [
+      {
+       "item": "minecraft:piston",
+       "count": 2
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "item": "exoarmors:servo_motor",
+   "count": 1
+  },
+  {
+   "item": "exoarmors:control_circuit",
+   "count": 1
+  }
+ ],
+ "result": {
+  "id": "exoarmors:mk1_boots",
+  "count": 1
+ },
+ "energy": 4000,
+ "time": 160,
+ "order": 8,
+ "research": "exoarmors:mk1_frame"
+}

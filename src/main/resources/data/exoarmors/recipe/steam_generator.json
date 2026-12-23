@@ -1,0 +1,26 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "pattern": [
+  "CCC",
+  "IFI",
+  "IRI"
+ ],
+ "key": {
+  "C": {
+   "tag": "c:ingots/copper"
+  },
+  "I": {
+   "tag": "c:ingots/iron"
+  },
+  "F": {
+   "item": "minecraft:furnace"
+  },
+  "R": {
+   "item": "minecraft:redstone"
+  }
+ },
+ "result": {
+  "id": "exoarmors:steam_generator",
+  "count": 1
+ }
+}

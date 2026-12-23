@@ -1,0 +1,25 @@
+{
+ "type": "exoarmors:assembly",
+ "ingredients": [
+  {
+   "item": "exoarmors:control_circuit",
+   "count": 1
+  },
+  {
+   "item": "minecraft:redstone_block",
+   "count": 2
+  },
+  {
+   "tag": "c:ingots/copper",
+   "count": 6
+  }
+ ],
+ "result": {
+  "id": "exoarmors:module_battery",
+  "count": 1
+ },
+ "energy": 6000,
+ "time": 100,
+ "order": 27,
+ "research": "exoarmors:module_field"
+}

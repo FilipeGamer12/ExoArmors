@@ -1,0 +1,29 @@
+{
+ "neoforge:conditions": [
+  {
+   "type": "neoforge:mod_loaded",
+   "modid": "mekanism"
+  }
+ ],
+ "type": "minecraft:crafting_shaped",
+ "pattern": [
+  "SAS",
+  "ATA",
+  "SAS"
+ ],
+ "key": {
+  "S": {
+   "tag": "c:ingots/steel"
+  },
+  "A": {
+   "item": "minecraft:amethyst_shard"
+  },
+  "T": {
+   "tag": "c:alloys/advanced"
+  }
+ },
+ "result": {
+  "id": "exoarmors:ion_cell",
+  "count": 2
+ }
+}

@@ -1,0 +1,68 @@
+{
+ "type": "exoarmors:assembly",
+ "ingredients": [
+  {
+   "item": "minecraft:clay_ball",
+   "count": 4
+  },
+  {
+   "choose": [
+    {
+     "mod": "ae2",
+     "items": [
+      {
+       "tag": "c:gems/certus_quartz",
+       "count": 3
+      }
+     ]
+    },
+    {
+     "items": [
+      {
+       "tag": "c:gems/quartz",
+       "count": 3
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "choose": [
+    {
+     "mod": "mekanism",
+     "items": [
+      {
+       "item": "mekanism:hdpe_sheet",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "mod": "immersiveengineering",
+     "items": [
+      {
+       "tag": "c:plates/aluminum",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "items": [
+      {
+       "tag": "c:ingots/iron",
+       "count": 1
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "result": {
+  "id": "exoarmors:ceramic_plate",
+  "count": 2
+ },
+ "energy": 3000,
+ "time": 60,
+ "order": 9,
+ "research": "exoarmors:ion_theory"
+}

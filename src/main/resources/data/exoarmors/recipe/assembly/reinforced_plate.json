@@ -1,0 +1,56 @@
+{
+ "type": "exoarmors:assembly",
+ "ingredients": [
+  {
+   "choose": [
+    {
+     "mod": "create",
+     "items": [
+      {
+       "tag": "c:plates/iron",
+       "count": 3
+      }
+     ]
+    },
+    {
+     "mod": "mekanism",
+     "items": [
+      {
+       "tag": "c:ingots/steel",
+       "count": 2
+      }
+     ]
+    },
+    {
+     "mod": "immersiveengineering",
+     "items": [
+      {
+       "tag": "c:plates/steel",
+       "count": 2
+      }
+     ]
+    },
+    {
+     "items": [
+      {
+       "tag": "c:ingots/iron",
+       "count": 3
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "item": "minecraft:coal",
+   "count": 1
+  }
+ ],
+ "result": {
+  "id": "exoarmors:reinforced_plate",
+  "count": 2
+ },
+ "energy": 400,
+ "time": 40,
+ "order": 0,
+ "research": "exoarmors:foundations"
+}

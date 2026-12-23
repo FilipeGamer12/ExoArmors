@@ -1,0 +1,29 @@
+{
+ "display": {
+  "icon": {
+   "id": "exoarmors:exo_bench"
+  },
+  "title": {
+   "translate": "advancements.exoarmors.root"
+  },
+  "description": {
+   "translate": "advancements.exoarmors.root.desc"
+  },
+  "frame": "task",
+  "background": "exoarmors:textures/block/metal_dark.png",
+  "show_toast": true,
+  "announce_to_chat": false
+ },
+ "criteria": {
+  "done": {
+   "trigger": "minecraft:inventory_changed",
+   "conditions": {
+    "items": [
+     {
+      "items": "exoarmors:exo_bench"
+     }
+    ]
+   }
+  }
+ }
+}

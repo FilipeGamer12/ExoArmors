@@ -1,0 +1,27 @@
+{
+ "icon": "exoarmors:module_amplifier",
+ "x": 5,
+ "y": 2,
+ "parents": [
+  "exoarmors:module_field",
+  "exoarmors:mk2_frame"
+ ],
+ "cost": [
+  {
+   "tier": 2,
+   "amount": 50
+  }
+ ],
+ "items": [
+  {
+   "item": "exoarmors:ion_circuit",
+   "count": 3
+  },
+  {
+   "item": "exoarmors:ion_cell",
+   "count": 1
+  }
+ ],
+ "energy": 40000,
+ "features": []
+}

@@ -1,0 +1,42 @@
+{
+ "type": "exoarmors:assembly",
+ "ingredients": [
+  {
+   "item": "exoarmors:ceramic_plate",
+   "count": 2
+  },
+  {
+   "item": "minecraft:phantom_membrane",
+   "count": 1
+  },
+  {
+   "choose": [
+    {
+     "mod": "create",
+     "items": [
+      {
+       "item": "create:andesite_alloy",
+       "count": 2
+      }
+     ]
+    },
+    {
+     "items": [
+      {
+       "tag": "c:ingots/iron",
+       "count": 2
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "result": {
+  "id": "exofalcao:aero_alloy",
+  "count": 2
+ },
+ "energy": 3000,
+ "time": 80,
+ "order": 500,
+ "research": "exofalcao:falcon_frame"
+}

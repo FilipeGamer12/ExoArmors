@@ -1,0 +1,28 @@
+{
+ "icon": "exoarmors:hexalloy_scale",
+ "x": 8,
+ "y": 0,
+ "parents": [
+  "exoarmors:mk3_frame"
+ ],
+ "cost": [
+  {
+   "tier": 3,
+   "amount": 80
+  }
+ ],
+ "items": [
+  {
+   "item": "exoarmors:swarm_core",
+   "count": 1
+  },
+  {
+   "item": "exoarmors:swarm_circuit",
+   "count": 2
+  }
+ ],
+ "energy": 150000,
+ "features": [
+  "drones"
+ ]
+}

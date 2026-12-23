@@ -1,0 +1,30 @@
+{
+ "display": {
+  "icon": {
+   "id": "exoarmors:steam_generator"
+  },
+  "title": {
+   "translate": "advancements.exoarmors.generator"
+  },
+  "description": {
+   "translate": "advancements.exoarmors.generator.desc"
+  },
+  "frame": "task",
+  "background": "exoarmors:textures/block/metal_dark.png",
+  "show_toast": true,
+  "announce_to_chat": false
+ },
+ "criteria": {
+  "done": {
+   "trigger": "minecraft:inventory_changed",
+   "conditions": {
+    "items": [
+     {
+      "items": "exoarmors:steam_generator"
+     }
+    ]
+   }
+  }
+ },
+ "parent": "exoarmors:root"
+}

@@ -1,0 +1,51 @@
+{
+ "type": "exoarmors:assembly",
+ "ingredients": [
+  {
+   "item": "exoarmors:control_circuit",
+   "count": 1
+  },
+  {
+   "choose": [
+    {
+     "mod": "ae2",
+     "items": [
+      {
+       "tag": "c:gems/fluix",
+       "count": 2
+      }
+     ]
+    },
+    {
+     "mod": "refinedstorage",
+     "items": [
+      {
+       "item": "refinedstorage:quartz_enriched_iron",
+       "count": 2
+      }
+     ]
+    },
+    {
+     "items": [
+      {
+       "tag": "c:ingots/copper",
+       "count": 2
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "item": "minecraft:redstone",
+   "count": 2
+  }
+ ],
+ "result": {
+  "id": "exoarmors:net_coupler",
+  "count": 1
+ },
+ "energy": 1500,
+ "time": 60,
+ "order": 4,
+ "research": "exoarmors:foundations"
+}

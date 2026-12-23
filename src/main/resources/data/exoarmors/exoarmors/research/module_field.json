@@ -1,0 +1,26 @@
+{
+ "icon": "exoarmors:module_battery",
+ "x": 2,
+ "y": 2,
+ "parents": [
+  "exoarmors:mk1_frame"
+ ],
+ "cost": [
+  {
+   "tier": 1,
+   "amount": 25
+  }
+ ],
+ "items": [
+  {
+   "item": "exoarmors:control_circuit",
+   "count": 2
+  },
+  {
+   "item": "minecraft:redstone",
+   "count": 16
+  }
+ ],
+ "energy": 8000,
+ "features": []
+}

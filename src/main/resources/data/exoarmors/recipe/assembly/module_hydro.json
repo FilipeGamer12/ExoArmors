@@ -1,0 +1,25 @@
+{
+ "type": "exoarmors:assembly",
+ "ingredients": [
+  {
+   "item": "exoarmors:ion_circuit",
+   "count": 1
+  },
+  {
+   "item": "exoarmors:servo_motor",
+   "count": 2
+  },
+  {
+   "item": "minecraft:prismarine_shard",
+   "count": 4
+  }
+ ],
+ "result": {
+  "id": "exoarmors:module_hydro",
+  "count": 1
+ },
+ "energy": 12000,
+ "time": 120,
+ "order": 33,
+ "research": "exoarmors:module_tactical"
+}

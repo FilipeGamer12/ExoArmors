@@ -1,0 +1,292 @@
+{
+ "parent": "minecraft:block/block",
+ "textures": {
+  "cable": "exoarmors:block/cable",
+  "cable_core": "exoarmors:block/cable_core",
+  "particle": "exoarmors:block/cable_core"
+ },
+ "elements": [
+  {
+   "from": [
+    5.1,
+    5.1,
+    5.1
+   ],
+   "to": [
+    10.9,
+    10.9,
+    10.9
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#cable_core"
+    },
+    "south": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#cable_core"
+    },
+    "east": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#cable_core"
+    },
+    "west": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#cable_core"
+    },
+    "up": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#cable_core"
+    },
+    "down": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#cable_core"
+    }
+   }
+  },
+  {
+   "from": [
+    5.5,
+    5.5,
+    0
+   ],
+   "to": [
+    10.5,
+    10.5,
+    5.1
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      5.5,
+      5,
+      10.5
+     ],
+     "texture": "#cable"
+    },
+    "south": {
+     "uv": [
+      0,
+      5.5,
+      5,
+      10.5
+     ],
+     "texture": "#cable"
+    },
+    "east": {
+     "uv": [
+      0,
+      2,
+      5.4,
+      14
+     ],
+     "texture": "#cable"
+    },
+    "west": {
+     "uv": [
+      0,
+      2,
+      5.4,
+      14
+     ],
+     "texture": "#cable"
+    },
+    "up": {
+     "uv": [
+      0,
+      2,
+      5.4,
+      14
+     ],
+     "texture": "#cable",
+     "rotation": 90
+    },
+    "down": {
+     "uv": [
+      0,
+      2,
+      5.4,
+      14
+     ],
+     "texture": "#cable",
+     "rotation": 90
+    }
+   }
+  },
+  {
+   "from": [
+    5.5,
+    5.5,
+    10.9
+   ],
+   "to": [
+    10.5,
+    10.5,
+    16
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      5.5,
+      5,
+      10.5
+     ],
+     "texture": "#cable"
+    },
+    "south": {
+     "uv": [
+      0,
+      5.5,
+      5,
+      10.5
+     ],
+     "texture": "#cable"
+    },
+    "east": {
+     "uv": [
+      0,
+      2,
+      5.4,
+      14
+     ],
+     "texture": "#cable"
+    },
+    "west": {
+     "uv": [
+      0,
+      2,
+      5.4,
+      14
+     ],
+     "texture": "#cable"
+    },
+    "up": {
+     "uv": [
+      0,
+      2,
+      5.4,
+      14
+     ],
+     "texture": "#cable",
+     "rotation": 90
+    },
+    "down": {
+     "uv": [
+      0,
+      2,
+      5.4,
+      14
+     ],
+     "texture": "#cable",
+     "rotation": 90
+    }
+   }
+  }
+ ],
+ "display": {
+  "gui": {
+   "rotation": [
+    30,
+    225,
+    0
+   ],
+   "scale": [
+    0.6,
+    0.6,
+    0.6
+   ]
+  },
+  "ground": {
+   "translation": [
+    0,
+    3,
+    0
+   ],
+   "scale": [
+    0.25,
+    0.25,
+    0.25
+   ]
+  },
+  "fixed": {
+   "scale": [
+    0.5,
+    0.5,
+    0.5
+   ]
+  },
+  "thirdperson_righthand": {
+   "rotation": [
+    75,
+    45,
+    0
+   ],
+   "translation": [
+    0,
+    2.5,
+    0
+   ],
+   "scale": [
+    0.375,
+    0.375,
+    0.375
+   ]
+  },
+  "firstperson_righthand": {
+   "rotation": [
+    0,
+    135,
+    0
+   ],
+   "scale": [
+    0.4,
+    0.4,
+    0.4
+   ]
+  },
+  "firstperson_lefthand": {
+   "rotation": [
+    0,
+    225,
+    0
+   ],
+   "scale": [
+    0.4,
+    0.4,
+    0.4
+   ]
+  }
+ }
+}

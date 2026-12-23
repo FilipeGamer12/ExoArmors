@@ -1,0 +1,51 @@
+{
+ "type": "exoarmors:assembly",
+ "ingredients": [
+  {
+   "tag": "c:ingots/netherite",
+   "count": 1
+  },
+  {
+   "choose": [
+    {
+     "mod": "create",
+     "items": [
+      {
+       "tag": "c:plates/obsidian",
+       "count": 4
+      }
+     ]
+    },
+    {
+     "mod": "mekanism",
+     "items": [
+      {
+       "tag": "c:ingots/refined_obsidian",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "items": [
+      {
+       "item": "minecraft:obsidian",
+       "count": 4
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "item": "minecraft:amethyst_shard",
+   "count": 4
+  }
+ ],
+ "result": {
+  "id": "exoarmors:hexalloy_scale",
+  "count": 2
+ },
+ "energy": 20000,
+ "time": 80,
+ "order": 19,
+ "research": "exoarmors:swarm_theory"
+}

@@ -1,0 +1,76 @@
+{
+ "type": "exoarmors:assembly",
+ "ingredients": [
+  {
+   "choose": [
+    {
+     "mod": "create",
+     "items": [
+      {
+       "item": "exoarmors:ceramic_plate",
+       "count": 3
+      },
+      {
+       "item": "create:sturdy_sheet",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "mod": "mekanism",
+     "items": [
+      {
+       "item": "exoarmors:ceramic_plate",
+       "count": 3
+      },
+      {
+       "item": "mekanism:hdpe_sheet",
+       "count": 2
+      }
+     ]
+    },
+    {
+     "mod": "immersiveengineering",
+     "items": [
+      {
+       "item": "exoarmors:ceramic_plate",
+       "count": 3
+      },
+      {
+       "tag": "c:plates/aluminum",
+       "count": 2
+      }
+     ]
+    },
+    {
+     "items": [
+      {
+       "item": "exoarmors:ceramic_plate",
+       "count": 5
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "item": "exoarmors:ion_thruster",
+   "count": 2
+  },
+  {
+   "item": "exoarmors:servo_motor",
+   "count": 2
+  },
+  {
+   "item": "exoarmors:ion_circuit",
+   "count": 1
+  }
+ ],
+ "result": {
+  "id": "exoarmors:mk2_boots",
+  "count": 1
+ },
+ "energy": 35000,
+ "time": 260,
+ "order": 16,
+ "research": "exoarmors:mk2_frame"
+}

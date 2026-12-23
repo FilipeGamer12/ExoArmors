@@ -1,0 +1,26 @@
+{
+ "icon": "exoarmors:mk1_chestplate",
+ "x": 1,
+ "y": 0,
+ "parents": [
+  "exoarmors:foundations"
+ ],
+ "cost": [
+  {
+   "tier": 0,
+   "amount": 40
+  }
+ ],
+ "items": [
+  {
+   "tag": "c:ingots/iron",
+   "count": 16
+  },
+  {
+   "tag": "c:ingots/copper",
+   "count": 8
+  }
+ ],
+ "energy": 2000,
+ "features": []
+}

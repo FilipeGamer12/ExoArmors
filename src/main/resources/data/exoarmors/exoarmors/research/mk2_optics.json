@@ -1,0 +1,29 @@
+{
+ "icon": "minecraft:spyglass",
+ "x": 5,
+ "y": 0,
+ "parents": [
+  "exoarmors:mk2_frame"
+ ],
+ "cost": [
+  {
+   "tier": 2,
+   "amount": 40
+  }
+ ],
+ "items": [
+  {
+   "item": "exoarmors:ion_circuit",
+   "count": 3
+  },
+  {
+   "item": "minecraft:spyglass",
+   "count": 1
+  }
+ ],
+ "energy": 40000,
+ "features": [
+  "scanner",
+  "night_vision"
+ ]
+}

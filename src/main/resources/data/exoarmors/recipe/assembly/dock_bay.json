@@ -1,0 +1,64 @@
+{
+ "type": "exoarmors:assembly",
+ "ingredients": [
+  {
+   "item": "exoarmors:ceramic_plate",
+   "count": 4
+  },
+  {
+   "item": "exoarmors:servo_motor",
+   "count": 2
+  },
+  {
+   "item": "exoarmors:ion_circuit",
+   "count": 1
+  },
+  {
+   "choose": [
+    {
+     "mod": "ae2",
+     "items": [
+      {
+       "item": "ae2:cell_component_1k",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "mod": "refinedstorage",
+     "items": [
+      {
+       "item": "refinedstorage:1k_storage_part",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "mod": "create",
+     "items": [
+      {
+       "item": "create:item_vault",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "items": [
+      {
+       "item": "minecraft:chest",
+       "count": 1
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "result": {
+  "id": "exoarmors:dock_bay",
+  "count": 1
+ },
+ "energy": 12000,
+ "time": 120,
+ "order": 18,
+ "research": "exoarmors:ion_theory"
+}
