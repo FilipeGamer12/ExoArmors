@@ -412,8 +412,9 @@ public final class SuitServer {
     }
     /** Tecla segurada: tudo que da para vestir ou recolher agora, com ou sem Nucleo Nano. */
     private static void callMenu(ServerPlayer p) {
+        boolean mk1 = !wears(p) && OpenSuitEntity.worn(p); if (mk1 && NanoServer.cores(p).stream().noneMatch(h -> NanoStore.of(h.stack()).count() > 0)) { OpenSuitEntity.leave(p); return; } // sem outra para por no lugar, segurar vale o mesmo que tocar
         prune(p);
-        List<Net.DockEntry> l = new ArrayList<>(); GlobalPos here = GlobalPos.of(p.level().dimension(), p.blockPosition()); SuitType now = null; int n = 0; for (EquipmentSlot s : Suit.SLOTS) if (callable(Suit.at(p, s))) { n++; now = Suit.at(p, s); }
+        List<Net.DockEntry> l = new ArrayList<>(); GlobalPos here = GlobalPos.of(p.level().dimension(), p.blockPosition()); SuitType now = null; int n = 0; for (EquipmentSlot s : Suit.SLOTS) if (callable(Suit.at(p, s)) || mk1 && SuitType.like(Suit.at(p, s), SuitType.MK1)) { n++; now = Suit.at(p, s); }
         if (now != null) l.add(new Net.DockEntry(here, WORN, now, Paint.of(p.getItemBySlot(EquipmentSlot.CHEST)), (int) (100 * Suit.energy(p) / Math.max(1, Suit.capacity(p))), n, "", favorite(p.getItemBySlot(EquipmentSlot.CHEST))));
         for (NanoServer.Held h : NanoServer.cores(p)) { NanoStore s = NanoStore.of(h.stack()); if (s.count() == 0) continue; l.add(new Net.DockEntry(here, CORE, SuitType.MK4, Paint.of(s.peek(1)), (int) (100 * dev.exoarmors.item.NanoCoreItem.energy(h.stack(), false) / Math.max(1, dev.exoarmors.item.NanoCoreItem.energy(h.stack(), true))), s.count(), "", favorite(s.peek(1)))); break; }
         l.addAll(listed(p)); if (l.isEmpty()) tell(p, Research.of(p).docks.isEmpty() ? "no_dock" : "dock_empty"); else PacketDistributor.sendToPlayer(p, new Net.DockList(l));
@@ -426,7 +427,7 @@ public final class SuitServer {
     public static void callFrom(ServerPlayer p, GlobalPos g, int bay) { callFrom(p, g, bay, false); }
     /** rush: emergencia, direto ao jogador e sem tempo de voo. */
     static boolean callFrom(ServerPlayer p, GlobalPos g, int bay, boolean rush) {
-        if (!p.isAlive() || Suit.state(p).has(SuitState.DOCKED)) return false; if (bay == WORN) { if (wears(p)) putAway(p); return true; }
+        if (!p.isAlive() || Suit.state(p).has(SuitState.DOCKED)) return false; if (bay == WORN) { if (wears(p)) putAway(p); else OpenSuitEntity.leave(p); return true; }
         if (bay == CORE) { if (NanoServer.cores(p).stream().noneMatch(h -> NanoStore.of(h.stack()).count() > 0)) return false; if (wears(p)) putAway(p); return !wears(p) && NanoServer.deploy(p, false); }
         return fetch(p, g, bay, rush);
     }

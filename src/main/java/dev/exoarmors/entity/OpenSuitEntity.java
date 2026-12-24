@@ -39,9 +39,10 @@ public class OpenSuitEntity extends Entity {
     private void sound(SoundEvent s, float v, float p) { level().playSound(null, getX(), getY() + 1, getZ(), s, SoundSource.PLAYERS, v, p); }
     private static void tell(ServerPlayer p, String k) { p.displayClientMessage(Component.translatable("message.exoarmors.fail." + k).withColor(0xFF6B5A), true); }
 
+    public static boolean worn(ServerPlayer p) { for (EquipmentSlot s : Suit.SLOTS) if (SuitType.like(Suit.at(p, s), SuitType.MK1)) return true; return false; }
     /** Tecla de chamar com a MK1: ela abre onde esta e o jogador sai pela frente. Falso se ele nao veste uma. */
     public static boolean leave(ServerPlayer p) {
-        boolean any = false; for (EquipmentSlot s : Suit.SLOTS) any |= SuitType.like(Suit.at(p, s), SuitType.MK1); if (!any) return false;
+        if (!worn(p)) return false;
         if (p.level().getBlockEntity(p.blockPosition()) instanceof RackBlockEntity r && r.over(p)) { r.use(p); return true; } // em cima da Doca MK1, guarda nela
         if (!p.onGround() || p.isPassenger()) { tell(p, "mk1_ground"); return true; }
         OpenSuitEntity e = new OpenSuitEntity(Reg.OPEN_SUIT.get(), p.level()); e.moveTo(p.getX(), p.getY(), p.getZ(), p.getYRot(), 0); int n = 0;
