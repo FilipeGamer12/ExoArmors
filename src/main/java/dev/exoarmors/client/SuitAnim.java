@@ -19,6 +19,17 @@ public final class SuitAnim {
     static { Arrays.fill(IDLE.assemble, 1); Arrays.fill(IDLE.assembleO, 1); }
 
     public float wings, wingsO, boost, boostO, fire, fireO, slam, slamO, kickR, kickRO, kickL, kickLO, drones = 1, dronesO = 1, shield, shieldO, charge, chargeO, shake, shatter, shatterO, fight, fightO, cloak, cloakO, dome, domeO;
+    /** Voo com inercia: inclinacao lateral, bico, velocidades no eixo do corpo (blocos por tick), decolagem e freada. */
+    public float bank, bankO, nose, noseO, fwd, fwdO, side, sideO, rise, riseO, launch, launchO, beam, beamO, brake, brakeO, speed; boolean boomed; private boolean flew; private float yawWas = Float.NaN;
+    private void soar(LivingEntity e, boolean fly) {
+        bankO = bank; noseO = nose; fwdO = fwd; sideO = side; riseO = rise; launchO = launch; brakeO = brake; beamO = beam; beam = Math.max(0, beam - .06f); Vec3 v = e.position().subtract(e.xo, e.yo, e.zo); if (v.lengthSqr() > 100) v = Vec3.ZERO; float now = (float) v.length(); boolean auto = !Float.isNaN(steerYaw);
+        fwd = Mth.lerp(.25f, fwd, (float) v.dot(Vec3.directionFromRotation(0, e.yBodyRot))); side = Mth.lerp(.25f, side, (float) v.dot(Vec3.directionFromRotation(0, e.yBodyRot + 90))); rise = Mth.lerp(.3f, rise, (float) v.y);
+        float yaw = auto ? steerYaw : e.getYRot(), turn = Float.isNaN(yawWas) ? 0 : Mth.wrapDegrees(yaw - yawWas); yawWas = yaw; float to = fly ? Mth.clamp(turn * Mth.lerp(boost, 1.4f, 5.5f) + side * Mth.lerp(boost, 46, 30), -Mth.lerp(boost, 17, 50), Mth.lerp(boost, 17, 50)) : 0; bank = Mth.lerp(fly ? .16f : .3f, bank, to);
+        nose = Mth.lerp(.3f, nose, auto ? steerPitch : e.getXRot()); launch = fly && !flew ? 1 : Math.max(0, launch - .065f); flew = fly; brake = Mth.lerp(.2f, brake, fly ? Mth.clamp((speed - now) * 7, 0, 1) : 0); speed = Mth.lerp(.4f, speed, now);
+    }
+    /** Dobra do joelho em voo: solto ao pairar, esticado em impulso, recolhido na decolagem. */
+    float knee(boolean right, float pt) { float w = l(pt, wingsO, wings) * (1 - l(pt, boostO, boost)), k = l(pt, launchO, launch), t = landAge < 0 ? 1 : 0; return t * w * ((right ? .28f : .62f) + Mth.sin((now + pt) * .07f + (right ? 0 : 1.7f)) * .07f + Mth.clamp(l(pt, fwdO, fwd) * .7f, -.15f, .4f) - Math.min(.3f, Math.max(0, l(pt, riseO, rise)) * .9f)) * (1 - k * .8f); }
+    private int now;
     /** MK4 saindo do corpo: quanto dela ainda aparece em cada peca, e com que pintura. */
     public final float[] ghost = new float[4], ghostO = new float[4]; public final dev.exoarmors.data.Paint[] ghostPaint = new dev.exoarmors.data.Paint[4];
     /** Pouso: ticks desde o impacto (-1 = nenhum) e forca de 0 a 1. */
@@ -44,6 +55,7 @@ public final class SuitAnim {
         if (landAge >= 0 && ++landAge > LAND) landAge = -1;
         boolean fly = s != null && s.has(SuitState.FLIGHT) && !e.onGround(), dock = s != null && s.has(SuitState.DOCKED), chg = s != null && s.has(SuitState.CHARGING);
         wingsO = wings; boostO = boost; fireO = fire; slamO = slam; kickRO = kickR; kickLO = kickL; dronesO = drones; shieldO = shield; chargeO = charge; shatterO = shatter; shatter = Math.max(0, shatter - .055f);
+        now = e.tickCount; soar(e, fly); if (e instanceof Player q) FlightFx.tick(q, this, fly);
         wings = Mth.lerp(.22f, wings, fly ? 1 : 0);
         boost = Mth.lerp(.18f, boost, fly && s.has(SuitState.BOOST) ? 1 : 0);
         if (landAge >= 0) { boost *= .35f; wings = Math.max(wings, landing(0) * .9f); } // asas e placas seguem abertas no impacto

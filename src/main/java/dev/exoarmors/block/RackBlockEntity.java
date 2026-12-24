@@ -53,13 +53,14 @@ public class RackBlockEntity extends BlockEntity {
     /** Em cima da base da doca. */
     public boolean over(net.minecraft.world.entity.player.Player p) { return Math.abs(p.getX() - worldPosition.getX() - .5) < .5 && Math.abs(p.getZ() - worldPosition.getZ() - .5) < .5 && p.getY() - worldPosition.getY() > -.1 && p.getY() - worldPosition.getY() < .7; }
 
+    boolean receive(ItemStack s, java.util.UUID who) { if (mode != 0 || !owner.admits(who) || !(s.getItem() instanceof ExoArmorItem a) || a.suit != SuitType.MK1) return false; int i = DockBlockEntity.slot(a.getEquipmentSlot()); if (!items.getStackInSlot(i).isEmpty()) return false; items.setStackInSlot(i, s.copy()); play(SoundEvents.ARMOR_EQUIP_IRON.value(), .8f, 1); return true; }
     public void sync() { setChanged(); if (level != null && !level.isClientSide) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3); }
     private void play(SoundEvent s, float v, float p) { level.playSound(null, worldPosition, s, SoundSource.BLOCKS, v, p); }
     private void tell(ServerPlayer p, String k) { p.displayClientMessage(Component.translatable("message.exoarmors.fail." + k).withColor(0xFF6B5A), true); }
 
     void tick() {
         ExoNet.View v = net.get((ServerLevel) level, worldPosition);
-        ExoNet.pull(v, energy, ExoConfig.get(ExoConfig.CABLE_RATE));
+        ExoNet.feed((ServerLevel) level, worldPosition, v, energy, ExoConfig.get(ExoConfig.CABLE_RATE));
         if (linked == v.benches().isEmpty()) { linked = !linked; sync(); }
         if (level.getGameTime() % 40 == 0 && owner.refresh()) sync();
         if (mode == OPENED || mode == CLOSING) { waiting(); return; }

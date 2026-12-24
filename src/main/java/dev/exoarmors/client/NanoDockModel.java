@@ -99,12 +99,12 @@ final class NanoDockModel {
     }
     /** Anel holografico girando rente ao piso; em operacao, um segundo anel percorre o corpo de baixo para cima. */
     private static void halo(PoseStack ps, MultiBufferSource buf, float clock, float a, float run) {
-        VertexConsumer v = buf.getBuffer(ShieldFx.ENERGY); ring(ps, v, -.035f, .83f, .86f, 48, clock * .012f, a * .8f, 3); ring(ps, v, -.05f, .9f, .915f, 48, -clock * .02f, a * .6f, 5);
+        VertexConsumer v = Energy.to(buf); ring(ps, v, -.035f, .83f, .86f, 48, clock * .012f, a * .8f, 3); ring(ps, v, -.05f, .9f, .915f, 48, -clock * .02f, a * .6f, 5);
         if (run >= 0) { float y = -1.05f + 1f * Mth.cos(run * Mth.TWO_PI * 2); ring(ps, v, y, .72f, .75f, 48, clock * .05f, .75f, 4); ring(ps, v, y - .03f, .78f, .79f, 48, -clock * .07f, .5f, 6); }
     }
     private static void ring(PoseStack ps, VertexConsumer v, float y, float r0, float r1, int n, float turn, float a, int gap) {
         var m = ps.last().pose(); int c = (int) (255 * Mth.clamp(a, 0, 1)) << 24 | MINT;
         for (int i = 0; i < n; i++) { if (i / 3 % gap == 0) continue; float a0 = turn + i * Mth.TWO_PI / n, a1 = a0 + Mth.TWO_PI / n; v.addVertex(m, Mth.cos(a0) * r0, y, Mth.sin(a0) * r0).setColor(c); v.addVertex(m, Mth.cos(a0) * r1, y, Mth.sin(a0) * r1).setColor(c); v.addVertex(m, Mth.cos(a1) * r1, y, Mth.sin(a1) * r1).setColor(c); v.addVertex(m, Mth.cos(a1) * r0, y, Mth.sin(a1) * r0).setColor(c); }
     }
-    private static void part(PoseStack ps, MultiBufferSource buf, ModelPart m, int l, boolean glow) { m.render(ps, buf.getBuffer(RenderType.entityCutoutNoCull(TEX)), l, OverlayTexture.NO_OVERLAY); if (glow) m.render(ps, buf.getBuffer(RenderType.eyes(GLOW)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY); }
+    private static void part(PoseStack ps, MultiBufferSource buf, ModelPart m, int l, boolean glow) { Meshes.draw(m, ps, buf.getBuffer(RenderType.entityCutoutNoCull(TEX)), TEX, l, -1); if (glow) Meshes.glow(m, ps, buf.getBuffer(RenderType.eyes(GLOW)), GLOW, LightTexture.FULL_BRIGHT, -1); }
 }

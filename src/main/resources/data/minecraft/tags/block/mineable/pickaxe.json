@@ -7,6 +7,10 @@
   "exoarmors:exo_cable",
   "exoarmors:steam_generator",
   "exoarmors:nano_dock",
-  "exoarmors:nano_dock_part"
+  "exoarmors:nano_dock_part",
+  "exoarmors:facade",
+  "exoarmors:jervis_server",
+  "exoarmors:fab_station",
+  "exoarmors:fab_station_part"
  ]
 }

@@ -64,14 +64,16 @@ public final class ClientEvents {
     public ClientEvents(IEventBus bus, ModContainer c) {
         c.registerExtensionPoint(IConfigScreenFactory.class, (IConfigScreenFactory) ConfigurationScreen::new);
         bus.addListener((RegisterKeyMappingsEvent e) -> { e.register(MENU); e.register(USE); e.register(CALL); e.register(JERVIS); e.register(CONFIG); BINDS.values().forEach(e::register); });
-        bus.addListener(ThermalFx::shaders); bus.addListener((ModelEvent.ModifyBakingResult e) -> e.getModels().replaceAll((id, m) -> id.id().equals(ExoArmors.id("exo_cable")) && !id.getVariant().equals("inventory") ? new CableModel(m) : m));
+        bus.addListener(Meshes::lots); bus.addListener(ThermalFx::shaders); bus.addListener((ModelEvent.ModifyBakingResult e) -> e.getModels().replaceAll(Covers::wrap));
+        bus.addListener((RegisterColorHandlersEvent.Block e) -> Covers.colors(e)); bus.addListener((RegisterColorHandlersEvent.Item e) -> Covers.colors(e));
         bus.addListener((net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent e) -> e.registerItem(new net.neoforged.neoforge.client.extensions.common.IClientItemExtensions() { @Override public BlockEntityWithoutLevelRenderer getCustomRenderer() { return NanoToolRenderer.get(); } }, Reg.NANO_TOOL.get()));
         bus.addListener((RegisterMenuScreensEvent e) -> { e.register(Reg.BENCH_MENU.get(), BenchScreen::new); e.register(Reg.GENERATOR_MENU.get(), GeneratorScreen::new); e.register(Reg.REACTOR_MENU.get(), ReactorScreen::new); e.register(Reg.DOCK_MENU.get(), DockScreen::new); e.register(Reg.CRATE_MENU.get(), CrateScreen::new); });
         bus.addListener((RegisterGuiLayersEvent e) -> e.registerBelow(VanillaGuiLayers.CHAT, ExoArmors.id("hud"), Hud::render));
-        bus.addListener((EntityRenderersEvent.RegisterLayerDefinitions e) -> { for (SuitType t : SuitType.values()) e.registerLayerDefinition(ExoSuitModel.layer(t), () -> ExoSuitModel.build(t)); e.registerLayerDefinition(DockModel.LAYER, () -> ExoSuitModel.build("dock", new ArrayList<>())); e.registerLayerDefinition(DockModel.NANO, () -> ExoSuitModel.build("nano_dock", new ArrayList<>())); e.registerLayerDefinition(RackModel.FRAME, () -> ExoSuitModel.build("rack", new ArrayList<>())); e.registerLayerDefinition(RackModel.OPEN, () -> ExoSuitModel.build("mk1_open", new ArrayList<>())); });
+        bus.addListener((EntityRenderersEvent.RegisterLayerDefinitions e) -> { for (SuitType t : SuitType.values()) e.registerLayerDefinition(ExoSuitModel.layer(t), () -> ExoSuitModel.build(t)); e.registerLayerDefinition(DockModel.LAYER, () -> ExoSuitModel.build("dock", new ArrayList<>())); e.registerLayerDefinition(DockModel.NANO, () -> ExoSuitModel.build("nano_dock", new ArrayList<>())); e.registerLayerDefinition(ServerModel.LAYER, () -> ExoSuitModel.build("server", new ArrayList<>())); e.registerLayerDefinition(FabModel.ONE, () -> ExoSuitModel.build("fab1", new ArrayList<>())); e.registerLayerDefinition(FabModel.TWO, () -> ExoSuitModel.build("fab2", new ArrayList<>())); e.registerLayerDefinition(RackModel.FRAME, () -> ExoSuitModel.build("rack", new ArrayList<>())); e.registerLayerDefinition(RackModel.OPEN, () -> ExoSuitModel.build("mk1_open", new ArrayList<>())); });
         bus.addListener((EntityRenderersEvent.RegisterRenderers e) -> {
             e.registerEntityRenderer(Reg.BOLT.get(), Renderers.Bolt::new);
             e.registerEntityRenderer(Reg.PIECE.get(), Renderers.Piece::new); e.registerEntityRenderer(Reg.OPEN_SUIT.get(), Renderers.OpenSuit::new);
+            e.registerBlockEntityRenderer(Reg.SERVER_BE.get(), x -> new ServerModel(x.bakeLayer(ServerModel.LAYER))); e.registerBlockEntityRenderer(Reg.FAB_BE.get(), x -> new FabModel(x.bakeLayer(FabModel.ONE), x.bakeLayer(FabModel.TWO)));
             e.registerBlockEntityRenderer(Reg.BENCH_BE.get(), x -> new BenchModel());
             e.registerBlockEntityRenderer(Reg.DOCK_BE.get(), x -> new DockModel(x.bakeLayer(DockModel.LAYER), x.bakeLayer(DockModel.NANO))); e.registerBlockEntityRenderer(Reg.RACK_BE.get(), x -> new RackModel(x.bakeLayer(RackModel.FRAME), x.bakeLayer(RackModel.OPEN)));
         });
@@ -81,7 +83,9 @@ public final class ClientEvents {
             public void scan(Net.ScanReply r) { Hud.scan = r; }
             public void supply(Net.Supply s) { if (Minecraft.getInstance().player.containerMenu instanceof dev.exoarmors.block.BenchMenu m) { m.supply.clear(); m.supply.putAll(s.items()); m.queue = s.queue(); m.craftable.clear(); m.craftable.addAll(s.craftable()); } }
             public void state(Net.StateSync s) { if (Minecraft.getInstance().level.getEntity(s.entity()) instanceof Player p) Suit.state(p).flags = s.flags(); }
-            public void modules(net.minecraft.core.BlockPos p) { Minecraft.getInstance().setScreen(new ModuleScreen(p)); }
+            public void modules(net.minecraft.core.BlockPos p) { var mc = Minecraft.getInstance(); mc.setScreen(mc.level.getBlockEntity(p) instanceof dev.exoarmors.block.ServerBlockEntity ? new ServerScreen(p) : new ModuleScreen(p)); }
+            public void server(Net.ServerView v) { if (Minecraft.getInstance().screen instanceof ServerScreen s) s.view(v); }
+            public void pulse(Net.Pulse p) { Pulses.add(p); }
             public void docks(Net.DockList d) { ClientEvents.wheel(d); }
             public void gain(Net.Gain x) { Hud.gain(x); }
             public void links(Net.LinkSync l) { ports = l.ports(); }
@@ -93,7 +97,7 @@ public final class ClientEvents {
             public void flee(Net.Flee f) { JervisClient.flee(f); }
         };
         var g = net.neoforged.neoforge.common.NeoForge.EVENT_BUS;
-        g.addListener(ClientEvents::tick); g.addListener(ClientEvents::arm); g.addListener(ClientEvents::fov); g.addListener(ClientEvents::stage); g.addListener(ClientEvents::move); g.addListener(ClientEvents::shake);
+        g.addListener(ClientEvents::tick); g.addListener(ClientEvents::arm); g.addListener(FirstPerson::hand); g.addListener(ClientEvents::fov); g.addListener(ClientEvents::stage); g.addListener(ClientEvents::move); g.addListener(FabModel::outline); g.addListener(EnergyTips::show); g.addListener(ClientEvents::shake);
         g.addListener((RenderGuiLayerEvent.Pre e) -> { // a cena da doca fica limpa
             var p = Minecraft.getInstance().player; var n = e.getName();
             if (p != null && Suit.state(p).has(SuitState.DOCKED) && n.getNamespace().equals("minecraft") && !n.equals(VanillaGuiLayers.CHAT) && !n.equals(VanillaGuiLayers.TITLE) && !n.equals(VanillaGuiLayers.DEBUG_OVERLAY)) e.setCanceled(true);
@@ -101,12 +105,12 @@ public final class ClientEvents {
         g.addListener(EventPriority.LOWEST, ClientEvents::tiltPre); g.addListener(EventPriority.HIGHEST, ClientEvents::tiltPost);
         g.addListener((RenderNameTagEvent e) -> { if (e.getEntity() instanceof Player p && Suit.state(p).has(SuitState.CLOAK)) e.setCanRender(net.neoforged.neoforge.common.util.TriState.FALSE); });
         g.addListener(EventPriority.LOWEST, ClientEvents::hidePre); g.addListener(ClientEvents::hidePost);
-        g.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> { BEAMS.clear(); CRACKS.clear(); staged = false; ports = List.of(); Hud.scan = null; NanoModel.clear(); JervisClient.clear(); DOWN.clear(); boosting = false; using = null; camera = null; });
+        g.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> { BEAMS.clear(); FlightFx.clear(); Pulses.clear(); CRACKS.clear(); staged = false; ports = List.of(); Hud.scan = null; NanoModel.clear(); JervisClient.clear(); DOWN.clear(); boosting = false; using = null; camera = null; });
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static void layers(EntityRenderersEvent.AddLayers e) {
-        ExoSuitModel.bake(e.getEntityModels());
+        Meshes.reset(); ExoSuitModel.bake(e.getEntityModels());
         for (PlayerSkin.Model s : e.getSkins()) if (e.getSkin(s) instanceof LivingEntityRenderer r) r.addLayer(new ExoSuitLayer(r));
         for (EntityType<?> t : e.getEntityTypes())
             if (t != EntityType.PLAYER && e.getRenderer(t) instanceof LivingEntityRenderer r && r.getModel() instanceof HumanoidModel) r.addLayer(new ExoSuitLayer(r));
@@ -117,7 +121,7 @@ public final class ClientEvents {
         Entity e = level == null ? null : level.getEntity(f.entity());
         if (e == null) return;
         SuitAnim a = SuitAnim.of(e);
-        if (f.kind() == 0) { BEAMS.add(new Beam(f.entity(), f.from(), f.to(), dev.exoarmors.data.Paint.light((LivingEntity) e), System.nanoTime())); a.kickR = a.kickL = 1; a.fire = 1; a.shake = 1; }
+        if (f.kind() == 0) { BEAMS.add(new Beam(f.entity(), f.from(), f.to(), dev.exoarmors.data.Paint.light((LivingEntity) e), System.nanoTime())); a.kickR = a.kickL = 1; a.fire = 1; a.shake = 1; a.beam = a.beamO = 1; }
         else if (f.kind() == 3) { a.hit(f.to()); if (e == Minecraft.getInstance().player) Hud.blow((float) f.from().x); }
         else if (f.kind() == 4) { a.shatter = a.shatterO = 1; a.shield = a.shieldO = 0; if (e == Minecraft.getInstance().player) a.shake = .7f; }
         else if (f.kind() == 5) { float k = (float) f.from().x; a.land(k); a.shake = Math.max(a.shake, .5f + k * 1.6f); CRACKS.add(new Crack(f.to(), .9f + k * 1.5f, e.getRandom().nextFloat() * 6.28f, level.getGameTime())); if (CRACKS.size() > 24) CRACKS.remove(0); }
@@ -138,7 +142,7 @@ public final class ClientEvents {
         LocalPlayer p = mc.player;
         if (p == null || mc.level == null || mc.isPaused()) return;
         for (Entity x : mc.level.entitiesForRendering()) if (x instanceof LivingEntity l && (Suit.wearing(l) || x instanceof Player)) { SuitAnim.of(x).tick(l); trail(l); }
-        Hud.tick(mc, p); SuitSounds.tick(mc); ThermalFx.tick(mc, p);
+        Covers.tick(mc, p); Hud.tick(mc, p); SuitSounds.tick(mc); ThermalFx.tick(mc, p);
         SuitState s = Suit.state(p);
         docked(mc, p, s);
         List<Net.Key> can = available(p);
@@ -151,7 +155,7 @@ public final class ClientEvents {
             if (!CALL.isDown()) { if (calling < HOLD) send(Net.Key.CALL, true); calling = 0; } else if (calling < HOLD && ++calling == HOLD) send(Net.Key.CALL_MENU, true);
         }
         JervisClient.maps(mc, p);
-        while (JERVIS.consumeClick()) if (mc.screen == null && !taken(mc, p, JERVIS) && !s.has(SuitState.DOCKED)) { if (JervisClient.on()) JervisClient.menu(mc, p); else p.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.exoarmors.fail.need_jervis").withColor(0xFF6B5A), true); }
+        while (JERVIS.consumeClick()) if (mc.screen == null && !taken(mc, p, JERVIS) && !s.has(SuitState.DOCKED)) { if (JervisClient.on()) JervisClient.menu(mc, p); else p.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.exoarmors.fail." + (JervisServer.unlinked(p) ? "need_link" : JervisServer.carried(p) ? "need_server" : "need_jervis")).withColor(0xFF6B5A), true); }
         boolean down = mc.screen == null && USE.isDown() && !s.has(SuitState.DOCKED) && !taken(mc, p, USE);
         if (down && using == null && can.contains(selected)) { using = selected; if (selected == Net.Key.TOOLS) toolMenu(mc, p); else send(using, true); }
         if (!down && using != null) { if (held(using)) send(using, false); using = null; }
@@ -278,6 +282,7 @@ public final class ClientEvents {
         Minecraft mc = Minecraft.getInstance(); var in = e.getInput();
         if (Suit.state(e.getEntity()).has(SuitState.DOCKED)) { in.up = in.down = in.left = in.right = in.jumping = in.shiftKeyDown = false; in.forwardImpulse = in.leftImpulse = 0; }
         else if (SuitAnim.of(e.getEntity()).planted()) { in.up = in.down = in.left = in.right = in.jumping = false; in.forwardImpulse = in.leftImpulse = 0; } // o peso prende no chao por um instante
+        else if (Walker.on()) Walker.input(e.getEntity(), in);
         else if (mc.screen instanceof RadialScreen) { // continua andando com o menu aberto
             in.up = held(mc.options.keyUp); in.down = held(mc.options.keyDown); in.left = held(mc.options.keyLeft); in.right = held(mc.options.keyRight); in.jumping = held(mc.options.keyJump); in.shiftKeyDown = held(mc.options.keyShift);
             float k = in.shiftKeyDown && !e.getEntity().getAbilities().flying ? .3f : 1; in.forwardImpulse = (in.up == in.down ? 0 : in.up ? 1 : -1) * k; in.leftImpulse = (in.left == in.right ? 0 : in.left ? 1 : -1) * k;
@@ -288,6 +293,7 @@ public final class ClientEvents {
         var p = Minecraft.getInstance().player; if (p == null || !ExoConfig.get(ExoConfig.CAMERA_SHAKE)) return;
         SuitAnim a = SuitAnim.of(p); float t = p.tickCount + (float) e.getPartialTick(), k = a.shake * 2.6f + a.charge * a.charge * .45f;
         float land = a.landing((float) e.getPartialTick()); if (land > 0) e.setPitch(Math.min(90, e.getPitch() + land * (6 + 9 * a.landForce) * a.bow((float) e.getPartialTick())));
+        float roll = SuitAnim.l((float) e.getPartialTick(), a.bankO, a.bank) * a.wings; if (Minecraft.getInstance().options.getCameraType().isFirstPerson() && Math.abs(roll) > .05f) e.setRoll(e.getRoll() + roll * .2f);
         if (k < .01f) return;
         e.setPitch(e.getPitch() + Mth.sin(t * 2.9f) * k); e.setYaw(e.getYaw() + Mth.sin(t * 2.3f + 1) * k * .7f); e.setRoll(e.getRoll() + Mth.sin(t * 1.9f) * k * .8f);
     }
@@ -308,9 +314,9 @@ public final class ClientEvents {
         Vec3 feet = e.position().add(0, .9, 0).subtract(dir.scale(.95));
         int light = dev.exoarmors.data.Paint.light(e);
         var dust = new DustParticleOptions(new Vector3f((light >> 16 & 255) / 255f, (light >> 8 & 255) / 255f, (light & 255) / 255f), 1);
-        for (int i = -1; i <= 1; i += 2) {
+        if (a.boost < .4f && e.tickCount % 4 == 0) for (int i = -1; i <= 1; i += 2) { // os jatos sao desenhados; aqui, so um pouco de vapor
             Vec3 q = feet.add(side.scale(i)), v = dir.scale(-.18 - a.boost * .25);
-            e.level().addParticle(a.boost > .5 ? ParticleTypes.SOUL_FIRE_FLAME : ParticleTypes.CLOUD, q.x, q.y, q.z, v.x + r.nextGaussian() * .01, v.y, v.z + r.nextGaussian() * .01);
+            e.level().addParticle(ParticleTypes.CLOUD, q.x, q.y, q.z, v.x + r.nextGaussian() * .01, v.y, v.z + r.nextGaussian() * .01);
             e.level().addParticle(dust, q.x, q.y, q.z, 0, 0, 0);
         }
     }
@@ -328,12 +334,12 @@ public final class ClientEvents {
         float pt = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
         float w = SuitAnim.l(pt, a.wingsO, a.wings), b = SuitAnim.l(pt, a.boostO, a.boost), f = SuitAnim.l(pt, a.fireO, a.fire), s = SuitAnim.l(pt, a.slamO, a.slam);
         if (w > .01f) {
-            float sway = Mth.sin(age * .1f) * .05f;
-            m.rightArm.xRot = Mth.lerp(w, m.rightArm.xRot, .12f + sway); m.leftArm.xRot = Mth.lerp(w, m.leftArm.xRot, .12f - sway);
-            m.rightArm.zRot = Mth.lerp(w, m.rightArm.zRot, Mth.lerp(b, .42f, .16f)); m.leftArm.zRot = Mth.lerp(w, m.leftArm.zRot, Mth.lerp(b, -.42f, -.16f));
+            float sway = Mth.sin(age * .1f) * .05f, h = 1 - b, go = Mth.clamp(SuitAnim.l(pt, a.fwdO, a.fwd), -.35f, .6f), roll = SuitAnim.l(pt, a.bankO, a.bank) / 50, br = SuitAnim.l(pt, a.brakeO, a.brake), up = SuitAnim.l(pt, a.launchO, a.launch), arms = .1f * Mth.sin(age * .13f);
+            m.rightArm.xRot = Mth.lerp(w, m.rightArm.xRot, .12f + sway + go * .5f * h + b * .12f - br * .95f + up * .25f); m.leftArm.xRot = Mth.lerp(w, m.leftArm.xRot, .12f - sway + go * .5f * h + b * .12f - br * .95f + up * .25f);
+            m.rightArm.zRot = Mth.lerp(w, m.rightArm.zRot, Mth.lerp(b, .46f + arms - up * .3f + br * .25f, .14f) + Math.max(0, roll) * (.35f + .5f * b)); m.leftArm.zRot = Mth.lerp(w, m.leftArm.zRot, -Mth.lerp(b, .46f - arms - up * .3f + br * .25f, .14f) - Math.max(0, -roll) * (.35f + .5f * b));
             m.rightArm.yRot = Mth.lerp(w, m.rightArm.yRot, 0); m.leftArm.yRot = Mth.lerp(w, m.leftArm.yRot, 0);
-            m.rightLeg.xRot = Mth.lerp(w, m.rightLeg.xRot, .1f + sway); m.leftLeg.xRot = Mth.lerp(w, m.leftLeg.xRot, .24f - sway);
-            m.rightLeg.zRot = Mth.lerp(w, m.rightLeg.zRot, .05f); m.leftLeg.zRot = Mth.lerp(w, m.leftLeg.zRot, -.05f);
+            m.rightLeg.xRot = Mth.lerp(w, m.rightLeg.xRot, (.02f + sway + go * .35f) * h - br * .5f); m.leftLeg.xRot = Mth.lerp(w, m.leftLeg.xRot, (-.16f - sway + go * .35f) * h - br * .5f);
+            m.rightLeg.zRot = Mth.lerp(w, m.rightLeg.zRot, .05f * h + roll * .12f); m.leftLeg.zRot = Mth.lerp(w, m.leftLeg.zRot, -.05f * h + roll * .12f);
             m.head.xRot -= b * tilt(p, pt) * Mth.DEG_TO_RAD * .85f;
         }
         if (f > .01f) {
@@ -357,26 +363,25 @@ public final class ClientEvents {
     private static final Set<HumanoidModel<?>> LEANED = Collections.newSetFromMap(new WeakHashMap<>());
     private static void turn(ModelPart q, float k, float x, float y, float z) { q.xRot = Mth.lerp(k, q.xRot, x); q.yRot = Mth.lerp(k, q.yRot, y); q.zRot = Mth.lerp(k, q.zRot, z); }
     /** Inclinacao do corpo em impulso: 90 graus deitado ao voar na horizontal. */
-    private static float tilt(Player p, float pt) { SuitAnim a = SuitAnim.of(p); return Mth.clamp(90 + (Float.isNaN(a.steerYaw) ? p.getViewXRot(pt) : a.steerPitch), 5, 175) * .88f; }
+    private static float tilt(Player p, float pt) { SuitAnim a = SuitAnim.of(p); return Mth.clamp(90 + SuitAnim.l(pt, a.noseO, a.nose), 5, 175) * .88f; }
 
     private static float bodyTilt(Player p, float pt) {
         SuitAnim a = SuitAnim.of(p);
         float b = SuitAnim.l(pt, a.boostO, a.boost), w = SuitAnim.l(pt, a.wingsO, a.wings);
         if (w < .01f) return 0;
-        Vec3 v = p.position().subtract(p.xo, p.yo, p.zo);
-        double fwd = v.dot(Vec3.directionFromRotation(0, p.yBodyRot));
-        return Mth.lerp(b, (float) Mth.clamp(fwd * 45, -14, 22) * w, tilt(p, pt));
+        return Mth.lerp(b * b * (3 - 2 * b), Mth.clamp(SuitAnim.l(pt, a.fwdO, a.fwd) * 52, -18, 28) * w - 16 * SuitAnim.l(pt, a.brakeO, a.brake), tilt(p, pt)); // sai do pairar para o impulso numa curva so
     }
     private static final Set<Player> TILTED = Collections.newSetFromMap(new WeakHashMap<>());
     private static void tiltPre(RenderPlayerEvent.Pre e) {
         Player p = e.getEntity();
         if (Suit.core(p) == null) return;
         float t = bodyTilt(p, e.getPartialTick()), down = SuitAnim.of(p).landing(e.getPartialTick()) * 5.7f / 16 * .9375f;
-        if (Math.abs(t) < .1f && down <= 0) return;
+        SuitAnim a = SuitAnim.of(p); float w = SuitAnim.l(e.getPartialTick(), a.wingsO, a.wings), b = SuitAnim.l(e.getPartialTick(), a.boostO, a.boost), roll = SuitAnim.l(e.getPartialTick(), a.bankO, a.bank), bob = Mth.sin((p.tickCount + e.getPartialTick()) * .085f) * .045f * w * (1 - b);
+        if (Math.abs(t) < .1f && down <= 0 && w < .01f && Math.abs(roll) < .1f) return;
         float yaw = Mth.rotLerp(e.getPartialTick(), p.yBodyRotO, p.yBodyRot);
         PoseStack ps = e.getPoseStack();
         ps.pushPose(); TILTED.add(p);
-        ps.translate(0, .95 - down, 0); ps.mulPose(Axis.YP.rotationDegrees(-yaw)); ps.mulPose(Axis.XP.rotationDegrees(t)); ps.mulPose(Axis.YP.rotationDegrees(yaw)); ps.translate(0, -.95, 0);
+        ps.translate(0, .95 - down + bob, 0); ps.mulPose(Axis.YP.rotationDegrees(-yaw)); ps.mulPose(Axis.ZP.rotationDegrees(roll * (1 - b))); ps.mulPose(Axis.XP.rotationDegrees(t)); ps.mulPose(Axis.YP.rotationDegrees(roll * b)); ps.mulPose(Axis.YP.rotationDegrees(yaw)); ps.translate(0, -.95, 0); // pairando, tomba de lado; deitado, gira no proprio eixo
     }
     private static void tiltPost(RenderPlayerEvent.Post e) { if (TILTED.remove(e.getEntity())) e.getPoseStack().popPose(); }
 
@@ -406,14 +411,14 @@ public final class ClientEvents {
     private static void fov(ComputeFovModifierEvent e) {
         if (ExoConfig.get(ExoConfig.FLIGHT_FOV) && Suit.core(e.getPlayer()) != null) e.setNewFovModifier(e.getNewFovModifier() * (1 + SuitAnim.of(e.getPlayer()).boost * .22f));
     }
-    private static final RenderType CRACK = RenderType.entityTranslucent(ExoArmors.id("textures/fx/crack.png"));
+    private static final RenderType CRACK = RenderType.entityTranslucent(ExoArmors.id("textures/fx/crack.png")), CUT = RenderType.entityCutoutNoCull(ExoArmors.id("textures/fx/crack_lines.png")); // com shaders, so as linhas da rachadura, opacas
     /** Desenha so sobre blocos cheios com ar em cima, celula por celula, para nao flutuar em beiradas. */
     private static void cracks(MultiBufferSource.BufferSource buf, Vec3 cam, float pt) {
         var level = Minecraft.getInstance().level; long now = level.getGameTime(); CRACKS.removeIf(c -> now - c.born > CRACK_LIFE || now < c.born);
         for (Crack c : CRACKS) {
             if (c.at.distanceToSqr(cam) > 64 * 64) continue;
             float age = now - c.born + pt, r = c.size * Mth.clamp(.55f + age / 4, 0, 1), al = Mth.clamp((CRACK_LIFE - age) / 50, 0, 1) * .85f, co = Mth.cos(c.turn), si = Mth.sin(c.turn); int y = net.minecraft.core.BlockPos.containing(c.at.x, c.at.y - .01, c.at.z).getY();
-            var v = buf.getBuffer(CRACK); var m = new PoseStack().last();
+            if (Meshes.packs) { if (al < .2f) continue; al = 1; } var v = buf.getBuffer(Meshes.packs ? CUT : CRACK); var m = new PoseStack().last();
             for (int bx = Mth.floor(c.at.x - r); bx <= Mth.floor(c.at.x + r); bx++) for (int bz = Mth.floor(c.at.z - r); bz <= Mth.floor(c.at.z + r); bz++) {
                 var q = new net.minecraft.core.BlockPos(bx, y, bz); if (!level.getBlockState(q).isFaceSturdy(level, q, net.minecraft.core.Direction.UP) || level.getBlockState(q.above()).isSolidRender(level, q.above())) continue;
                 double x0 = Math.max(bx, c.at.x - r), x1 = Math.min(bx + 1, c.at.x + r), z0 = Math.max(bz, c.at.z - r), z1 = Math.min(bz + 1, c.at.z + r); int light = LevelRenderer.getLightColor(level, q.above());
@@ -423,15 +428,18 @@ public final class ClientEvents {
                 }
             }
         }
-        buf.endBatch(CRACK);
+        buf.endBatch(Meshes.packs ? CUT : CRACK);
     }
     /** O feixe na visao termica: enquanto dura, e o que ha de mais quente em cena. */
     static void heat(VertexConsumer v, Vec3 cam) { long now = System.nanoTime(); for (Beam b : BEAMS) { float k = 1 - (now - b.born) / 700_000_000f; if (k <= 0) continue; ShieldFx.ribbon(v, b.from.subtract(cam), b.to.subtract(cam), .3f + .8f * k, .3f + .8f * k, 0, k, k); ShieldFx.disc(v, b.to.subtract(cam), .6f + 1.4f * k, 0, k); } }
     private static void stage(RenderLevelStageEvent e) {
-        if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) { Hud.capture(e); ThermalFx.render(e); return; }
+        if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY) Meshes.frame(true); else if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) Meshes.frame(false);
+        if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) { Hud.capture(e); Energy.flush(e); ThermalFx.render(e); return; }
         if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES && Minecraft.getInstance().level != null) {
-            Vec3 eye = e.getCamera().getPosition(); var out = Minecraft.getInstance().renderBuffers().bufferSource();
+            Vec3 eye = e.getCamera().getPosition(); var out = Minecraft.getInstance().renderBuffers().bufferSource(); out.endLastBatch(); Meshes.flush(out); Energy.solid();
             if (!ports.isEmpty()) CouplerModel.render(new PoseStack(), out, Minecraft.getInstance().level, ports, eye);
+            Pulses.render(new PoseStack(), out, Minecraft.getInstance().level, eye, e.getPartialTick().getGameTimeDeltaPartialTick(false));
+            FlightFx.render(out, Minecraft.getInstance(), eye, e.getPartialTick().getGameTimeDeltaPartialTick(false));
             if (!CRACKS.isEmpty()) cracks(out, eye, e.getPartialTick().getGameTimeDeltaPartialTick(false));
         }
         if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
@@ -474,7 +482,7 @@ public final class ClientEvents {
         BEAMS.removeIf(b -> now - b.born > 700_000_000L);
         for (Beam b : BEAMS) {
             float k = 1 - (now - b.born) / 700_000_000f, w = k * k; Vec3 d = b.to.subtract(b.from); float len = (float) d.length();
-            var v = buf.getBuffer(ShieldFx.ENERGY); Vec3 f0 = b.from.subtract(cam), f1 = b.to.subtract(cam);
+            var v = Energy.to(buf); Vec3 f0 = b.from.subtract(cam), f1 = b.to.subtract(cam);
             ShieldFx.ribbon(v, f0, f1, .5f + 1.1f * w, .5f + 1.1f * w, b.color, .5f * k, .5f * k); ShieldFx.ribbon(v, f0, f1, .16f + .42f * w, .16f + .42f * w, ShieldFx.mixWhite(b.color, .3f), k, k);
             for (int i = 0; i < 2; i++) ShieldFx.ribbon(v, f0, f1, .06f + .2f * w, .06f + .2f * w, 0xFFFFFF, k, k);
             for (Vec3 q : new Vec3[]{b.from, b.to}) { ps.pushPose(); ps.translate(q.x - cam.x, q.y - cam.y, q.z - cam.z); ShieldFx.orb(ps, buf, q == b.to ? .3f + 1.1f * (1 - k) : .15f + .2f * w, b.color, k); ps.popPose(); }

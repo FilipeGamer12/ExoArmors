@@ -1,0 +1,68 @@
+{
+ "type": "exoarmors:assembly",
+ "ingredients": [
+  {
+   "item": "exoarmors:swarm_circuit",
+   "count": 2
+  },
+  {
+   "item": "exoarmors:ion_cell",
+   "count": 2
+  },
+  {
+   "item": "minecraft:ender_eye",
+   "count": 4
+  },
+  {
+   "item": "minecraft:copper_block",
+   "count": 2
+  },
+  {
+   "choose": [
+    {
+     "mod": "ae2",
+     "items": [
+      {
+       "item": "ae2:wireless_booster",
+       "count": 4
+      }
+     ]
+    },
+    {
+     "mod": "mekanism",
+     "items": [
+      {
+       "item": "mekanism:teleportation_core",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "mod": "create",
+     "items": [
+      {
+       "item": "create:transmitter",
+       "count": 2
+      }
+     ]
+    },
+    {
+     "items": [
+      {
+       "item": "minecraft:lightning_rod",
+       "count": 2
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "result": {
+  "id": "exoarmors:range_booster",
+  "count": 1
+ },
+ "energy": 180000,
+ "time": 240,
+ "order": 30,
+ "research": "exoarmors:ai_theory"
+}

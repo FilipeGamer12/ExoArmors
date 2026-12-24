@@ -34,7 +34,7 @@ public final class Net {
     }
     /** arg: quantidade em CRAFT, posicao na fila em CANCEL. */
     public record BenchAction(int action, ResourceLocation id, int arg) implements CustomPacketPayload {
-        public static final int CRAFT = 0, RESEARCH = 1, SUIT = 2, CANCEL = 3;
+        public static final int CRAFT = 0, RESEARCH = 1, SUIT = 2, CANCEL = 3, TO_DOCK = 4;
         public static final Type<BenchAction> TYPE = Net.type("bench");
         static final StreamCodec<RegistryFriendlyByteBuf, BenchAction> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, BenchAction::action, ResourceLocation.STREAM_CODEC, BenchAction::id, ByteBufCodecs.VAR_INT, BenchAction::arg, BenchAction::new);
         public Type<BenchAction> type() { return TYPE; }
@@ -168,6 +168,12 @@ public final class Net {
         static final StreamCodec<RegistryFriendlyByteBuf, Sculpt> CODEC = StreamCodec.composite(Paint.STREAM, Sculpt::paint, NanoDesign.STREAM, Sculpt::design, Sculpt::new);
         public Type<Sculpt> type() { return TYPE; }
     }
+    /** Editor de cores: a pintura comum e as cores de blocos (BlockPaint) da armadura na vaga selecionada. */
+    public record BlockColors(Paint paint, String blocks) implements CustomPacketPayload {
+        public static final Type<BlockColors> TYPE = Net.type("block_colors");
+        static final StreamCodec<RegistryFriendlyByteBuf, BlockColors> CODEC = StreamCodec.composite(Paint.STREAM, BlockColors::paint, ByteBufCodecs.stringUtf8(BlockPaint.CHARS), BlockColors::blocks, BlockColors::new);
+        public Type<BlockColors> type() { return TYPE; }
+    }
     /** Pedido ao Jervis; arg e n dependem da acao (JervisServer). */
     public record JervisDo(int action, String arg, int n) implements CustomPacketPayload {
         public static final Type<JervisDo> TYPE = Net.type("jervis");
@@ -205,8 +211,32 @@ public final class Net {
         public Type<Places> type() { return TYPE; }
     }
 
+    /** Uma maquina da rede no painel do servidor. kind: 0 bancada, 1 estacao, 2 doca MK2, 3 doca MK3, 4 doca MK1. state: 0 parada, 1 trabalhando, 2 atencao, 3 privada. */
+    public record Node(int kind, BlockPos pos, String name, int fe, int max, List<ItemStack> items, int state, float done) {
+        static final StreamCodec<RegistryFriendlyByteBuf, Node> CODEC = StreamCodec.of((b, n) -> { b.writeVarInt(n.kind); b.writeBlockPos(n.pos); b.writeUtf(n.name, 64); b.writeVarInt(n.fe); b.writeVarInt(n.max); ItemStack.OPTIONAL_LIST_STREAM_CODEC.encode(b, n.items); b.writeVarInt(n.state); b.writeFloat(n.done); },
+                b -> new Node(b.readVarInt(), b.readBlockPos(), b.readUtf(64), b.readVarInt(), b.readVarInt(), ItemStack.OPTIONAL_LIST_STREAM_CODEC.decode(b), b.readVarInt(), b.readFloat()));
+    }
+    public record ServerView(BlockPos pos, List<Node> nodes, Map<Item, Integer> have) implements CustomPacketPayload {
+        public static final Type<ServerView> TYPE = Net.type("server_view");
+        static final StreamCodec<RegistryFriendlyByteBuf, ServerView> CODEC = StreamCodec.composite(BlockPos.STREAM_CODEC, ServerView::pos, Node.CODEC.apply(ByteBufCodecs.list()), ServerView::nodes, ByteBufCodecs.<RegistryFriendlyByteBuf, Item, Integer, Map<Item, Integer>>map(HashMap::new, ByteBufCodecs.registry(Registries.ITEM), ByteBufCodecs.VAR_INT), ServerView::have, ServerView::new);
+        public Type<ServerView> type() { return TYPE; }
+    }
+    /** Tela do servidor: compra a funcao fn, ou so pede o painel (fn = -1). */
+    public record ServerDo(BlockPos pos, int fn) implements CustomPacketPayload {
+        public static final int BOOST = 100, UNBOOST = 101;
+        public static final Type<ServerDo> TYPE = Net.type("server_do");
+        static final StreamCodec<RegistryFriendlyByteBuf, ServerDo> CODEC = StreamCodec.composite(BlockPos.STREAM_CODEC, ServerDo::pos, ByteBufCodecs.INT, ServerDo::fn, ServerDo::new);
+        public Type<ServerDo> type() { return TYPE; }
+    }
+    /** Energia enchendo os Cabos Exo do caminho (power, 0 a 1), ou um item passando por eles. */
+    public record Pulse(List<BlockPos> path, float power, ItemStack item) implements CustomPacketPayload {
+        public static final Type<Pulse> TYPE = Net.type("pulse");
+        static final StreamCodec<RegistryFriendlyByteBuf, Pulse> CODEC = StreamCodec.composite(BlockPos.STREAM_CODEC.apply(ByteBufCodecs.list(256)), Pulse::path, ByteBufCodecs.FLOAT, Pulse::power, ItemStack.OPTIONAL_STREAM_CODEC, Pulse::item, Pulse::new);
+        public Type<Pulse> type() { return TYPE; }
+    }
+
     /** Preenchido pelo cliente; no servidor dedicado fica vazio. */
-    public interface ClientHandler { void scan(ScanReply r); void supply(Supply s); void fx(Fx f); void state(StateSync s); void docks(DockList d); void modules(BlockPos p); void gain(Gain g); void links(LinkSync l); void design(DesignData d); void say(JervisSay s); void blips(Blips b); void places(Places p); void flee(Flee f); }
+    public interface ClientHandler { void scan(ScanReply r); void supply(Supply s); void fx(Fx f); void state(StateSync s); void docks(DockList d); void modules(BlockPos p); void gain(Gain g); void links(LinkSync l); void design(DesignData d); void say(JervisSay s); void blips(Blips b); void places(Places p); void flee(Flee f); void server(ServerView v); void pulse(Pulse p); }
     public static ClientHandler client;
 
     public static void register(RegisterPayloadHandlersEvent e) {
@@ -214,7 +244,7 @@ public final class Net {
         r.playToServer(Input.TYPE, Input.CODEC, (p, c) -> { if (c.player() instanceof ServerPlayer sp && p.key >= 0 && p.key < Key.values().length) SuitServer.input(sp, Key.values()[p.key], p.on); });
         r.playToServer(BenchAction.TYPE, BenchAction.CODEC, (p, c) -> {
             if (c.player() instanceof ServerPlayer sp && sp.containerMenu instanceof BenchMenu m && m.stillValid(sp) && m.bench() != null) {
-                switch (p.action) { case BenchAction.CRAFT -> m.bench().craft(sp, p.id, p.arg); case BenchAction.RESEARCH -> m.bench().research(sp, p.id); case BenchAction.SUIT -> m.bench().suit(sp, p.id); case BenchAction.CANCEL -> m.bench().cancel(sp, p.arg); default -> {} }
+                switch (p.action) { case BenchAction.CRAFT -> m.bench().craft(sp, p.id, p.arg); case BenchAction.RESEARCH -> m.bench().research(sp, p.id); case BenchAction.SUIT -> m.bench().suit(sp, p.id); case BenchAction.CANCEL -> m.bench().cancel(sp, p.arg); case BenchAction.TO_DOCK -> { m.bench().toDock = !m.bench().toDock; m.bench().setChanged(); } default -> {} }
             }
         });
         r.playToServer(CallFrom.TYPE, CallFrom.CODEC, (p, c) -> { if (c.player() instanceof ServerPlayer sp) SuitServer.callFrom(sp, p.pos, p.bay); });
@@ -225,6 +255,7 @@ public final class Net {
         r.playToServer(ToolPick.TYPE, ToolPick.CODEC, (p, c) -> { if (c.player() instanceof ServerPlayer sp) NanoServer.pick(sp, p.tool, p.precision); });
         r.playToServer(DesignAsk.TYPE, DesignAsk.CODEC, (p, c) -> { if (c.player() instanceof ServerPlayer sp) { NanoDesign d = NanoDesigns.get(sp.server).of(p.id); PacketDistributor.sendToPlayer(sp, new DesignData(p.id, d == null ? new NanoDesign(List.of()) : d)); } });
         r.playToServer(Sculpt.TYPE, Sculpt.CODEC, (p, c) -> { if (c.player() instanceof ServerPlayer sp && sp.containerMenu instanceof DockMenu m && m.stillValid(sp) && sp.level().getBlockEntity(m.pos) instanceof DockBlockEntity d && d.owner.check(sp)) d.sculpt(sp, p.paint, p.design); });
+        r.playToServer(BlockColors.TYPE, BlockColors.CODEC, (p, c) -> { if (c.player() instanceof ServerPlayer sp && sp.containerMenu instanceof DockMenu m && m.stillValid(sp) && sp.level().getBlockEntity(m.pos) instanceof DockBlockEntity d && d.owner.check(sp)) d.skin(sp, p.paint, p.blocks); });
         r.playToServer(JervisDo.TYPE, JervisDo.CODEC, (p, c) -> { if (c.player() instanceof ServerPlayer sp) JervisServer.act(sp, p.action, p.arg, p.n); });
         r.playToClient(DesignData.TYPE, DesignData.CODEC, (p, c) -> client.design(p));
         r.playToClient(JervisSay.TYPE, JervisSay.CODEC, (p, c) -> client.say(p));
@@ -237,6 +268,8 @@ public final class Net {
         r.playToClient(LinkSync.TYPE, LinkSync.CODEC, (p, c) -> client.links(p));
         r.playToClient(DockList.TYPE, DockList.CODEC, (p, c) -> client.docks(p));
         r.playToClient(Gain.TYPE, Gain.CODEC, (p, c) -> client.gain(p));
+        r.playToServer(ServerDo.TYPE, ServerDo.CODEC, (p, c) -> { if (c.player() instanceof ServerPlayer sp && sp.distanceToSqr(p.pos.getCenter()) < 100 && sp.level().isLoaded(p.pos) && sp.level().getBlockEntity(p.pos) instanceof ServerBlockEntity k && k.owner.allows(sp)) { if (p.fn == ServerDo.BOOST || p.fn == ServerDo.UNBOOST) k.boost(sp, p.fn == ServerDo.BOOST); else if (p.fn >= 0) k.unlock(sp, p.fn); PacketDistributor.sendToPlayer(sp, k.panel(sp)); } });
+        r.playToClient(ServerView.TYPE, ServerView.CODEC, (p, c) -> client.server(p)); r.playToClient(Pulse.TYPE, Pulse.CODEC, (p, c) -> client.pulse(p));
         r.playToServer(Scan.TYPE, Scan.CODEC, Net::scan);
         r.playToClient(DataSync.TYPE, DataSync.CODEC, (p, c) -> c.player().setData(Reg.PLAYER_DATA, p.data));
         r.playToClient(StateSync.TYPE, StateSync.CODEC, (p, c) -> client.state(p));

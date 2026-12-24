@@ -17,7 +17,7 @@ public final class Steam {
     private static void cut(GuiGraphics g, float x, float y, float w, float h, float u, float v, float uw, float vh, float a) {
         if (w <= 0 || h <= 0) return;
         g.pose().pushPose(); g.pose().translate(x, y, 0); g.pose().scale(w / 64, h / 64, 1);
-        RenderSystem.enableBlend(); RenderSystem.defaultBlendFunc(); RenderSystem.setShaderColor(1, 1, 1, a);
+        g.flush(); RenderSystem.enableBlend(); RenderSystem.defaultBlendFunc(); RenderSystem.setShaderColor(1, 1, 1, a);
         g.blit(TEX, 0, 0, 64, 64, u * 4, v * 4, Math.round(uw * 4), Math.round(vh * 4), 1024, 512);
         RenderSystem.setShaderColor(1, 1, 1, 1); g.pose().popPose();
     }

@@ -129,7 +129,8 @@ public class BenchScreen extends AbstractContainerScreen<BenchMenu> {
         float f = menu.maxEnergy() == 0 ? 0 : menu.energy() / (float) menu.maxEnergy();
         g.fill(x + 8, y + 175, x + 90, y + 181, 0xFF0A0E13); g.fillGradient(x + 8, y + 175, x + 8 + Math.round(82 * f), y + 181, 0xFF000000 | c, 0xFF000000 | Ui.mul(c, .5f));
         g.drawString(font, Hud.fmt(menu.energy()) + " / " + Hud.fmt(menu.maxEnergy()), x + 8, y + 184, Ui.TEXT, false);
-        if (menu.data.get(5) > 0) {
+        if (menu.data.get(7) > 0) { int k = y + 197; for (var s : font.split(Component.translatable("screen.exoarmors.stall." + menu.data.get(7)), 86)) { if (k > y + 213) break; g.drawString(font, s, x + 8, k, 0xFFB04A, false); k += 9; } }
+        else if (menu.data.get(5) > 0) {
             int w = 82 * menu.data.get(4) / menu.data.get(5);
             g.drawString(font, Component.translatable("screen.exoarmors.building", 100 * menu.data.get(4) / menu.data.get(5)), x + 8, y + 199, c, false);
             g.fill(x + 8, y + 211, x + 90, y + 215, 0xFF0A0E13); g.fill(x + 8, y + 211, x + 8 + w, y + 215, 0xFF000000 | c);
@@ -140,6 +141,7 @@ public class BenchScreen extends AbstractContainerScreen<BenchMenu> {
             for (var s : menu.slots) Ui.slot(g, x + s.x, y + s.y);
             g.drawString(font, Component.translatable("screen.exoarmors.inputs"), x + 110, y + 32, Ui.DIM, false);
             g.drawString(font, Component.translatable("screen.exoarmors.output"), x + 298, y + 32, Ui.DIM, false);
+            boolean on = (menu.data.get(8) & 1) != 0, h2 = hover(mx, my, x + 298, y + 104, 60, 26); Ui.toggle(g, x + 298, y + 104, on); int ly = y + 118; for (var s : font.split(Component.translatable("screen.exoarmors.todock"), 64)) { g.drawString(font, s, x + 298, ly, h2 ? 0xFFFFFF : Ui.TEXT, false); ly += 9; } if (h2) hint = List.of(Component.translatable("screen.exoarmors.todock.tip"));
             g.drawString(font, playerInventoryTitle, x + 110, y + 104, Ui.DIM, false);
         }
     }
@@ -177,6 +179,7 @@ public class BenchScreen extends AbstractContainerScreen<BenchMenu> {
         if (n.energy() > 0) { boolean e = menu.energy() >= n.energy(); ok &= e; g.drawString(font, Hud.fmt(n.energy()) + " FE", cx, dy + 38, e ? Ui.TEXT : Ui.BAD, false); }
         cx = x + 2;
         for (var i : n.items()) { ok &= ingredient(g, i, cx, dy + 49, mx, my); cx += 38; }
+        if (n.server()) { boolean net = (menu.data.get(8) & 2) != 0; ok &= net; g.drawString(font, Component.translatable("screen.exoarmors.server.need"), x + TW - 4 - font.width(Component.translatable("screen.exoarmors.server.need")), dy + 38, net ? Ui.GOOD : Ui.BAD, false); }
         button(g, x + TW - 84, dy + 50, 84, Component.translatable("screen.exoarmors.unlock"), ok || minecraft.player.isCreative() && available(node, n), mx, my, c);
     }
 
@@ -224,7 +227,10 @@ public class BenchScreen extends AbstractContainerScreen<BenchMenu> {
         else if (net) g.drawString(font, font.plainSubstrByWidth(Component.translatable("screen.exoarmors.ask", ask.values().stream().mapToInt(Integer::intValue).sum()).getString(), 154), rx + 2, y + 171, 0x54C8FF, false);
         boolean room = menu.queue.size() < BenchBlockEntity.MAX_ORDERS, armor = r.result().getItem() instanceof ExoArmorItem;
         suitBtn = null;
-        if (armor) { button(g, rx, y + 184, 90, Component.translatable("screen.exoarmors.suit"), un && room, mx, my, 0x8696A6); suitBtn = btn; btn = null; if (hover(mx, my, rx, y + 184, 90, 16)) hint = List.of(Component.translatable("screen.exoarmors.suit.tip")); }
+        if (armor) { button(g, rx, y + 184, 90, Component.translatable("screen.exoarmors.suit"), un && room && (r.station() == 0 || (menu.data.get(8) & (r.station() == 1 ? 4 : 8)) != 0), mx, my, 0x8696A6); suitBtn = btn; btn = null; if (hover(mx, my, rx, y + 184, 90, 16)) hint = List.of(Component.translatable("screen.exoarmors.suit.tip")); }
+        int need = r.station(), flags = menu.data.get(8); boolean fab = need == 0 || (flags & (need == 1 ? 4 : 8)) != 0; if (un && !fab) { g.fill(rx + 2, y + 170, rx + 156, y + 181, 0xF20C1016); g.drawString(font, font.plainSubstrByWidth(Component.translatable("screen.exoarmors.station." + need).getString(), 154), rx + 2, y + 171, Ui.BAD, false); }
+        else if (fab && need > 0 && hover(mx, my, rx, y, 156, 104)) hint = List.of(Component.translatable("screen.exoarmors.station.ok"));
+        if (un) un = fab;
         button(g, rx + 94, y + 184, 62, Component.translatable(net ? "screen.exoarmors.build.ask" : "screen.exoarmors.build"), un && room && (plan != null || net || minecraft.player.isCreative()), mx, my, c);
         if (!armor && hover(mx, my, rx + 94, y + 184, 62, 16)) hint = List.of(Component.translatable("screen.exoarmors.build.tip"));
     }
@@ -328,6 +334,7 @@ public class BenchScreen extends AbstractContainerScreen<BenchMenu> {
         if (hover(mx, my, leftPos + imageWidth - 20, topPos + 4, 13, 13)) { book = !book; help = false; menu.showSlots = tab == 2 && !book; click(); return true; }
         if (book) { if (guide.click(mx, my)) click(); return true; }
         if (help) return true;
+        if (tab == 2 && hover(mx, my, leftPos + 298, topPos + 104, 64, 34)) { PacketDistributor.sendToServer(new Net.BenchAction(Net.BenchAction.TO_DOCK, ExoArmors.id("dock"), 0)); click(); return true; }
         if (tab == 1 && suitBtn != null && hover(mx, my, suitBtn[0], suitBtn[1], suitBtn[2], 16)) { PacketDistributor.sendToServer(new Net.BenchAction(Net.BenchAction.SUIT, recipe, 0)); click(); return true; }
         if (tab == 1) for (int i = 0; i < menu.queue.size(); i++) if (hover(mx, my, leftPos + TX + 4 + i % 5 * 21, topPos + TY + LIST + 8 + i / 5 * 21, 19, 19)) { PacketDistributor.sendToServer(new Net.BenchAction(Net.BenchAction.CANCEL, ExoArmors.id("queue"), i)); click(); return true; }
         if (btn != null && hover(mx, my, btn[0], btn[1], btn[2], 16)) {

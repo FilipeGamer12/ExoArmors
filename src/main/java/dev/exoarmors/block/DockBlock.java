@@ -118,6 +118,7 @@ public class DockBlock extends MachineBlock {
         if (st.getItem() instanceof NanoCoreItem) { if (pl instanceof ServerPlayer sp && be.owner.check(sp)) be.core(sp, st); return ItemInteractionResult.sidedSuccess(l.isClientSide); }
         if (!(st.getItem() instanceof ExoArmorItem) || be.mode != 0) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         if (l.isClientSide) return ItemInteractionResult.SUCCESS;
+        if (!be.takes(st)) { pl.displayClientMessage(Component.translatable("message.exoarmors.fail.mk4_dock").withColor(0xFF6B5A), true); return ItemInteractionResult.CONSUME; }
         ItemStack one = st.copyWithCount(1);
         if (!be.store(one, be.selected)) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         st.shrink(1); l.playSound(null, p, SoundEvents.ARMOR_EQUIP_IRON.value(), SoundSource.BLOCKS, .8f, 1.2f);

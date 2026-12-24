@@ -122,12 +122,12 @@ No menu de habilidades também ficam o editor do HUD e os módulos vestidos. As 
 - MK1: sneak and jump for the steam leap.
 The ability menu also holds the HUD editor and the worn modules. Keys can be changed in the game options.'''),
  mk1=('MK1 Ferrolho', 'MK1 Deadbolt', '''Traje de mergulho feito de sucata, movido a vapor. Lento e muito resistente.
-- Lança-vapor: jato contínuo. Com Sobrepressão, incendeia.
+- Lança-chamas: jato contínuo de fogo. Com Sobrepressão, incendeia.
 - Golpe de pistão: onda de choque à frente.
 - Salto a vapor: agache e pule.
 - Martelo-pistão libera a mineração rápida.
 Pode ser vestida à mão ou na Doca MK1.''', '''A diving suit built from scrap, driven by steam. Slow and very tough.
-- Steam lance: a continuous jet. With Overpressure, it burns.
+- Flamethrower: a continuous jet of fire. With Overpressure, it burns.
 - Piston slam: a shockwave ahead of you.
 - Steam leap: sneak and jump.
 - Piston Hammer unlocks fast mining.

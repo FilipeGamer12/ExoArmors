@@ -11,7 +11,7 @@ public final class NanoIcons {
     private static final ResourceLocation TEX = ExoArmors.id("textures/gui/nano.png"); private static final int CELL = 24, W = 240, H = 120;
     public static final int AUTO = 0, OFF = 1, TOOL = 2, PRECISION = 10, ORE = 13, ENCHANT = 14, NAV = 15, PILOT = 16, SITE = 17, THREAT = 18, GUARD = 19, BUTLER = 20, STATUS = 21, CONFIG = 22, DOCK = 23, BED = 24, DEATH = 25, SHIFT = 26, MAP = 27, MARKS = 28;
     public static void draw(GuiGraphics g, int i, float x, float y, int size, int rgb, float a) {
-        RenderSystem.enableBlend(); RenderSystem.defaultBlendFunc(); RenderSystem.setShaderColor((rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f, a); g.pose().pushPose(); g.pose().translate(x, y, 0); g.blit(TEX, 0, 0, size, size, i % 10 * CELL, i / 10 * CELL, CELL, CELL, W, H); g.pose().popPose(); RenderSystem.setShaderColor(1, 1, 1, 1);
+        g.flush(); RenderSystem.enableBlend(); RenderSystem.defaultBlendFunc(); RenderSystem.setShaderColor((rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f, a); g.pose().pushPose(); g.pose().translate(x, y, 0); g.blit(TEX, 0, 0, size, size, i % 10 * CELL, i / 10 * CELL, CELL, CELL, W, H); g.pose().popPose(); RenderSystem.setShaderColor(1, 1, 1, 1);
     }
     public static int of(Net.Place p) { return switch (p.kind()) { case 0 -> DOCK; case 1 -> BED; case 2 -> DEATH; case 3 -> SHIFT; case 5 -> MAP; default -> MARKS + Math.clamp(p.icon(), 0, dev.exoarmors.data.Jervis.ICONS - 1); }; }
     public static void place(GuiGraphics g, Net.Place p, float x, float y, int size, float a) { draw(g, of(p), x, y, size, ShieldFx.mixWhite(p.color(), .2f), a); }

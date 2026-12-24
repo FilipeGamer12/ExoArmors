@@ -1,0 +1,23 @@
+{
+ "display": {
+  "icon": {
+   "id": "exoarmors:ai_chip"
+  },
+  "title": {
+   "translate": "advancements.exoarmors.server_full"
+  },
+  "description": {
+   "translate": "advancements.exoarmors.server_full.desc"
+  },
+  "frame": "challenge",
+  "background": "exoarmors:textures/block/metal_dark.png",
+  "show_toast": true,
+  "announce_to_chat": false
+ },
+ "criteria": {
+  "done": {
+   "trigger": "minecraft:impossible"
+  }
+ },
+ "parent": "exoarmors:server"
+}

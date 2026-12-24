@@ -4,7 +4,7 @@ import dev.exoarmors.*;
 import dev.exoarmors.compat.CuriosBridge;
 import java.util.List;
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.Holder;
+import net.minecraft.core.*;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.*;
 import net.minecraft.world.*;
@@ -24,9 +24,18 @@ public class CommunicatorItem extends Item implements Equipable {
         if (p.getItemBySlot(EquipmentSlot.HEAD).is(Reg.COMMUNICATOR.get()) || curio(p)) return true;
         return Suit.at(p, EquipmentSlot.HEAD) != null && (p.getInventory().hasAnyMatching(CommunicatorItem::holds) || core(p));
     }
+    /** O servidor do Comunicador em uso; nulo se ele nao foi vinculado a nenhum. */
+    public static GlobalPos link(Player p) {
+        GlobalPos[] f = {of(p.getItemBySlot(EquipmentSlot.HEAD))}; CuriosBridge.each(p, CommunicatorItem::holds, (s, q) -> { if (f[0] == null) f[0] = of(s); });
+        if (f[0] == null && Suit.at(p, EquipmentSlot.HEAD) != null) for (int i = 0; i < p.getInventory().getContainerSize() && f[0] == null; i++) f[0] = of(p.getInventory().getItem(i)); return f[0];
+    }
+    private static GlobalPos of(ItemStack s) { return s.is(Reg.COMMUNICATOR.get()) ? s.get(Reg.SERVER_LINK.get()) : s.is(Reg.NANO_CORE.get()) ? of(dev.exoarmors.data.NanoStore.of(s).stash(0)) : null; }
     /** Ele mesmo, ou um Nucleo Nano que o guardou ao vestir a MK4. */
     private static boolean holds(ItemStack s) { return s.is(Reg.COMMUNICATOR.get()) || s.is(Reg.NANO_CORE.get()) && dev.exoarmors.data.NanoStore.of(s).stash(0).is(Reg.COMMUNICATOR.get()); }
     private static boolean core(Player p) { boolean[] f = {false}; CuriosBridge.each(p, CommunicatorItem::holds, (s, q) -> f[0] = true); return f[0]; }
     public static boolean curio(Player p) { boolean[] f = {false}; CuriosBridge.each(p, s -> s.is(Reg.COMMUNICATOR.get()), (s, q) -> f[0] = true); return f[0]; }
-    @Override public void appendHoverText(ItemStack s, TooltipContext c, List<Component> t, TooltipFlag f) { t.add(Component.translatable("tooltip.exoarmors.communicator").withStyle(ChatFormatting.GRAY)); t.add(Component.translatable("tooltip.exoarmors.communicator.key", Component.keybind("key.exoarmors.jervis")).withStyle(ChatFormatting.DARK_GRAY)); }
+    @Override public void appendHoverText(ItemStack s, TooltipContext c, List<Component> t, TooltipFlag f) { t.add(Component.translatable("tooltip.exoarmors.communicator").withStyle(ChatFormatting.GRAY)); t.add(Component.translatable("tooltip.exoarmors.communicator.key", Component.keybind("key.exoarmors.jervis")).withStyle(ChatFormatting.DARK_GRAY));
+        if (!ExoConfig.get(ExoConfig.JERVIS_SERVER)) return; GlobalPos g = s.get(Reg.SERVER_LINK.get()); if (g == null) { t.add(Component.translatable("tooltip.exoarmors.communicator.unlinked").withColor(0xFF9A5C)); return; }
+        t.add(Component.translatable("tooltip.exoarmors.communicator.linked", g.pos().getX(), g.pos().getY(), g.pos().getZ(), g.dimension().location().getPath()).withColor(0x46D6C4));
+    }
 }

@@ -36,7 +36,7 @@ final class CouplerModel {
     }
     /** Do miolo ate encostar na maquina, com joelhos se ela for mais baixa ou mais alta que o cabo. r e bend: grossura reta e dobrada; collar: gola na saida. */
     static void duct(Cubes out, net.minecraft.world.level.BlockGetter l, BlockState s, BlockPos q, Direction d, float r, float bend, float start, TextureAtlasSprite collar) {
-        TextureAtlasSprite pipe = tex("cable"), dark = tex("metal_dark"), pale = tex("metal_light");
+        TextureAtlasSprite pipe = tex("cable_duct"), dark = tex("metal_dark"), pale = tex("metal_light");
         float[] a = anchor(s, d); // ponto em que o duto toca a maquina, em pixels a partir do canto do cabo
         float[] c = {8, 8, 8}; int x = d.getAxis().ordinal(), sg = d.getAxisDirection().getStep();
         float turn = 8 + sg * 5.6f; boolean bent = false; for (int i = 0; i < 3; i++) bent |= i != x && Math.abs(a[i] - 8) > .1f; if (bent) r = bend;
@@ -63,6 +63,10 @@ final class CouplerModel {
             if (!flat) return new float[]{8 + back.getStepX() * 5, d == Direction.DOWN ? -.8f : 16, 8 + back.getStepZ() * 5, 2, 2.6f};
             if (part == 0) return new float[]{ex, 1.1f, ez, 1, 3.4f}; // pelos lados, na chapa da base
             if (d != back) { float in = 5.2f; return new float[]{ex + d.getStepX() * in + back.getStepX() * 6.2f, 8, ez + d.getStepZ() * in + back.getStepZ() * 6.2f, 2, 1.6f}; } // de lado, contorna ate o poste
+        }
+        if (s.getBlock() instanceof FabPartBlock) { // base e teto recuam um pouco da borda do bloco, e mais nos cantos
+            int i = s.getValue(FabPartBlock.CELL), cx = i % 3 - 1, cz = i / 3 % 3 - 1; boolean low = i < 9, edge = cx != 0 && cz != 0; float out = edge ? 3.3f - (low ? 0 : .6f) : 0, in = low ? edge ? 2.9f : 1.4f : edge ? 3 : .8f;
+            return !flat ? new float[]{8 + cx * out, ey, 8 + cz * out, 2, 2} : new float[]{ex + d.getStepX() * in + (d.getStepX() == 0 ? cx * out : 0), low ? 5.5f : 10, ez + d.getStepZ() * in + (d.getStepZ() == 0 ? cz * out : 0), 1.8f, edge ? 1.9f : 3.2f};
         }
         return new float[]{ex, ey, ez, 2.9f, 2.9f};
     }

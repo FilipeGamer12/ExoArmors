@@ -1,0 +1,68 @@
+{
+ "type": "exoarmors:assembly",
+ "ingredients": [
+  {
+   "item": "exoarmors:ai_chip",
+   "count": 2
+  },
+  {
+   "item": "exoarmors:swarm_circuit",
+   "count": 2
+  },
+  {
+   "item": "exoarmors:reinforced_plate",
+   "count": 12
+  },
+  {
+   "tag": "c:glass_blocks",
+   "count": 4
+  },
+  {
+   "choose": [
+    {
+     "mod": "ae2",
+     "items": [
+      {
+       "item": "ae2:cell_component_16k",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "mod": "refinedstorage",
+     "items": [
+      {
+       "item": "refinedstorage:16k_storage_part",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "mod": "mekanism",
+     "items": [
+      {
+       "tag": "c:circuits/elite",
+       "count": 2
+      }
+     ]
+    },
+    {
+     "items": [
+      {
+       "item": "minecraft:redstone_block",
+       "count": 4
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "result": {
+  "id": "exoarmors:jervis_server",
+  "count": 1
+ },
+ "energy": 150000,
+ "time": 260,
+ "order": 29,
+ "research": "exoarmors:ai_theory"
+}

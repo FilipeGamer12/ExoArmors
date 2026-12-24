@@ -8,6 +8,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** Casulo de energia: malha geodesica de hexagonos que se ergue dos pes e ondula onde leva impacto. */
 final class ShieldFx {
+    /** Para desenhar, use Energy.to: com shaders o destino e outro. */
     static final RenderType ENERGY = RenderType.create("exoarmors_energy", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 65536, false, true,
             RenderType.CompositeState.builder().setShaderState(RenderStateShard.POSITION_COLOR_SHADER).setTransparencyState(RenderStateShard.TRANSLUCENT_TRANSPARENCY)
                     .setCullState(RenderStateShard.NO_CULL).setWriteMaskState(RenderStateShard.COLOR_WRITE).createCompositeState(false));
@@ -46,7 +47,7 @@ final class ShieldFx {
     }
 
     static void render(PoseStack ps, MultiBufferSource buf, Vec3 eyeDir, float power, float age, int rgb, List<Hit> hits, float strength, float burst) {
-        VertexConsumer vc = buf.getBuffer(ENERGY);
+        VertexConsumer vc = Energy.to(buf);
         var m = ps.last().pose();
         float rx = 1.02f, ry = 1.32f;
         for (Tile t : TILES) {
@@ -103,18 +104,18 @@ final class ShieldFx {
     }
     /** Esfera de luz na posicao atual do PoseStack: halo colorido e nucleo branco. */
     static void orb(PoseStack ps, MultiBufferSource buf, float r, int rgb, float a) {
-        VertexConsumer b = buf.getBuffer(ENERGY); Vec3 c = at(ps);
+        VertexConsumer b = Energy.to(buf); Vec3 c = at(ps);
         disc(b, c, r * 2.8f, rgb, a * .55f); disc(b, c, r * 1.7f, mixWhite(rgb, .35f), a * .8f); disc(b, c, r, 0xFFFFFF, a); disc(b, c, r * .7f, 0xFFFFFF, a);
     }
     /** Traco de laser centrado na posicao atual, ao longo de dir. */
     static void bolt(PoseStack ps, MultiBufferSource buf, Vec3 dir, float half, float w, int rgb) {
-        VertexConsumer b = buf.getBuffer(ENERGY); Vec3 c = at(ps), d = dir.scale(half), a = c.subtract(d), z = c.add(d), a2 = c.subtract(d.scale(1.25)), z2 = c.add(d.scale(1.12));
+        VertexConsumer b = Energy.to(buf); Vec3 c = at(ps), d = dir.scale(half), a = c.subtract(d), z = c.add(d), a2 = c.subtract(d.scale(1.25)), z2 = c.add(d.scale(1.12));
         ribbon(b, a2, c, w * 2, w * 4.5f, rgb, 0, .6f); ribbon(b, c, z2, w * 4.5f, w * 3, rgb, .6f, .3f);
         ribbon(b, a, z, w * 1.8f, w * 2, mixWhite(rgb, .25f), 0, 1); ribbon(b, a, z, w * .8f, w, 0xFFFFFF, 0, 1); ribbon(b, a, z, w * .6f, w * .8f, 0xFFFFFF, 0, 1);
     }
     /** Luz subindo de uma abertura no piso (coordenadas do modelo da doca, em unidades). */
     static void glowWell(PoseStack ps, MultiBufferSource buf, float x, float z, float hx, float hz, float h, int rgb, float a) {
-        VertexConsumer b = buf.getBuffer(ENERGY); var m = ps.last().pose(); int c0 = (int) (255 * Mth.clamp(a, 0, 1)) << 24 | rgb;
+        VertexConsumer b = Energy.to(buf); var m = ps.last().pose(); int c0 = (int) (255 * Mth.clamp(a, 0, 1)) << 24 | rgb;
         float[][] e = {{-hx, -hz, hx, -hz}, {hx, -hz, hx, hz}, {hx, hz, -hx, hz}, {-hx, hz, -hx, -hz}};
         for (float[] q : e) {
             b.addVertex(m, (x + q[0]) / 16, .2f, (z + q[1]) / 16).setColor(c0); b.addVertex(m, (x + q[2]) / 16, .2f, (z + q[3]) / 16).setColor(c0);
@@ -123,7 +124,7 @@ final class ShieldFx {
     }
     /** Rastro que se desfaz atras de algo em movimento. */
     static void trail(PoseStack ps, MultiBufferSource buf, Vec3 back, float w, int rgb, float a) {
-        VertexConsumer b = buf.getBuffer(ENERGY); Vec3 c = at(ps); ribbon(b, c, c.add(back), w * 2.4f, w * .5f, rgb, a * .6f, 0); ribbon(b, c, c.add(back.scale(.6)), w, w * .2f, mixWhite(rgb, .6f), a, 0);
+        VertexConsumer b = Energy.to(buf); Vec3 c = at(ps); ribbon(b, c, c.add(back), w * 2.4f, w * .5f, rgb, a * .6f, 0); ribbon(b, c, c.add(back.scale(.6)), w, w * .2f, mixWhite(rgb, .6f), a, 0);
     }
     private ShieldFx() {}
 }

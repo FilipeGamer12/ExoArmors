@@ -70,6 +70,17 @@ public final class NanoServer {
         s.put(core); h.set.accept(core); st.set(SuitState.CLOAK | SuitState.SHIFTING | SuitState.DOME, false); Net.syncState(p);
         if (!dead) { SuitServer.sound(p, Reg.NANO.get(), 1, .8f); say(p, "core.retract"); } return true;
     }
+    /** Agachado, com o botao direito num suporte de armadura a menos de 2 blocos: os nanobos passam para ele; sem a MK4 no corpo, voltam. */
+    @SubscribeEvent static void stand(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteractSpecific e) {
+        Player p = e.getEntity(); if (!(e.getTarget() instanceof net.minecraft.world.entity.decoration.ArmorStand a) || a.isMarker() || !p.isSecondaryUseActive() || p.isSpectator() || p.distanceTo(a) >= 2) return; boolean mine = worn(p), his = false; for (EquipmentSlot s : Suit.SLOTS) his |= Suit.at(a, s) == SuitType.MK4;
+        if (!mine && !his) return; e.setCanceled(true); e.setCancellationResult(net.minecraft.world.InteractionResult.sidedSuccess(p.level().isClientSide)); if (!(p instanceof ServerPlayer sp) || e.getHand() != net.minecraft.world.InteractionHand.MAIN_HAND || Suit.state(p).has(SuitState.DOCKED)) return;
+        for (EquipmentSlot s : Suit.SLOTS) if (Suit.at(mine ? sp : a, s) == SuitType.MK4 && !(mine ? a : sp).getItemBySlot(s).isEmpty()) { SuitServer.tell(sp, mine ? "stand_full" : "other_armor"); return; }
+        SuitState st = Suit.state(sp); if (mine) { boolean air = sp.isCreative() && sp.getAbilities().flying; if (st.has(SuitState.FLIGHT)) SuitServer.setFlight(sp, st, false); if (air) { sp.getAbilities().flying = true; sp.onUpdateAbilities(); } clearTools(sp, true); }
+        for (int i = 0; i < 4; i++) { EquipmentSlot s = Suit.SLOTS[i]; if (Suit.at(mine ? sp : a, s) != SuitType.MK4) continue; ItemStack q = (mine ? sp : a).getItemBySlot(s).copy(); (mine ? sp : a).setItemSlot(s, ItemStack.EMPTY); (mine ? a : sp).setItemSlot(s, q); if (mine) unstash(sp, i); }
+        if (mine) { st.set(SuitState.CLOAK | SuitState.SHIFTING | SuitState.DOME | SuitState.SHIELD | SuitState.THERMAL, false); Net.syncState(sp); } a.setShowArms(true); SuitServer.sound(sp, Reg.NANO.get(), 1, mine ? .85f : 1); say(sp, mine ? "stand.on" : "stand.off");
+    }
+    /** Devolve a armadura comum que estava guardada no nucleo desde que a MK4 cobriu o jogador. */
+    private static void unstash(ServerPlayer p, int i) { for (Held h : cores(p)) { NanoStore s = NanoStore.of(h.stack); if (!s.peek(i).isEmpty() || s.stash(i).isEmpty()) continue; ItemStack old = s.stash(i).copy(), core = h.stack.copy(); s.with(i, ItemStack.EMPTY, ItemStack.EMPTY).put(core); h.set.accept(core); p.setItemSlot(Suit.SLOTS[i], old); return; } }
     /** Pecas da MK4 soltas na mochila voltam sozinhas para o nucleo. */
     private static void gather(ServerPlayer p) {
         var inv = p.getInventory(); for (int i = 0; i < inv.items.size(); i++) if (inv.items.get(i).getItem() instanceof ExoArmorItem a && a.suit == SuitType.MK4) {

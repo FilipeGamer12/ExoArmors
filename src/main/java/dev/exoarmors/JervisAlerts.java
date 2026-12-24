@@ -100,7 +100,7 @@ public final class JervisAlerts {
 
     // ------------------------------------------------------------------ salvar a vida
     /** A armadura que o nucleo traz tambem conta: o Jervis pode morar no capacete dela. */
-    private static boolean near(ServerPlayer p) { return JervisServer.on(p) || NanoServer.cores(p).stream().anyMatch(h -> Modules.of(NanoStore.of(h.stack()).peek(0)).on(SuitModule.JERVIS)); }
+    private static boolean near(ServerPlayer p) { return JervisServer.on(p) || dev.exoarmors.data.JervisFn.CORE.in(Research.of(p).jervis.link) && NanoServer.cores(p).stream().anyMatch(h -> Modules.of(NanoStore.of(h.stack()).peek(0)).on(SuitModule.JERVIS)); }
     /** Veste o que chegar mais rapido: o nucleo na hora, ou a melhor armadura de uma doca. */
     private static boolean equip(ServerPlayer p, SuitState s) {
         if (wears(p) || s.has(SuitState.DOCKED) || p.isCreative() || p.isSpectator()) return false; if (p.tickCount - s.called < 200 && s.called > 0 && s.called <= p.tickCount) return false; s.called = p.tickCount;

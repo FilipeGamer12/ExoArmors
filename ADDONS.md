@@ -1,20 +1,22 @@
-# Addons para o ExoArmors
+# Addons for ExoArmors
 
-Um addon é um mod NeoForge 1.21.1 comum que depende do ExoArmors. Ele pode criar:
+*Prefere ler em português? Este texto também existe em [português](ADDONS.pt-BR.md).*
 
-- **armaduras** completas (4 peças, modelo, voo, HUD, habilidades, pintura, doca);
-- **upgrades** (módulos instaláveis, com atributo, efeito contínuo ou os dois);
-- **itens** (peças e materiais);
-- **receitas** da Bancada Exo e **pesquisas** da árvore, só com arquivos JSON.
+An addon is a regular NeoForge 1.21.1 mod that depends on ExoArmors. It can add:
 
-A pasta [addon-exemplo](addon-exemplo/) é um addon pronto e testado. Copie, troque os nomes e rode `gradlew build`. O jar do ExoArmors vai em `libs/`.
+- full **suits** (4 pieces, model, flight, HUD, abilities, paint, dock);
+- **upgrades** (installable modules, with an attribute, a continuous effect or both);
+- **items** (parts and materials);
+- **recipes** for the Exo Bench and **research** for the tree, using only JSON files.
 
-## 1. Dependência
+The [addon-exemplo](addon-exemplo/) folder is a ready-made, tested addon. Copy it, change the names and run `gradlew build`. The ExoArmors jar goes in `libs/`.
+
+## 1. Dependency
 
 `neoforge.mods.toml`:
 
 ```toml
-[[dependencies.meuaddon]]
+[[dependencies.myaddon]]
 modId="exoarmors"
 type="required"
 versionRange="[1.0.0,2)"
@@ -22,24 +24,24 @@ ordering="AFTER"
 side="BOTH"
 ```
 
-## 2. Registro
+## 2. Registration
 
-Tudo passa por `ExoAddon`, no construtor do mod. `register()` vem por último.
+Everything goes through `ExoAddon`, in the mod constructor. `register()` comes last.
 
 ```java
-public MeuAddon(IEventBus bus, ModContainer container) {
+public MyAddon(IEventBus bus, ModContainer container) {
     ExoAddon exo = ExoAddon.create(container, bus);
 
-    LIGA = exo.item("liga");
+    ALLOY = exo.item("alloy");
 
-    FALCAO = exo.suit("falcon", SuitType.MK2, s -> s
-        .color(0xFFB338)                                       // cor da interface
-        .paint(new Paint(0x3A4048, 0xD9772B, 0xFFC94A))        // blindagem, detalhes, luzes
-        .repair(() -> LIGA.get())
+    FALCON = exo.suit("falcon", SuitType.MK2, s -> s
+        .color(0xFFB338)                                       // interface color
+        .paint(new Paint(0x3A4048, 0xD9772B, 0xFFC94A))        // plating, details, lights
+        .repair(() -> ALLOY.get())
         .stats(v -> { v.flightSpeed = 1.75; v.capacity = 650_000; })
-        .secondary((player, suit) -> { /* seu especial */ }));
+        .secondary((player, suit) -> { /* your special */ }));
 
-    ALCANCE = exo.module("reach", m -> m
+    REACH = exo.module("reach", m -> m
         .slots(SuitModule.CHESTPLATE).tier(1).max(3).power(1)
         .attribute(Attributes.BLOCK_INTERACTION_RANGE, AttributeModifier.Operation.ADD_VALUE));
 
@@ -47,87 +49,90 @@ public MeuAddon(IEventBus bus, ModContainer container) {
 }
 ```
 
-### Armadura
+### Suit
 
-A **base** (`MK1`, `MK2` ou `MK3`) define o que não for trocado: ataques, estilo do HUD, animações e números.
+The **base** (`MK1`, `MK2` or `MK3`) defines everything you do not change: attacks, HUD style, animations and numbers.
 
-| Base | Ataque | Especial | HUD |
+| Base | Attack | Special | HUD |
 |---|---|---|---|
-| MK1 | jato de vapor | martelo-pistão | latão e vapor |
-| MK2 | íons | feixe carregado | visor digital |
-| MK3 | plasma teleguiado, feixe | zangões, escudo | cyberpunk |
+| MK1 | flamethrower | piston hammer | brass and steam |
+| MK2 | ions | charged beam | digital visor |
+| MK3 | homing plasma, beam | drones, shield | cyberpunk |
 
-- `tier` vai de 1 a 4: módulos que aceita e dados que ela coleta (na 3 e na 4, os da MK3).
-- `stats` tem todos os números, em `SuitStats`. `hoverCost` e `boostCost` são o gasto do voo em FE/t, e `energyUse` multiplica o custo de todas as outras ações. `bulletLimit` é o maior calibre que a blindagem para (600 = 9 mm e .45 ACP, 1750 = 5,56, 4200 = .45-70, 9000 = .50 BMG); sem mexer, vale o da armadura base.
-- `SuitModule.Builder.free()` cria um módulo que não ocupa vaga na peça.
-- Os números de `stats` viram valores padrão em `config/<addon>-exoarmors.toml`.
-- `primary` e `secondary` trocam as habilidades. Rodam no servidor, com energia e espera já cobradas. O dano configurado está em `suit.config().secondaryDamage`.
-- `paint(null)`: não aceita pintura.
-- A Doca MK1 guarda só a MK1. As armaduras de addons usam a Doca MK2.
+- `tier` goes from 1 to 4: which modules it accepts and which data it gathers (tiers 3 and 4 gather the MK3 data).
+- `stats` holds all the numbers, in `SuitStats`. `hoverCost` and `boostCost` are the flight cost in FE/t, and `energyUse` multiplies the cost of every other action. `bulletLimit` is the largest caliber the plating stops (600 = 9 mm and .45 ACP, 1750 = 5.56, 4200 = .45-70, 9000 = .50 BMG); if you leave it alone, the base suit's value applies.
+- `SuitModule.Builder.free()` creates a module that takes no slot in the piece.
+- The numbers in `stats` become the defaults in `config/<addon>-exoarmors.toml`.
+- `primary` and `secondary` replace the abilities. They run on the server, with power and cooldown already charged. The configured damage is in `suit.config().secondaryDamage`.
+- `paint(null)`: the suit cannot be painted.
+- The MK1 Dock only stores the MK1. Addon suits use the MK2 Dock.
 
-Itens criados: `falcon_helmet`, `falcon_chestplate`, `falcon_leggings`, `falcon_boots`.
+Items created: `falcon_helmet`, `falcon_chestplate`, `falcon_leggings`, `falcon_boots`.
 
 ### Upgrade
 
-- `slots`: soma de `HELMET`, `CHESTPLATE`, `LEGGINGS`, `BOOTS`.
-- `attribute`: soma potência × nível ao atributo enquanto o módulo estiver ligado e a armadura tiver energia.
-- `tick((player, module, level) -> ...)`: chamado a cada tick no servidor. `module.pay(player)` cobra o custo; `module.force(level)` devolve potência × nível.
-- Em eventos seus, `Modules.active(player, MODULO)` devolve o nível ativo, ou 0.
+- `slots`: a sum of `HELMET`, `CHESTPLATE`, `LEGGINGS`, `BOOTS`.
+- `attribute`: adds power × level to the attribute while the module is on and the suit has power.
+- `tick((player, module, level) -> ...)`: called every tick on the server. `module.pay(player)` charges the cost; `module.force(level)` returns power × level.
+- In your own events, `Modules.active(player, MODULE)` returns the active level, or 0.
 
-Item criado: `module_reach`.
+Item created: `module_reach`.
 
-## 3. Arquivos de recursos
+## 3. Resource files
 
-Em `assets/<addon>/`:
+In `assets/<addon>/`:
 
-| Arquivo | Para quê |
+| File | What for |
 |---|---|
-| `exo_models/falcon.json` | modelo 3D; sem ele, vale o da base |
-| `textures/suit/falcon.png`, `_glow`, `_a`, `_b` | textura, luzes e as duas camadas pintáveis (tons de cinza); o que faltar vem da base |
-| `models/item/...`, `textures/item/...` | ícones das peças, módulos e itens |
-| `textures/gui/research/falcon_frame.png` | desenho na tela da bancada, 48x48, branco sobre transparente; opcional |
+| `exo_models/falcon.json` | 3D model; without it, the base suit's model is used |
+| `textures/suit/falcon.png`, `_glow`, `_a`, `_b` | texture, lights and the two paintable layers (grayscale); anything missing comes from the base |
+| `models/item/...`, `textures/item/...` | icons for the pieces, modules and items |
+| `textures/gui/research/falcon_frame.png` | drawing on the bench screen, 48x48, white on transparent; optional |
+| `textures/suit/falcon_c.png` | grayscale sheet of every block, for the color editor; optional |
 
-O modelo é uma lista de partes com nome, pai, pivô, rotação e cubos; veja `falcon.json` no exemplo. As partes `head`, `body`, `right_arm`, `left_arm`, `right_leg`, `left_leg`, `chest`, `waist`, `right_thigh`, `left_thigh`, `right_boot` e `left_boot` são obrigatórias. As animações da base mexem nas partes pelo nome (`right_wing`, `visor`...); as que não existirem são ignoradas. Para somar movimento seu, no cliente: `ExoSuitModel.animator(FALCAO, (model, anim, partialTick, age) -> model.p("aleta").zRot += anim.wings)`.
+The model is a list of parts with name, parent, pivot, rotation and cubes; see `falcon.json` in the example. The parts `head`, `body`, `right_arm`, `left_arm`, `right_leg`, `left_leg`, `chest`, `waist`, `right_thigh`, `left_thigh`, `right_boot` and `left_boot` are required. The base animations move parts by name (`right_wing`, `visor`...); any that do not exist are ignored. To add movement of your own, on the client: `ExoSuitModel.animator(FALCON, (model, anim, partialTick, age) -> model.p("fin").zRot += anim.wings)`.
 
-### Textos
+### Text
 
-| Chave | Texto |
+| Key | Text |
 |---|---|
-| `suit.<addon>.falcon` | nome no HUD e nas docas |
-| `item.<addon>.falcon_helmet` | nome da peça (e das outras três) |
-| `tooltip.<addon>.falcon.helmet` | descrição da peça |
-| `ability.<addon>.secondary.falcon` e `.info` | nome e explicação, se você trocou a habilidade |
-| `item.<addon>.module_reach`, `module.<addon>.reach` | nome e descrição do módulo |
-| `research.<addon>.falcon_frame` e `.desc` | pesquisa |
+| `suit.<addon>.falcon` | name on the HUD and docks |
+| `item.<addon>.falcon_helmet` | name of the piece (and of the other three) |
+| `tooltip.<addon>.falcon.helmet` | description of the piece |
+| `ability.<addon>.secondary.falcon` and `.info` | name and explanation, if you replaced the ability |
+| `item.<addon>.module_reach`, `module.<addon>.reach` | name and description of the module |
+| `research.<addon>.falcon_frame` and `.desc` | research |
 
-## 4. Receitas e pesquisas
+## 4. Recipes and research
 
-Bancada Exo, em `data/<addon>/recipe/assembly/falcon_helmet.json`:
+Exo Bench, in `data/<addon>/recipe/assembly/falcon_helmet.json`:
 
 ```json
 {
   "type": "exoarmors:assembly",
   "ingredients": [
-    { "item": "meuaddon:liga", "count": 5 },
+    { "item": "myaddon:alloy", "count": 5 },
     { "tag": "c:ingots/iron", "count": 2 },
     { "choose": [
       { "mod": "create", "items": [ { "item": "create:andesite_alloy", "count": 2 } ] },
       { "items": [ { "tag": "c:ingots/copper", "count": 2 } ] }
     ] }
   ],
-  "result": { "id": "meuaddon:falcon_helmet", "count": 1 },
+  "result": { "id": "myaddon:falcon_helmet", "count": 1 },
   "energy": 60000, "time": 300, "order": 501,
-  "research": "meuaddon:falcon_frame"
+  "research": "myaddon:falcon_frame"
 }
 ```
 
-`choose` usa a primeira opção cujo mod está instalado. `order` é a posição na lista da bancada. No máximo 9 ingredientes.
+`choose` uses the first option whose mod is installed. `order` is the position in the bench list. At most 9 ingredients.
 
-Pesquisa, em `data/<addon>/exoarmors/research/falcon_frame.json`:
+`station` is optional: 0 builds at the bench, 1 requires an Exo Factory, 2 requires an MK2 factory. Without it, pieces of tier 2 and 3 suits need a factory, and those of tier 4 need an MK2 factory.
+
+Research, in `data/<addon>/exoarmors/research/falcon_frame.json`:
 
 ```json
 {
-  "icon": "meuaddon:falcon_helmet", "x": 5, "y": -2,
+  "icon": "myaddon:falcon_helmet", "x": 5, "y": -2,
   "parents": ["exoarmors:mk2_frame"],
   "cost": [ { "tier": 2, "amount": 80 } ],
   "items": [ { "item": "exoarmors:ion_circuit", "count": 2 } ],
@@ -135,11 +140,11 @@ Pesquisa, em `data/<addon>/exoarmors/research/falcon_frame.json`:
 }
 ```
 
-`x` e `y` são a posição na árvore. O mod usa `x` de 0 a 14 e `y` de -1 a 2. `tier` é o tipo de dado: 0 Mecatrônica (sem armadura), 1 Armaduras Motorizadas (MK1), 2 Automação (MK2), 3 Inteligência Artificial (MK3 em diante). A planta da armadura aparece na tela da bancada quando a pesquisa `<armadura>_frame` for concluída; para usar outra, chame `.research(...)`.
+`"server": true` makes the research require a server connected to the bench. `x` and `y` are the position in the tree. The mod uses `x` from 0 to 14 and `y` from -1 to 2. `tier` is the kind of data: 0 Mechatronics (no suit), 1 Power Armors (MK1), 2 Automation (MK2), 3 Artificial Intelligence (MK3 onward). The suit's blueprint appears on the bench screen once the `<suit>_frame` research is done; to use another one, call `.research(...)`.
 
-Receitas e pesquisas também funcionam em datapacks comuns, sem código.
+Recipes and research also work in regular datapacks, with no code.
 
-## Boas práticas
+## Good practice
 
-- Use só `dev.exoarmors.api`, `SuitType`, `SuitStats`, `SuitModule`, `Suit`, `Modules`, `Paint`, `ExoConfig.Suit` e `ExoSuitModel.animator`. O resto pode mudar entre versões.
-- Se um addon for removido, os módulos dele somem das armaduras, mas as armaduras do ExoArmors continuam intactas.
+- Use only `dev.exoarmors.api`, `SuitType`, `SuitStats`, `SuitModule`, `Suit`, `Modules`, `Paint`, `ExoConfig.Suit` and `ExoSuitModel.animator`. The rest may change between versions.
+- If an addon is removed, its modules disappear from the suits, but the ExoArmors suits stay intact.

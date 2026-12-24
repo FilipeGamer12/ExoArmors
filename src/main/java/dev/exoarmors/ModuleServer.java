@@ -104,6 +104,7 @@ public final class ModuleServer {
         return switch (p.level().getBlockEntity(pos)) {
             case DockBlockEntity d -> new Target(d.owner, d.items, d.selected * 4, d.mode != 0 || d.crate, d::sync);
             case RackBlockEntity r -> new Target(r.owner, r.items, 0, r.mode != 0, r::sync);
+            case dev.exoarmors.block.ServerBlockEntity s -> new Target(s.owner, new ItemStackHandler(4), 0, true, s::sync);
             case null, default -> null;
         };
     }

@@ -21,7 +21,7 @@ public class AccessScreen extends Screen {
     private final List<Zone> zones = new ArrayList<>(); private final BlockPos pos; private final Screen back; private EditBox name; private int scroll;
     public AccessScreen(BlockPos p, Screen back) { super(Component.translatable("screen.exoarmors.access")); pos = p; this.back = back; }
 
-    private Owner owner() { BlockEntity b = minecraft.level.getBlockEntity(pos); return b instanceof DockBlockEntity d ? d.owner : b instanceof RackBlockEntity r ? r.owner : null; }
+    private Owner owner() { BlockEntity b = minecraft.level.getBlockEntity(pos); return b instanceof DockBlockEntity d ? d.owner : b instanceof RackBlockEntity r ? r.owner : b instanceof ServerBlockEntity s ? s.owner : null; }
     private boolean steam() { return minecraft.level.getBlockEntity(pos) instanceof RackBlockEntity; }
     private void send(int a, String who) { PacketDistributor.sendToServer(new Net.Access(pos, a, who)); }
     private int left() { return (width - W) / 2; } private int top() { return (height - H) / 2; }

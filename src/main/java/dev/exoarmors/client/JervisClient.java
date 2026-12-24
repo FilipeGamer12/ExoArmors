@@ -35,8 +35,11 @@ public final class JervisClient {
         add(l, go, "status", j.has(Jervis.EMERGENCY), () -> ask(JervisServer.STATUS, "", 0)); add(l, go, "config", false, () -> mc.setScreen(new JervisScreen()));
         mc.setScreen(new RadialScreen(t("title"), l, ClientEvents.JERVIS, true, i -> go.get(i).run()).neon(true));
     }
+    private static final Map<String, JervisFn> FN = Map.of("ore", JervisFn.ORE, "enchant", JervisFn.ENCHANT, "nav", JervisFn.NAV, "threat", JervisFn.THREATS, "guard", JervisFn.GUARD, "butler", JervisFn.BUTLER);
     private static final Map<String, Integer> ICON = Map.of("ore", NanoIcons.ORE, "enchant", NanoIcons.ENCHANT, "nav", NanoIcons.NAV, "site", NanoIcons.SITE, "threat", NanoIcons.THREAT, "guard", NanoIcons.GUARD, "butler", NanoIcons.BUTLER, "status", NanoIcons.STATUS, "config", NanoIcons.CONFIG);
-    private static void add(List<RadialScreen.Entry> l, List<Runnable> go, String k, boolean active, Runnable r) { l.add(new RadialScreen.Entry(t("menu." + k), t("menu." + k + ".info"), GOLD, active, NanoIcons.radial(ICON.get(k), GOLD))); go.add(r); }
+    private static void add(List<RadialScreen.Entry> l, List<Runnable> go, String k, boolean active, Runnable r) {
+        JervisFn f = FN.get(k); if (f != null && !JervisServer.can(Minecraft.getInstance().player, f)) { l.add(new RadialScreen.Entry(t("menu." + k), t("fn.locked", f.title()), 0x6A7078, false, NanoIcons.radial(ICON.get(k), 0x6A7078))); go.add(() -> say(List.of(t("fn.locked", f.title())), 2)); return; }
+        l.add(new RadialScreen.Entry(t("menu." + k), t("menu." + k + ".info"), GOLD, active, NanoIcons.radial(ICON.get(k), GOLD))); go.add(r); }
     public static Component name(Net.Place q) { return q.kind() >= 4 || q.kind() == 0 && !q.name().matches("\\d+") ? Component.literal(q.name()) : t("place." + q.kind(), q.name()); }
     public static double far(Net.Place q) { var mc = Minecraft.getInstance(); return q.pos().dimension() != mc.level.dimension() ? 1e9 : Math.sqrt(q.pos().pos().distToCenterSqr(mc.player.position())); }
     public static String metres(double d) { return d >= 1000 ? String.format(Locale.ROOT, "%.1f km", d / 1000) : (int) d + " m"; }
@@ -61,13 +64,13 @@ public final class JervisClient {
         var mc = Minecraft.getInstance(); if (mc.player != null && ExoConfig.get(ExoConfig.JERVIS_SOUND)) mc.player.playSound(tone == 2 ? Reg.JERVIS_ALERT.get() : Reg.JERVIS_ON.get(), .5f, 1);
     }
     private static long life(Speech s) { int n = 0; for (Component c : s.lines) n += c.getString().length(); return QUEUE.isEmpty() ? 2600 + n * 55L : 1100 + n * 38L; }
-    static void clear() { mapped = null; now = null; QUEUE.clear(); BLIPS.clear(); goal = null; flying = borrowed = landing = false; stow = 0; }
+    static void clear() { mapped = null; now = null; QUEUE.clear(); BLIPS.clear(); goal = null; OtherFlight.release(); Walker.stop(); settle = flying = borrowed = landing = false; stow = other = 0; }
     /** Quadro de fala: as letras surgem uma a uma e a onda ao lado acompanha a voz. */
     static void talk(GuiGraphics g, int w, float a, boolean sample) {
         var f = Minecraft.getInstance().font; if (!ExoConfig.get(ExoConfig.JERVIS_TEXT)) return; List<Component> lines; long age; int tone; long left;
         if (sample) { lines = List.of(t("sample")); age = 99999; tone = 0; left = 99999; } else { if (now == null) return; lines = now.lines; age = net.minecraft.Util.getMillis() - now.born; tone = now.tone; left = life(now) - age; if (left <= 0) { Speech q = QUEUE.poll(); now = q == null ? null : new Speech(q.lines, q.tone, net.minecraft.Util.getMillis()); return; } }
         a *= Mth.clamp(age / 180f, 0, 1) * Mth.clamp(left / 400f, 0, 1); int col = tone == 2 ? 0xFF7A5C : tone == 1 ? 0x8CFFDC : GOLD; List<net.minecraft.util.FormattedCharSequence> rows = new ArrayList<>(); for (Component c : lines) rows.addAll(f.split(c, w - 34));
-        int h = 17 + rows.size() * 10; g.fill(3, 1, w - 3, h - 1, Hud.shade(0x080B12, Math.min(1, a * 1.1f))); Hud.panel(g, 0, 0, w, h, col, a); int ink = Hud.shade(col, a); if (ink >>> 24 < 9) return;
+        int h = 17 + rows.size() * 10; g.fill(3, 1, w - 3, h - 1, Hud.shade(0x080B12, Math.min(1, a * 1.1f))); if (Hud.steam()) Hud.plain(g, 0, 0, w, h, col, a); else Hud.panel(g, 0, 0, w, h, col, a); int ink = Hud.shade(col, a); if (ink >>> 24 < 9) return;
         g.drawString(f, "JERVIS", 26, 4, ink, false); boolean talking = age < 600 + chars(lines) * 22L; long ms = net.minecraft.Util.getMillis();
         for (int i = 0; i < 6; i++) { float q = talking ? 2 + 7 * Math.abs(Mth.sin(ms * .011f + i * 1.3f) * Mth.sin(ms * .0047f + i)) : 1.5f; int x = 5 + i * 3; g.fill(x, Math.round(12 - q), x + 2, Math.round(12 + q), ink); }
         int left2 = (int) (age / 22); for (int i = 0; i < rows.size() && left2 > 0; i++) { StringBuilder sb = new StringBuilder(); rows.get(i).accept((k, st, cp) -> { sb.appendCodePoint(cp); return true; }); String s = sb.toString(); g.drawString(f, s.length() <= left2 ? s : s.substring(0, left2), 26, 15 + i * 10, Hud.shade(0xF2ECDD, a), ExoConfig.get(ExoConfig.HUD_TEXT_SHADOW)); left2 -= s.length(); }
@@ -102,10 +105,12 @@ public final class JervisClient {
     /** Para testes e para a navegacao: define o destino. */
     public static void go(Net.Place p, boolean fly) { goal = p; reached = false; if (fly) start(); }
     private static void start() {
-        LocalPlayer p = Minecraft.getInstance().player; borrowed = landing = false; stow = 0; if (!Suit.canFly(p)) { if (!stored(p)) { say(List.of(t("pilot.no")), 2); return; } borrowed = true; dressing = 0; ClientEvents.send(Net.Key.SUIT_UP, true); }
-        flying = true; stuck = 0; warm = 0; SEEN.clear(); near = Double.MAX_VALUE; free = 0; turn = 30; lookY = p.getYRot(); lookX = p.getXRot(); headingYaw = lookY; headingPitch = lookX; say(List.of(t(borrowed ? "pilot.dress" : "pilot.go", name(goal))), 0);
+        LocalPlayer p = Minecraft.getInstance().player; borrowed = landing = false; stow = 0; if (!JervisServer.can(p, JervisFn.PILOT)) { say(List.of(t("fn.locked", JervisFn.PILOT.title())), 2); return; } other = p.isCreative() && stored(p) ? 0 : OtherFlight.kind(p); if (other == 0 && !Suit.canFly(p)) { if (!stored(p)) { say(List.of(t("pilot.no")), 2); return; } borrowed = true; dressing = 0; ClientEvents.send(Net.Key.SUIT_UP, true); }
+        if (other == OtherFlight.WALK) Walker.start(p); flying = true; stuck = 0; warm = 0; SEEN.clear(); near = Double.MAX_VALUE; free = 0; turn = 30; lookY = p.getYRot(); lookX = p.getXRot(); headingYaw = lookY; headingPitch = lookX; say(List.of(t(borrowed ? "pilot.dress" : "pilot.go", name(goal))), 0);
     }
     /** A armadura saiu do nucleo so para esta viagem; landing: descendo para poder recolhe-la. */
+    /** Voo de outro mod em uso (OtherFlight); 0 com as nossas armaduras. */
+    private static int other; private static boolean settle;
     private static boolean borrowed, landing; private static int dressing, stow, descent;
     /** Camera livre: ticks ate ela voltar para a frente, e o ultimo angulo que o piloto deixou. */
     private static int free, turn; private static float lookY, lookX; static float headingYaw, headingPitch;
@@ -115,8 +120,10 @@ public final class JervisClient {
         for (int i = 0; i < p.getInventory().getContainerSize(); i++) f.accept(p.getInventory().getItem(i)); dev.exoarmors.compat.CuriosBridge.each(p, s -> true, (s, q) -> f.accept(s)); return ok[0];
     }
     /** Ha armadura que voe, vestida ou no nucleo. */
-    public static boolean canPilot() { var p = Minecraft.getInstance().player; return p != null && (Suit.canFly(p) || stored(p)); }
-    static void stop(String why) { if (flying) { flying = false; if (why != null) say(List.of(t(why)), why.equals("pilot.done") || why.equals("pilot.stow") ? 1 : 0); } }
+    public static boolean canPilot() { var p = Minecraft.getInstance().player; return p != null && JervisServer.can(p, JervisFn.PILOT) && (Suit.canFly(p) || stored(p) || OtherFlight.kind(p) != 0); }
+    /** Com a MK1, ele vai andando. */
+    public static boolean walks() { var p = Minecraft.getInstance().player; return p != null && OtherFlight.kind(p) == OtherFlight.WALK; }
+    static void stop(String why) { Walker.stop(); if (other == OtherFlight.JETPACK) OtherFlight.release(); if (flying) { flying = false; if (why != null) say(List.of(t(why)), why.equals("pilot.done") || why.equals("pilot.stow") ? 1 : 0); } }
     /** Vira a camera para o rumo. Na largada (turn) ela vai de qualquer jeito: um esbarrao no mouse nao segura. */
     private static void look(LocalPlayer p, float yaw, float pitch) {
         if (turn > 0) { turn--; free = 0; } else if (Math.abs(Mth.wrapDegrees(p.getYRot() - lookY)) + Math.abs(p.getXRot() - lookX) > .05f) free = 60; // o jogador mexeu o mouse: a camera e dele, o rumo nao muda
@@ -127,19 +134,25 @@ public final class JervisClient {
     /** Velocidade para este tick, ou nulo se ele nao estiver no comando. */
     static Vec3 pilot(Minecraft mc, LocalPlayer p) {
         if (stow > 0 && --stow % 8 == 0) { if (Suit.core(p) == SuitType.MK4 && p.onGround()) ClientEvents.send(Net.Key.SUIT_OFF, true); else if (Suit.core(p) == null) stow = 0; } // chegou: devolve a armadura ao nucleo
+        if (settle) { if (p.onGround() || p.isInWater() || OtherFlight.touched(mc.options) || OtherFlight.pack(p).isEmpty()) { settle = false; OtherFlight.release(); } else OtherFlight.fly(mc, p, Vec3.ZERO, 0, true); return null; } // chegou de jetpack: desce sem se machucar
         if (!flying) return null; var o = mc.options;
         if (borrowed && !Suit.canFly(p) && goal != null && ++dressing < 60) { ahead(p); return null; } // os nanobos ainda estao fechando
-        if (goal == null || goal.pos().dimension() != p.level().dimension() || !on() || !Suit.canFly(p) || p.isDeadOrDying()) { stop("pilot.stop"); return null; }
-        boolean keys = o.keyUp.isDown() || o.keyDown.isDown() || o.keyLeft.isDown() || o.keyRight.isDown(); if (fleeing > 0) { if (fleeing > 1 || !keys) fleeing--; } // em fuga, so vale soltar e apertar de novo
-        else if (mc.screen == null && (o.keyUp.isDown() || o.keyDown.isDown() || o.keyLeft.isDown() || o.keyRight.isDown() || o.keyJump.isDown() || o.keyShift.isDown())) { stop("pilot.stop"); return null; }
+        if (goal == null || goal.pos().dimension() != p.level().dimension() || !on() || (other == 0 ? !Suit.canFly(p) : OtherFlight.kind(p) != other) || p.isDeadOrDying()) { stop("pilot.stop"); return null; }
+        boolean jet = other == OtherFlight.JETPACK, keys = jet ? OtherFlight.touched(o) : o.keyUp.isDown() || o.keyDown.isDown() || o.keyLeft.isDown() || o.keyRight.isDown(); if (fleeing > 0) { if (fleeing > 1 || !keys) fleeing--; } // em fuga, so vale soltar e apertar de novo
+        else if (mc.screen == null && (jet ? keys : o.keyUp.isDown() || o.keyDown.isDown() || o.keyLeft.isDown() || o.keyRight.isDown() || o.keyJump.isDown() || o.keyShift.isDown())) { stop("pilot.stop"); return null; }
+        if (other == OtherFlight.WALK) {
+            if (p.getAbilities().flying) { p.getAbilities().flying = false; p.onUpdateAbilities(); } int r = Walker.tick(mc, p, goal.pos().pos()); headingYaw = Walker.heading; look(p, headingYaw, 8);
+            if (r == Walker.ARRIVED) { stop("pilot.done"); goal = null; } else if (r == Walker.NEAREST) stop("walk.near"); else if (r == Walker.STUCK) stop("pilot.stuck"); return null;
+        }
         if (landing) { // desce em linha reta ate tocar o chao
             if (p.onGround()) { landing = borrowed = false; p.getAbilities().flying = false; p.onUpdateAbilities(); goal = null; stop("pilot.stow"); stow = 48; return Vec3.ZERO; }
             if (p.isInWater() || ++descent > 200) { landing = borrowed = false; goal = null; stop("pilot.keep"); return Vec3.ZERO; } return new Vec3(0, -.38, 0);
         }
         Vec3 end = goal.pos().pos().getBottomCenter().add(0, 1.2, 0), at = p.position().add(0, .9, 0); double flat = Math.hypot(end.x - at.x, end.z - at.z), far = end.distanceTo(at);
         if (borrowed && (far < 2.6 || flat < 1.5 && end.y < at.y && at.y - end.y < 5)) { landing = true; descent = 0; return new Vec3(0, -.3, 0); }
+        if (jet && (far < 3.2 || flat < 2.2)) { stop("pilot.done"); goal = null; settle = true; return null; }
         if (far < 2.6 || flat < 1.5 && end.y < at.y && at.y - end.y < 5) { boolean air = !p.level().getBlockState(BlockPos.containing(p.position().add(0, -4, 0))).blocksMotion(); stop("pilot.done"); goal = null; if (!air) { p.getAbilities().flying = false; p.onUpdateAbilities(); } return Vec3.ZERO; }
-        if (!Suit.state(p).has(SuitState.FLIGHT)) { if (warm++ % 10 == 0) ClientEvents.send(Net.Key.FLIGHT, true); if (warm > 60) stop("pilot.stop"); else ahead(p); return null; } p.getAbilities().flying = true;
+        if (other == 0 && !Suit.state(p).has(SuitState.FLIGHT)) { if (warm++ % 10 == 0) ClientEvents.send(Net.Key.FLIGHT, true); if (warm > 60) stop("pilot.stop"); else ahead(p); return null; } if (!jet && !p.getAbilities().flying) { p.getAbilities().flying = true; if (other != 0) p.onUpdateAbilities(); }
         Level l = p.level(); Vec3 aim = end; boolean sky = !l.dimensionType().hasCeiling();
         if (sky && flat > 14) { // em viagem: por cima do que houver no caminho
             double top = l.getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(at.x), Mth.floor(at.z)); Vec3 dir = new Vec3(end.x - at.x, 0, end.z - at.z).normalize(); for (int i = 0; i <= 56; i += 8) { if (i > flat) break; top = Math.max(top, l.getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(at.x + dir.x * i), Mth.floor(at.z + dir.z * i))); }
@@ -152,9 +165,9 @@ public final class JervisClient {
             double score = d.dot(want) * 1.25 + Math.min(1, open) * 1.1 + (v0.lengthSqr() > .01 ? d.dot(v0.normalize()) * .3 : 0) - Math.min(1.6, been * .22) + (i < 0 && open >= .99 ? .5 : 0); if (score > top) { top = score; best = d; }
         }
         if (p.tickCount % 20 == 0) { if (far < near - 1) { near = far; stuck = 0; } else if (++stuck > 25) { stop("pilot.stuck"); return Vec3.ZERO; } }
-        if (best == null) best = new Vec3(0, 1, 0); double sp = ExoConfig.get(ExoConfig.of(Suit.core(p)).flightSpeed) * .75; double room = clear(l, p, at, best, 12); sp = Math.min(sp, Math.max(.22, Math.min(room * .13, far * .09)));
+        if (best == null) best = new Vec3(0, 1, 0); double sp = other != 0 ? .8 : ExoConfig.get(ExoConfig.of(Suit.core(p)).flightSpeed) * .75; double room = clear(l, p, at, best, 12); sp = Math.min(sp, Math.max(.22, Math.min(room * .13, far * .09)));
         float yaw = (float) Math.toDegrees(Math.atan2(-best.x, best.z)), pitch = (float) -Math.toDegrees(Math.asin(Mth.clamp(best.y, -1, 1))) * .6f; if (best.horizontalDistance() > .2) headingYaw = yaw; headingPitch = pitch;
-        look(p, headingYaw, pitch);
+        look(p, headingYaw, pitch); if (jet) { p.setYRot(p.getYRot() + Mth.wrapDegrees(headingYaw - p.getYRot()) * .5f); lookY = p.getYRot(); if (!OtherFlight.fly(mc, p, best, far, false)) stop("pilot.fuel"); return null; } // o jetpack empurra para onde se olha
         return v0.lerp(best.scale(sp), .28);
     }
     /** Quanto da para andar nessa direcao com o corpo inteiro. */

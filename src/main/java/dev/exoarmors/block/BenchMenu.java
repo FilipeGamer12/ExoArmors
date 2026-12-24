@@ -25,7 +25,7 @@ public class BenchMenu extends AbstractContainerMenu {
     public boolean showSlots;
     private int timer;
 
-    public BenchMenu(int id, Inventory inv, BlockPos pos) { this(id, inv, pos, null, new ItemStackHandler(BenchBlockEntity.INPUTS + BenchBlockEntity.OUTPUTS), new SimpleContainerData(7)); }
+    public BenchMenu(int id, Inventory inv, BlockPos pos) { this(id, inv, pos, null, new ItemStackHandler(BenchBlockEntity.INPUTS + BenchBlockEntity.OUTPUTS), new SimpleContainerData(9)); }
     public BenchMenu(int id, Inventory inv, BenchBlockEntity be) { this(id, inv, be.getBlockPos(), be, be.items, be.sync); }
 
     private BenchMenu(int id, Inventory inv, BlockPos pos, BenchBlockEntity be, IItemHandler h, ContainerData data) {

@@ -46,6 +46,7 @@
  },
  "energy": 15000,
  "time": 80,
- "order": 33,
- "research": "exoarmors:mk4_fission"
+ "order": 37,
+ "research": "exoarmors:mk4_fission",
+ "station": 2
 }

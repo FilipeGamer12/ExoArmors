@@ -23,15 +23,17 @@ public final class ExoConfig {
 
     public static final Map<SuitType, Suit> SUITS = new java.util.concurrent.ConcurrentHashMap<>();
     public static final IntValue THERMAL_COST, NIGHT_VISION_COST, MINE_COST, SHIELD_COST, STEAM_JUMP_COST, BEAM_CHARGE_TICKS, BEAM3_CHARGE, BEAM3_COST, BEAM3_COOLDOWN, BEAM_RANGE, BEAM_BLOCKS, MAX_DOCKS, DRONE_ORBIT, SHIELD_WINDOW, SHIELD_RESTORE;
-    public static final DoubleValue DATA_MULTIPLIER, STEAM_JUMP_POWER, BEAM_DAMAGE, BEAM3_DAMAGE, BEAM_RADIUS, BEAM_HARDNESS, BENCH_RESERVE, PUNCH_ARMED, SHIELD_LIMIT;
+    public static final DoubleValue DATA_MULTIPLIER, STEAM_JUMP_POWER, STEAM_JUMP_REACH, BEAM_DAMAGE, BEAM3_DAMAGE, BEAM_RADIUS, BEAM_HARDNESS, BENCH_RESERVE, PUNCH_ARMED, SHIELD_LIMIT;
     public static final BooleanValue REQUIRE_RESEARCH, CROSS_DIMENSION_CALL, BENCH_USES_NEIGHBORS, ABILITIES_BREAK_BLOCKS, BEAM_BREAKS, FLAMES_IGNITE, MK1_DOCK_ONLY, MK2_DOCK_ONLY, DEATH_RETURN, BENCH_AUTO_PARTS, BENCH_ASKS, HERO_LANDING;
     public static final BooleanValue BULLETPROOF; public static final ConfigValue<List<? extends String>> CALIBERS;
     public static final IntValue DATA_PER_ORE, DATA_PER_CRAFT, DATA_PER_KILL, DATA_PER_SCAN, DATA_FLIGHT_SECONDS, DATA_BLOCKS, BENCH_CAPACITY, DOCK_CAPACITY, DOCK_RATE, DOCK_USE_COST, CABLE_RATE, RACK_CAPACITY, RACK_RATE, RACK_USE_COST, GENERATOR_RATE, SCAN_RANGE;
     public static final IntValue ROD_TICKS, SHIFT_FISSION, SHIFT_FUSION, RESCUE_WAIT, CLOAK_COST, REPAIR_COST, DOME_COST, NANO_DOCK_CAPACITY, ORE_RANGE, CHEST_RANGE, BUTLER_RANGE, GUARD_COST, CHARGER_RANGE, CHARGER_BLOCKS;
     public static final DoubleValue GUARD_DAMAGE, DOME_RADIUS, DOME_LIMIT; public static final BooleanValue MELTDOWN, SHIFT_CROSS, SEE_CONTAINERS, NANO_TOOLS;
+    public static final IntValue FAB_CAPACITY, FAB_COST, FAB_COST2; public static final IntValue[] BOOST_COST = new IntValue[3]; public static final ConfigValue<List<? extends String>> BOOST_1, BOOST_2; public static final BooleanValue BOOST_SCALES;
+    public static final BooleanValue JERVIS_SERVER, NEED_STATION, MK4_SERVER, LIVE_CABLES; public static final IntValue JERVIS_RANGE, SERVER_COST, SERVER_CAPACITY;
     public static final BooleanValue JERVIS_TEXT, JERVIS_SOUND, MAP_IMPORT, MAP_EXPORT;
 
-    public static final BooleanValue HUD_ENABLED, HUD_TEXT_SHADOW, HUD_BRACKETS, HUD_BOOT, HUD_SUIT_COLOR, HUD_CLOCK, HUD_REPLACE, FLIGHT_FOV, FIRST_PERSON_ARM, DATA_POPUPS, DOCK_CAMERA, CAMERA_SHAKE, GUN_KEYS;
+    public static final BooleanValue HUD_ENABLED, HUD_TEXT_SHADOW, HUD_BRACKETS, HUD_BOOT, HUD_SUIT_COLOR, HUD_CLOCK, HUD_REPLACE, FLIGHT_FOV, FIRST_PERSON_ARM, HIDE_CAPE, DATA_POPUPS, DOCK_CAMERA, CAMERA_SHAKE, GUN_KEYS;
     public static final DoubleValue HUD_SCALE, HUD_OPACITY;
     public static final ConfigValue<String> HUD_COLOR;
     public static final IntValue THREAT_RANGE, MAX_BRACKETS;
@@ -50,7 +52,8 @@ public final class ExoConfig {
         SHIELD_RESTORE = b.comment("Ticks ate um escudo quebrado voltar").defineInRange("shieldRestore", 300, 1, 72_000);
         DEATH_RETURN = b.comment("Ao morrer, as pecas chamaveis voltam para a doca vinculada em vez de cair").define("returnOnDeath", true);
         STEAM_JUMP_COST = b.defineInRange("steamJumpCost", 1_500, 0, Integer.MAX_VALUE);
-        STEAM_JUMP_POWER = b.defineInRange("steamJumpPower", 1.15, 0, 5);
+        STEAM_JUMP_POWER = b.comment("Impulso do salto a vapor para cima, em blocos por tick").defineInRange("steamJumpLift", 1.45, 0, 3.9);
+        STEAM_JUMP_REACH = b.comment("Impulso do salto a vapor para a frente").defineInRange("steamJumpThrust", 2.8, 0, 3.9);
         ABILITIES_BREAK_BLOCKS = b.comment("Mineracao em area 3x3 permitida").define("areaMining", true);
         CROSS_DIMENSION_CALL = b.comment("Chamar a armadura de outra dimensao").define("crossDimensionCall", true);
         BEAM_CHARGE_TICKS = b.comment("Ticks para carregar o feixe da MK2 (20 = 1 segundo)").defineInRange("beamChargeTicks", 40, 1, 400);
@@ -98,6 +101,14 @@ public final class ExoConfig {
         RACK_USE_COST = b.comment("FE para abrir a armadura na doca MK1").defineInRange("rackUseCost", 500, 0, Integer.MAX_VALUE);
         GENERATOR_RATE = b.comment("FE/t do gerador a vapor").defineInRange("generatorRate", 60, 1, Integer.MAX_VALUE);
         NANO_DOCK_CAPACITY = b.comment("Doca MK3").defineInRange("nanoDockCapacity", 10_000_000, 1000, Integer.MAX_VALUE);
+        NEED_STATION = b.comment("Armaduras a partir da MK2 so sao montadas com uma Estacao de Fabricacao ligada a bancada").define("suitsNeedStation", true);
+        FAB_CAPACITY = b.comment("Fabrica Exo; no nivel MK2 ela guarda cinco vezes isto").defineInRange("factoryCapacity", 200_000, 1000, 400_000_000);
+        FAB_COST = b.comment("FE/t da Fabrica Exo MK1 enquanto monta, alem do que a bancada gasta").defineInRange("factoryCost", 200, 0, 100_000);
+        FAB_COST2 = b.comment("FE/t da Fabrica Exo MK2 enquanto monta").defineInRange("factoryMk2Cost", 1_500, 0, 100_000);
+        SERVER_CAPACITY = b.comment("Servidor").defineInRange("serverCapacity", 500_000, 1000, Integer.MAX_VALUE);
+        SERVER_COST = b.comment("FE/t do servidor ligado").defineInRange("serverCost", 40, 0, Integer.MAX_VALUE);
+        MK4_SERVER = b.comment("Pesquisar a MK4 exige um servidor ligado a bancada").define("mk4NeedsServer", true);
+        LIVE_CABLES = b.comment("Energia e itens aparecem correndo pelos Cabos Exo").define("liveCables", true);
         b.pop().comment("MK4 e reatores").push("nano");
         NANO_TOOLS = b.comment("A mao vazia da MK4 vira ferramenta").define("nanoTools", true);
         ROD_TICKS = b.comment("Ticks que cada Vareta de Combustivel queima").defineInRange("rodLife", 24_000, 1, Integer.MAX_VALUE);
@@ -114,6 +125,12 @@ public final class ExoConfig {
         CHARGER_RANGE = b.comment("Alcance do Carregador sem Fio ate os blocos").defineInRange("chargerRange", 3, 1, 8);
         CHARGER_BLOCKS = b.comment("Nivel a partir do qual o Carregador sem Fio alcanca blocos").defineInRange("chargerBlockLevel", 4, 1, 64);
         b.pop().comment("Jervis").push("jervis_ai");
+        JERVIS_SERVER = b.comment("O Jervis so funciona ao alcance de um servidor ligado").define("jervisNeedsServer", true);
+        JERVIS_RANGE = b.comment("Alcance inicial do servidor, em blocos; os Range Boosters aumentam").defineInRange("serverRange", 1000, 16, 1_000_000);
+        int[] cost = {240, 1_000, 4_000}; for (int i = 0; i < 3; i++) BOOST_COST[i] = b.comment("FE/t a mais com " + (i + 1) + " Range Booster(s) no servidor, antes do ajuste pelos mods").defineInRange("rangeBooster" + (i + 1) + "Cost", cost[i], 0, 1_000_000);
+        BOOST_SCALES = b.comment("O custo dos Range Boosters cresce com os mods de energia instalados e com as dimensoes de mods ao alcance").define("rangeBoosterScalesWithMods", true);
+        BOOST_1 = b.comment("Dimensoes cobertas por inteiro com 1 Range Booster").defineListAllowEmpty("rangeBooster1Dimensions", List.of("minecraft:overworld", "ad_astra:earth_orbit", "ad_astra:moon", "ad_astra:moon_orbit"), () -> "", o -> o instanceof String);
+        BOOST_2 = b.comment("Dimensoes que o segundo acrescenta; o terceiro cobre todas").defineListAllowEmpty("rangeBooster2Dimensions", List.of("minecraft:the_nether", "aether:the_aether", "ad_astra:mars", "ad_astra:mars_orbit", "ad_astra:venus", "ad_astra:venus_orbit", "ad_astra:mercury", "ad_astra:mercury_orbit"), () -> "", o -> o instanceof String);
         ORE_RANGE = b.comment("Alcance do rastreador de minerios, em blocos").defineInRange("oreRange", 40, 4, 96);
         CHEST_RANGE = b.comment("Alcance do radar de encantamentos").defineInRange("enchantRange", 32, 4, 96);
         SEE_CONTAINERS = b.comment("O radar de encantamentos pode olhar dentro de baus").define("seeContainers", true);
@@ -150,6 +167,7 @@ public final class ExoConfig {
         DOCK_CAMERA = c.comment("Camera frontal enquanto a doca veste a armadura").define("dockCamera", true);
         CAMERA_SHAKE = c.define("cameraShake", true);
         GUN_KEYS = c.comment("Com uma arma do TaCZ na mao, as teclas que os dois mods dividem ficam com ela").define("gunKeysFirst", true);
+        HIDE_CAPE = c.comment("Esconde a capa do jogador enquanto ele veste a armadura").define("hideCape", true);
         FIRST_PERSON_ARM = c.comment("Mostra a manopla em primeira pessoa").define("firstPersonGauntlet", true);
         c.pop();
         CLIENT = c.build();

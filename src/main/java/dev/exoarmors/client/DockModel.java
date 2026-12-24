@@ -133,9 +133,12 @@ public final class DockModel implements BlockEntityRenderer<DockBlockEntity> {
     }
     /** Estado da vaga selecionada: carga, casco, pecas, vagas ocupadas e energia da doca. Em operacao, o andamento. */
     static void screen(DockBlockEntity d, PoseStack ps, MultiBufferSource buf, float t, float end, float clock, boolean power) {
-        ps.pushPose(); ps.translate(0, -12.4f / 16, 0); ps.mulPose(Axis.XP.rotationDegrees(-32)); ps.translate(-4.5f / 16, -2.8f / 16, -1.09f / 16); float k = .075f / 16; ps.scale(k, k, k); // 120 x 75
-        Panel q = new Panel(ps, buf); int on = 0xFF7FF4E4, dim = 0xFF3E9C92, off = 0xFF12302E, hot = 0xFFFFC25A;
-        if (!power) { String s = tr("bench.exoarmors.off"); q.text(s, 60 - q.font.width(s) / 2f, 33, 1, 0xFF000000 | Hud.mix(0x5A2A22, 0xE06A50, .5f + .5f * Mth.sin(clock * .15f))); ps.popPose(); return; } // sem energia: so o aviso, em luz fraca
+        if (!Meshes.near(d.getBlockPos(), 28)) return;
+        ps.pushPose(); ps.translate(0, -12.4f / 16, 0); ps.mulPose(Axis.XP.rotationDegrees(-32)); ps.translate(-4.5f / 16, -2.8f / 16, -1.09f / 16); float k = .075f / 16; ps.scale(k, k, k); Canvas.show(d, d.getBlockPos(), ps, buf, (ps2, buf2) -> face(d, new Panel(ps2, buf2), t, end, clock, power)); ps.popPose(); // 120 x 75
+    }
+    private static void face(DockBlockEntity d, Panel q, float t, float end, float clock, boolean power) {
+        int on = 0xFF7FF4E4, dim = 0xFF3E9C92, off = 0xFF12302E, hot = 0xFFFFC25A;
+        if (!power) { String s = tr("bench.exoarmors.off"); q.text(s, 60 - q.font.width(s) / 2f, 33, 1, 0xFF000000 | Hud.mix(0x5A2A22, 0xE06A50, .5f + .5f * Mth.sin(clock * .15f))); return; } // sem energia: so o aviso, em luz fraca
         ItemStack f = d.face(d.selected); SuitType s = Suit.type(f); long fe = 0, max = 0; int dur = 0, dm = 0, n = d.pieces(d.selected), used = 0; for (int i = 0; i < d.bays; i++) if (d.pieces(i) > 0) used++;
         for (int i = 0; i < 4; i++) if (d.cur(i).getItem() instanceof ExoArmorItem a) { ItemStack c = d.cur(i); fe += ExoArmorItem.energy(c); max += a.capacity(c); dur += c.getMaxDamage() - c.getDamageValue(); dm += c.getMaxDamage(); }
         q.fit(s != null ? s.title().getString() : tr("dock.exoarmors.empty", d.selected + 1), 0, 0, 1, 98, on); q.right((d.selected + 1) + "/" + d.bays, 120, 1, .75f, dim); q.fill(0, 11, 120, 12, dim);
@@ -149,7 +152,6 @@ public final class DockModel implements BlockEntityRenderer<DockBlockEntity> {
         } else { q.text(tr("dock.exoarmors.used"), 0, 22, .85f, dim); q.right(used + "/" + d.bays, 120, 22, .85f, on); }
         q.fill(0, 52, 120, 52.6f, off); float e = d.energy.getEnergyStored() / (float) d.energy.getMaxEnergyStored();
         if (d.mode == 0) { q.text(tr("dock.exoarmors.reserve"), 0, 56, .85f, dim); q.right(Hud.fmt(d.energy.getEnergyStored()) + " FE", 120, 56, .85f, e < .05f ? hot : on); q.text(tr("rack.exoarmors.link"), 0, 67, .85f, dim); q.right(tr(d.linked ? "dock.exoarmors.on" : "dock.exoarmors.off"), 120, 67, .85f, d.linked ? on : hot); }
-        ps.popPose();
     }
     private static void row(Panel q, String k, float v, float y, int c, int dim, int off) { q.text(tr(k), 0, y, .85f, dim); q.bar(44, y, 48, 6, v, c, off); q.right(Math.round(v * 100) + "%", 120, y, .85f, c); }
     private static String tr(String k, Object... a) { return net.minecraft.network.chat.Component.translatable(k, a).getString(); }
@@ -200,17 +202,17 @@ public final class DockModel implements BlockEntityRenderer<DockBlockEntity> {
         a.x = bx; a.z = bz; a.y = base; a.yRot = (float) Math.atan2(-dx, -dz);
         u.xRot = (float) Math.atan2(flat, h) - alpha; f.xRot = Mth.PI - elbow;
         float grab = hold ? .1f : .5f + sway * .1f; g.getChild("claw1").zRot = -grab; g.getChild("claw2").zRot = grab;
-        a.render(ps, buf.getBuffer(RenderType.entityCutoutNoCull(tex)), l, OverlayTexture.NO_OVERLAY); if (tex != TEX) a.render(ps, buf.getBuffer(RenderType.eyes(glow)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+        Meshes.draw(a, ps, buf.getBuffer(RenderType.entityCutoutNoCull(tex)), tex, l, -1); if (tex != TEX) Meshes.glow(a, ps, buf.getBuffer(RenderType.eyes(glow)), glow, LightTexture.FULL_BRIGHT, -1);
         if (weld) { // ponta acesa enquanto trava a peca
             float s = .7f + .3f * Mth.sin(clock * 5);
-            if (tex == TEX) a.render(ps, buf.getBuffer(RenderType.eyes(glow)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+            if (tex == TEX) Meshes.glow(a, ps, buf.getBuffer(RenderType.eyes(glow)), glow, LightTexture.FULL_BRIGHT, -1);
             ps.pushPose(); ps.translate(p[0] / 16, p[1] / 16, p[2] / 16); ShieldFx.orb(ps, buf, .11f * s, tex == TEX ? 0xFFB050 : 0x8CFFDC, .9f); ps.popPose();
         }
     }
 
     private static void part(PoseStack ps, MultiBufferSource buf, ModelPart m, int l, boolean glow) {
-        m.render(ps, buf.getBuffer(RenderType.entityCutoutNoCull(TEX)), l, OverlayTexture.NO_OVERLAY);
-        if (glow) m.render(ps, buf.getBuffer(RenderType.eyes(GLOW)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+        Meshes.draw(m, ps, buf.getBuffer(RenderType.entityCutoutNoCull(TEX)), TEX, l, -1);
+        if (glow) Meshes.glow(m, ps, buf.getBuffer(RenderType.eyes(GLOW)), GLOW, LightTexture.FULL_BRIGHT, -1);
     }
     @Override public AABB getRenderBoundingBox(DockBlockEntity d) { return new AABB(d.getBlockPos()).inflate(1.6, 0, 1.6).expandTowards(0, 2.6, 0).expandTowards(0, -3, 0); }
     @Override public int getViewDistance() { return 96; }

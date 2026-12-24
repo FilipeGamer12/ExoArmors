@@ -49,6 +49,14 @@ public class BenchBlockEntity extends BlockEntity implements MenuProvider {
     /** Fila de pedidos; o primeiro esta em andamento. Os materiais saem do estoque quando o pedido entra. */
     private final List<Assembler.Order> orders = new ArrayList<>();
     private int progress, spent;
+    /** Opcao da tela: armaduras prontas vao pelo cabo para uma doca com vaga. */
+    public boolean toDock;
+    /** 0 parada ou montando, 1 sem energia, 2 sem estacao livre, 3 saida cheia. */
+    private int stall; public int state() { return job() == null ? 0 : stall > 0 ? 2 : 1; } public float progress() { Assembler.Job j = job(); return j == null ? 0 : progress / (float) Math.max(1, j.time()); }
+    /** A estacao ligada que serve para este nivel: a que ja trabalha aqui, ou a mais simples que estiver livre. */
+    private FabBlockEntity fab(int tier, boolean any) { if (!(level instanceof ServerLevel l)) return null; return net.get(l, worldPosition).fabs().stream().filter(f -> !f.isRemoved() && f.tier() >= tier && (any || f.free(worldPosition))).min(Comparator.comparingInt((FabBlockEntity f) -> f.free(worldPosition) && !f.job.isEmpty() ? 0 : 1).thenComparingInt(f -> f.powered() ? 0 : 1).thenComparingInt(FabBlockEntity::tier)).orElse(null); }
+    private boolean served(int tier) { return tier <= 0 || !ExoConfig.get(ExoConfig.NEED_STATION) || fab(tier, true) != null; }
+    private boolean online() { if (!ExoConfig.get(ExoConfig.MK4_SERVER)) return true; if (level instanceof ServerLevel l) for (ServerBlockEntity s : net.get(l, worldPosition).servers()) if (s.on) return true; return false; }
     private Assembler.Job job() { return orders.isEmpty() ? null : orders.get(0).jobs.get(0); }
 
     private final ExoNet.Cache net = new ExoNet.Cache();
@@ -71,11 +79,11 @@ public class BenchBlockEntity extends BlockEntity implements MenuProvider {
             return switch (i) {
                 case 0 -> total(false) & 0xFFFF; case 1 -> total(false) >>> 16;
                 case 2 -> total(true) & 0xFFFF; case 3 -> total(true) >>> 16;
-                case 4 -> progress; case 5 -> job() == null ? 0 : job().time(); default -> job() == null ? 0 : Item.getId(job().out().getItem());
+                case 4 -> progress; case 5 -> job() == null ? 0 : job().time(); case 7 -> stall; case 8 -> (toDock ? 1 : 0) | (online() ? 2 : 0) | (fab(1, true) != null ? 4 : 0) | (fab(2, true) != null ? 8 : 0) | (ExoConfig.get(ExoConfig.NEED_STATION) ? 0 : 12); default -> job() == null ? 0 : Item.getId(job().out().getItem());
             };
         }
         public void set(int i, int v) {}
-        public int getCount() { return 7; }
+        public int getCount() { return 9; }
     };
 
     public BenchBlockEntity(BlockPos p, BlockState s) { super(Reg.BENCH_BE.get(), p, s); }
@@ -102,12 +110,13 @@ public class BenchBlockEntity extends BlockEntity implements MenuProvider {
         if (level.getGameTime() % 40 == 0) BenchBlock.widen(level, worldPosition, getBlockState()); // bancadas de antes da 0.6.0 ganham a segunda metade
         if (level.getGameTime() % 5 == 0) publish();
         await();
-        Assembler.Job j = job(); if (j == null) return;
+        Assembler.Job j = job(); if (j == null) { stall = 0; return; }
+        FabBlockEntity f = j.station() > 0 ? fab(j.station(), false) : null; if (j.station() > 0 && f == null && ExoConfig.get(ExoConfig.NEED_STATION)) { stall = 2; return; }
         if (progress < j.time()) {
             int due = (int) ((long) j.energy() * (progress + 1) / j.time()) - spent;
-            if (!pay(due)) return;
-            spent += due; progress++; setChanged();
-            if (level instanceof ServerLevel sl && progress % 6 == 0) {
+            boolean draws = f != null && j.energy() > 0; if (draws && !f.powered()) { stall = 4; return; } if (!pay(due)) { stall = 1; return; } if (draws) f.energy.use(FabBlockEntity.cost(f.tier())); stall = 0; // no criativo a montagem nao custa
+            spent += due; progress++; setChanged(); if (f != null) { f.work(worldPosition, j.out(), progress, j.time()); ExoNet.pulse((ServerLevel) level, worldPosition, f.getBlockPos(), .75f, ItemStack.EMPTY); }
+            if (f == null && level instanceof ServerLevel sl && progress % 6 == 0) {
                 sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, worldPosition.getX() + .5, worldPosition.getY() + 1.05, worldPosition.getZ() + .5, 4, .25, .05, .25, .05);
                 if (progress % 24 == 0) sl.playSound(null, worldPosition, SoundEvents.SMITHING_TABLE_USE, SoundSource.BLOCKS, .35f, 1.4f);
             }
@@ -121,11 +130,19 @@ public class BenchBlockEntity extends BlockEntity implements MenuProvider {
                     if (level.getGameTime() % 10 != 0) return; ItemStack rest = NetCraft.insert((ServerLevel) level, o.home, out.get(0));
                     if (rest.isEmpty()) out.remove(0); else if (rest.getCount() < out.get(0).getCount()) { o.jobs.set(0, new Assembler.Job(rest, j.time(), 0, Map.of(), Map.of())); progress = j.time(); setChanged(); return; }
                 }
-                if (!deliver(out)) return;
+                if (toDock && o.home == null && fits(out.subList(1, out.size())) && ship(out.get(0), o.by, f)) out.remove(0);
+                if (!deliver(out)) { stall = 3; return; }
                 orders.remove(0); level.playSound(null, worldPosition, SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, .6f, 1.6f);
             } else { stash.merge(j.out().getItem(), j.out().getCount(), Integer::sum); o.stash.clear(); o.stash.putAll(stash); o.jobs.remove(0); }
-            progress = spent = 0; changed = true; setChanged();
+            if (f != null) f.finish(); stall = 0; progress = spent = 0; changed = true; setChanged();
         }
+    }
+    /** Manda a peca pelo cabo: Doca MK1 para a MK1, as outras docas para as demais. Falso se nenhuma tem lugar. */
+    private boolean ship(ItemStack s, UUID who, FabBlockEntity f) {
+        if (!(s.getItem() instanceof ExoArmorItem) || !(level instanceof ServerLevel l)) return false; ExoNet.View v = net.get(l, worldPosition); BlockEntity to = null;
+        for (RackBlockEntity r : v.racks()) if (to == null && !r.isRemoved() && r.receive(s, who)) to = r; for (DockBlockEntity d : v.docks()) if (to == null && !d.isRemoved() && d.receive(s, who)) to = d;
+        if (to == null) return false; ExoNet.pulse(l, f == null ? worldPosition : f.getBlockPos(), to.getBlockPos(), 0, s.copy());
+        if (who != null && l.getServer().getPlayerList().getPlayer(who) instanceof ServerPlayer p) p.displayClientMessage(Component.translatable("message.exoarmors.shipped", s.getHoverName()).withColor(0x46D6C4), true); return true;
     }
     /** A fila mudou desde o ultimo envio para a tela. */
     public boolean changed;
@@ -134,6 +151,7 @@ public class BenchBlockEntity extends BlockEntity implements MenuProvider {
         m.forEach((i, n) -> { for (int left = n, k; left > 0; left -= k) { k = Math.min(left, i.getDefaultMaxStackSize()); l.add(new ItemStack(i, k)); } });
         return l;
     }
+    private boolean fits(List<ItemStack> l) { ItemStackHandler t = new ItemStackHandler(OUTPUTS); for (int i = 0; i < OUTPUTS; i++) t.setStackInSlot(i, items.getStackInSlot(OUTPUT + i).copy()); for (ItemStack s : l) if (!ItemHandlerHelper.insertItemStacked(t, s, false).isEmpty()) return false; return true; }
     private boolean deliver(List<ItemStack> l) {
         ItemStackHandler t = new ItemStackHandler(OUTPUTS); for (int i = 0; i < OUTPUTS; i++) t.setStackInSlot(i, items.getStackInSlot(OUTPUT + i).copy());
         for (ItemStack s : l) if (!ItemHandlerHelper.insertItemStacked(t, s, false).isEmpty()) return false;
@@ -160,7 +178,8 @@ public class BenchBlockEntity extends BlockEntity implements MenuProvider {
             int one = r.ingredients().stream().mapToInt(SizedIngredient::count).sum(), k = out != null ? quantity / r.result().getCount() : one == 0 ? 0 : sum / one;
             if (k < 1 || k * r.result().getCount() > r.result().getMaxStackSize() || out != null && quantity % r.result().getCount() != 0 || one * k != sum || !exact(r, k, in)) continue;
             if (r.research().isPresent() && ExoConfig.get(ExoConfig.REQUIRE_RESEARCH) && !known.contains(r.research().get())) continue;
-            if (!simulate) { Assembler.Order o = new Assembler.Order(List.of(new Assembler.Job(r.result().copyWithCount(r.result().getCount() * k), Math.max(1, Math.min(30_000, r.time() * k)), (int) Math.min(Integer.MAX_VALUE, (long) r.energy() * k), new HashMap<>(in), Map.of()))); o.home = home; orders.add(o); changed = true; setChanged(); }
+            if (!served(r.station())) continue;
+            if (!simulate) { Assembler.Order o = new Assembler.Order(List.of(new Assembler.Job(r.result().copyWithCount(r.result().getCount() * k), Math.max(1, Math.min(30_000, r.time() * k)), (int) Math.min(Integer.MAX_VALUE, (long) r.energy() * k), new HashMap<>(in), Map.of(), r.station()))); o.home = home; orders.add(o); changed = true; setChanged(); }
             return true;
         }
         return false;
@@ -256,8 +275,9 @@ public class BenchBlockEntity extends BlockEntity implements MenuProvider {
     private static List<AssemblyRecipe> recipes(Player p) { return p.level().getRecipeManager().getAllRecipesFor(Reg.ASSEMBLY.get()).stream().map(RecipeHolder::value).sorted(Comparator.comparingInt(AssemblyRecipe::order)).toList(); }
     private boolean order(ServerPlayer p, AssemblyRecipe r, int times, boolean quiet) {
         if (orders.size() >= MAX_ORDERS) { if (!quiet) fail(p, "queue"); return false; }
+        if (!served(r.station())) { if (!quiet) fail(p, r.station() == 2 ? "station2" : "station"); return false; }
         List<Assembler.Job> jobs;
-        if (p.isCreative()) jobs = List.of(new Assembler.Job(r.result().copyWithCount(r.result().getCount() * times), 20, 0, Map.of(), Map.of()));
+        if (p.isCreative()) jobs = List.of(new Assembler.Job(r.result().copyWithCount(r.result().getCount() * times), 20, 0, Map.of(), Map.of(), r.station()));
         else {
             List<MaterialSource> src = sources(p); Object2IntOpenHashMap<Item> have = new Object2IntOpenHashMap<>(); src.forEach(s -> s.collect(have));
             jobs = Assembler.plan(r, times, have, recipes(p), q -> q.research().map(i -> Research.unlocked(p, i)).orElse(true), ExoConfig.get(ExoConfig.BENCH_AUTO_PARTS));
@@ -266,11 +286,11 @@ public class BenchBlockEntity extends BlockEntity implements MenuProvider {
             for (Assembler.Job j : jobs) { // anota so o que realmente saiu: uma rede pode recusar no ultimo instante
                 Map<Item, Integer> paid = new HashMap<>(); boolean ok = true;
                 for (var e : j.paid().entrySet()) { int left = e.getValue(); for (MaterialSource s : src) { if (left <= 0) break; left -= s.extract(e.getKey(), left); } if (left < e.getValue()) paid.put(e.getKey(), e.getValue() - left); ok &= left <= 0; }
-                got.add(new Assembler.Job(j.out(), j.time(), j.energy(), paid, j.uses()));
+                got.add(new Assembler.Job(j.out(), j.time(), j.energy(), paid, j.uses(), j.station()));
                 if (!ok) { held(new Assembler.Order(got)).forEach(s -> p.getInventory().placeItemBackInInventory(s)); fail(p, "materials"); return false; }
             }
         }
-        orders.add(new Assembler.Order(jobs)); changed = true; setChanged();
+        Assembler.Order o = new Assembler.Order(jobs); o.by = p.getUUID(); orders.add(o); changed = true; setChanged();
         return true;
     }
     /** Cancela um pedido e devolve o que ele segurava; a energia ja gasta se perde. */
@@ -287,6 +307,7 @@ public class BenchBlockEntity extends BlockEntity implements MenuProvider {
         PlayerData d = Research.of(p);
         if (n == null || d.unlocked.contains(id)) return;
         if (!d.unlocked.containsAll(n.parents())) { fail(p, "parents"); return; }
+        if (n.server() && !online()) { fail(p, "need_server_bench"); return; }
         if (!p.isCreative()) {
             for (var c : n.cost()) if (d.data[c.tier()] < c.amount()) { fail(p, "data"); return; }
             if (pool(false) < n.energy()) { fail(p, "energy"); return; }
@@ -308,7 +329,7 @@ public class BenchBlockEntity extends BlockEntity implements MenuProvider {
     @Override protected void saveAdditional(CompoundTag t, HolderLookup.Provider r) {
         super.saveAdditional(t, r);
         t.putInt("energy", energy.getEnergyStored()); t.put("items", items.serializeNBT(r));
-        ListTag l = new ListTag(); orders.forEach(o -> l.add(o.save(r))); t.put("orders", l); t.putInt("progress", progress); t.putInt("spent", spent);
+        ListTag l = new ListTag(); orders.forEach(o -> l.add(o.save(r))); t.put("orders", l); t.putInt("progress", progress); t.putInt("spent", spent); t.putBoolean("toDock", toDock);
         ListTag k = new ListTag(); known.forEach(i -> k.add(StringTag.valueOf(i.toString()))); t.put("known", k);
     }
     @Override protected void loadAdditional(CompoundTag t, HolderLookup.Provider r) {
@@ -317,7 +338,7 @@ public class BenchBlockEntity extends BlockEntity implements MenuProvider {
         ItemStackHandler old = new ItemStackHandler(INPUTS + OUTPUTS); old.deserializeNBT(r, t.getCompound("items")); // ate a 0.3.1 havia uma saida so
         for (int i = 0; i < Math.min(old.getSlots(), items.getSlots()); i++) items.setStackInSlot(i, old.getStackInSlot(i));
         known.clear(); for (Tag q : t.getList("known", Tag.TAG_STRING)) { ResourceLocation i = ResourceLocation.tryParse(q.getAsString()); if (i != null) known.add(i); }
-        orders.clear(); progress = t.getInt("progress"); spent = t.getInt("spent");
+        orders.clear(); toDock = t.getBoolean("toDock"); progress = t.getInt("progress"); spent = t.getInt("spent");
         for (Tag q : t.getList("orders", Tag.TAG_COMPOUND)) { Assembler.Order o = Assembler.Order.load((CompoundTag) q, r); if (o != null) orders.add(o); }
         ItemStack before = ItemStack.parseOptional(r, t.getCompound("crafting")); int[] j = t.getIntArray("job"); // montagem salva por versao anterior
         if (!before.isEmpty() && j.length == 4) { orders.add(new Assembler.Order(List.of(new Assembler.Job(before, Math.max(1, j[1]), j[2], Map.of(), Map.of())))); progress = j[0]; spent = j[3]; }

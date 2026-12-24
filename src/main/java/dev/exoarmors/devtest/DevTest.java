@@ -36,7 +36,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 /** Roteiro automatico: joga o mod e registra PASS/FAIL. So roda com -Pdevtest=1 e nao entra no jar. */
 @EventBusSubscriber(modid = ExoArmors.ID, value = Dist.CLIENT)
 public final class DevTest {
-    private static final String PART = System.getProperty("exoarmors.devtest", ""); private static final boolean ON = !PART.isEmpty();
+    static final String PART = System.getProperty("exoarmors.devtest", ""); private static final boolean ON = !PART.isEmpty();
     private static final TreeMap<Integer, Runnable> STEPS = new TreeMap<>();
     private static int t = -1, cursor; private static boolean creating;
     static final Minecraft mc = Minecraft.getInstance();
@@ -63,9 +63,10 @@ public final class DevTest {
 
     static { if (PART.equals("21")) DevNext.legacy(); else all(); }
     private static void all() {
+        if (PART.length() < 2 || PART.compareTo("60") < 0) at(1, () -> { ExoConfig.NEED_STATION.set(false); ExoConfig.JERVIS_SERVER.set(false); ExoConfig.MK4_SERVER.set(false); }); // provas de antes da 1.2
         server(60, p -> {
             var rm = p.server.getRecipeManager();
-            check("montagens carregadas: " + rm.getAllRecipesFor(Reg.ASSEMBLY.get()).size(), rm.getAllRecipesFor(Reg.ASSEMBLY.get()).stream().filter(h -> h.id().getNamespace().equals("exoarmors")).count() == 60 + (ModList.get().isLoaded("ad_astra") ? 1 : 0) + (ModList.get().isLoaded("avaritia") ? 1 : 0));
+            check("montagens carregadas: " + rm.getAllRecipesFor(Reg.ASSEMBLY.get()).size(), rm.getAllRecipesFor(Reg.ASSEMBLY.get()).stream().filter(h -> h.id().getNamespace().equals("exoarmors")).count() == 64 + (ModList.get().isLoaded("ad_astra") ? 1 : 0) + (ModList.get().isLoaded("avaritia") ? 1 : 0));
             check("pesquisas", p.registryAccess().registryOrThrow(ResearchNode.KEY).keySet().stream().filter(k -> k.getNamespace().equals("exoarmors")).count() == (ModList.get().isLoaded("avaritia") ? 25 : 24));
             for (String[] m : new String[][]{{"create", "create_plate"}, {"create", "create_servo"}, {"ae2", "ae2_circuit"}, {"ae2", "ae2_nano_link"}, {"refinedstorage", "rs_circuit"}, {"mekanism", "mek_circuit"}, {"mekanism", "mek_scale"}, {"mekanism", "mek_cell"}})
                 check("receita " + m[1] + " (" + (ModList.get().isLoaded(m[0]) ? "mod presente" : "mod ausente") + ")", rm.byKey(ExoArmors.id("compat/" + m[1])).isPresent() == ModList.get().isLoaded(m[0]));
@@ -327,7 +328,8 @@ public final class DevTest {
         if (PART.equals("32")) DevNano.aide();
         if (PART.equals("33")) DevNano.maps();
         if (PART.equals("36")) DevNano.reactorOpen();
-        if (PART.equals("45")) DevFour.sounds(); if (PART.equals("46")) DevFour.drones(); if (PART.equals("47")) DevFour.screens(); if (PART.equals("48")) DevFour.fusion(); if (PART.equals("50")) DevFour.shaders(); if (PART.equals("51")) DevFour.last(); if (PART.equals("52")) DevFive.guns(false); if (PART.equals("55")) DevFive.guns(true); if (PART.equals("53")) DevFive.pipes(); if (PART.equals("54")) DevFive.nets(); if (PART.equals("56")) DevThree.undocked();
+        if (PART.equals("71")) DevBeta.flight(); if (PART.equals("72")) DevBeta.walk(); if (PART.equals("73")) DevBeta.base(); if (PART.equals("89")) DevBeta.flow(); if (PART.equals("79")) DevBeta.cables(); if (PART.equals("85") || PART.equals("86") || PART.equals("87") || PART.equals("88")) DevBeta.glass(); if (PART.equals("80") || PART.equals("81") || PART.equals("84")) DevBeta.same(); if (PART.equals("78")) DevBeta.jade(); if (PART.equals("76") || PART.equals("77")) DevBeta.power();
+        if (PART.equals("45")) DevFour.sounds(); if (PART.equals("46")) DevFour.drones(); if (PART.equals("47")) DevFour.screens(); if (PART.equals("48")) DevFour.fusion(); if (PART.equals("50")) DevFour.shaders(); if (PART.equals("51")) DevFour.last(); if (PART.equals("52")) DevFive.guns(false); if (PART.equals("55")) DevFive.guns(true); if (PART.equals("53")) DevFive.pipes(); if (PART.equals("54")) DevFive.nets(); if (PART.equals("56")) DevThree.undocked(); if (PART.equals("60")) DevSix.facade(); if (PART.equals("61")) DevSix.rackServer(); if (PART.equals("62")) DevSix.station(); if (PART.equals("63")) DevSix.misc(); if (PART.equals("64")) DevSix.jetpack(); if (PART.equals("65")) DevSix.core(); if (PART.equals("66")) DevSix.blocks(); if (PART.equals("70")) DevPerf.run(); if (PART.equals("82") || PART.equals("83")) DevPerf.versus(); if (PART.equals("67")) DevSix.flight(); if (PART.equals("68")) DevSix.punches();
         if (PART.equals("40")) DevThree.docks();
         if (PART.equals("41")) DevThree.power();
         if (PART.equals("42")) DevThree.body();
@@ -343,6 +345,7 @@ public final class DevTest {
         if (PART.equals("8")) DevNew.space();
         if (PART.equals("9")) DevNew.ponder(0, 3);
         if (PART.equals("11")) DevNew.ponder(3, 6);
+        if (PART.equals("74")) DevNew.ponder(8, 10); if (PART.equals("75")) DevNew.ponder(10, 12);
         if (PART.equals("34")) DevNew.ponder(6, 7);
         if (PART.equals("35")) DevNew.ponder(7, 8);
         at(20, () -> { ExoArmors.LOG.info("[DEVTEST] FIM"); mc.stop(); });

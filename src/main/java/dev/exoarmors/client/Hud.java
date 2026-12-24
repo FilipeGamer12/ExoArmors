@@ -135,12 +135,16 @@ public final class Hud {
         return Math.max(1, (float) Math.floor(.75f * real + .01f)) / real;
     }
     /** O capacete da MK1 tem instrumentos de latao no lugar do visor digital. */
-    private static boolean steam() { return SuitType.like(helmet, SuitType.MK1); }
+    static boolean steam() { return SuitType.like(helmet, SuitType.MK1); }
     private static float fade(float a) { return Mth.clamp(a * ExoConfig.get(ExoConfig.HUD_OPACITY).floatValue(), 0, 1); }
     /** Painel translucido com cantos chanfrados. */
     static void panel(GuiGraphics g, int x, int y, int w, int h, int rgb, float a) {
         if (steam()) { Steam.frame(g, Steam.PLATE, x, y, w, h, fade(a)); return; }
         if (neon()) { Neon.plate(g, x, y, w, h, rgb, fade(a)); return; }
+        plain(g, x, y, w, h, rgb, a);
+    }
+    /** O painel do visor da MK2. */
+    static void plain(GuiGraphics g, int x, int y, int w, int h, int rgb, float a) {
         g.fill(x + 2, y, x + w - 2, y + h, alpha(0x070A10, a * .5f)); g.fill(x, y + 2, x + 2, y + h - 2, alpha(0x070A10, a * .5f)); g.fill(x + w - 2, y + 2, x + w, y + h - 2, alpha(0x070A10, a * .5f));
         int c = alpha(rgb, a * .9f);
         g.fill(x, y + 2, x + 1, y + 9, c); g.fill(x + 2, y, x + 9, y + 1, c); g.fill(x + w - 1, y + h - 9, x + w, y + h - 2, c); g.fill(x + w - 9, y + h - 1, x + w - 2, y + h, c);
@@ -156,7 +160,11 @@ public final class Hud {
     public static String fmt(double v) { return v >= 1e9 ? String.format(Locale.ROOT, "%.1fG", v / 1e9) : v >= 1e6 ? String.format(Locale.ROOT, "%.1fM", v / 1e6) : v >= 1e3 ? String.format(Locale.ROOT, "%.1fk", v / 1e3) : String.valueOf((long) v); }
     private static String tr(String k, Object... a) { return Component.translatable("hud.exoarmors." + k, a).getString(); }
 
-    public static void render(GuiGraphics g, DeltaTracker dt) {
+    /** Tudo num lote so: sem isso, o jogo envia cada retangulo e cada texto separadamente. */
+    @SuppressWarnings("deprecation") public static void render(GuiGraphics g, DeltaTracker dt) { together = !Meshes.plain; try { g.drawManaged(() -> paint(g, dt)); } finally { together = false; } }
+    /** O HUD inteiro num lote: trocar de tipo de desenho ja mantem a ordem, entao as placas nao precisam se enviar uma a uma. */
+    static boolean together;
+    private static void paint(GuiGraphics g, DeltaTracker dt) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.options.hideGui || mc.getDebugOverlay().showDebugScreen() || mc.screen instanceof dev.exoarmors.client.screen.HudScreen || !ExoConfig.get(ExoConfig.HUD_ENABLED)) return;
         if (!laidOut) load();
@@ -388,7 +396,7 @@ public final class Hud {
 
     static int flash; // destaca o nome logo apos trocar de habilidade
     static void icon(GuiGraphics g, int i, int x, int y, int size, int rgb, float a) {
-        RenderSystem.enableBlend(); RenderSystem.setShaderColor((rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f, a);
+        g.flush(); RenderSystem.enableBlend(); RenderSystem.setShaderColor((rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f, a);
         g.blit(ICONS, x, y, size, size, i * 12, 0, 12, 12, 204, 12); RenderSystem.setShaderColor(1, 1, 1, 1);
     }
     private static void abilities(GuiGraphics g, LocalPlayer p, int c, float a, float pt) {

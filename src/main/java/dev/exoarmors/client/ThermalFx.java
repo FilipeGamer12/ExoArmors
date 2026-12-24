@@ -38,7 +38,7 @@ public final class ThermalFx {
     /** Para testes: quantas fontes de calor o ultimo quadro desenhou. */
     public static int creatures, blocks, shots; public static float sun;
 
-    static void shaders(RegisterShadersEvent e) { try { e.registerShader(new ShaderInstance(e.getResourceProvider(), ExoArmors.id("heat"), DefaultVertexFormat.NEW_ENTITY), s -> heat = s); e.registerShader(new ShaderInstance(e.getResourceProvider(), ExoArmors.id("thermal"), DefaultVertexFormat.POSITION), s -> view = s); } catch (java.io.IOException x) { ExoArmors.LOG.error("Visao termica sem shader", x); } }
+    static void shaders(RegisterShadersEvent e) { try { e.registerShader(new ShaderInstance(e.getResourceProvider(), ExoArmors.id("light"), DefaultVertexFormat.POSITION_COLOR), s -> Energy.shader = s); e.registerShader(new ShaderInstance(e.getResourceProvider(), ExoArmors.id("heat"), DefaultVertexFormat.NEW_ENTITY), s -> heat = s); e.registerShader(new ShaderInstance(e.getResourceProvider(), ExoArmors.id("thermal"), DefaultVertexFormat.POSITION), s -> view = s); } catch (java.io.IOException x) { ExoArmors.LOG.error("Visao termica sem shader", x); } }
     public static boolean on() { var p = Minecraft.getInstance().player; return p != null && !broken && heat != null && view != null && Suit.state(p).has(SuitState.THERMAL); }
 
     // ------------------------------------------------------------------ o que e quente

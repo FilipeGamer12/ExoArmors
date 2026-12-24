@@ -32,6 +32,7 @@
  },
  "energy": 400000,
  "time": 500,
- "order": 57,
- "research": "exoarmors:mk4_king"
+ "order": 61,
+ "research": "exoarmors:mk4_king",
+ "station": 2
 }

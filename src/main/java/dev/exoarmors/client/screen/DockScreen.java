@@ -76,6 +76,7 @@ public class DockScreen extends AbstractContainerScreen<DockMenu> {
         // ---- abas
         int rx = x + 222;
         if (d.nano() && t == SuitType.MK4 && tab == 1) { boolean h = hover(mx, my, px + 4, y + 22, pw - 8, 15); Ui.button(g, font, px + 4, y + 22, pw - 8, 15, Component.translatable("nano.exoarmors.open"), true, h); if (h) tip = Component.translatable("nano.exoarmors.open.tip"); zones.add(0, new Zone(px + 4, y + 22, pw - 8, 15, () -> minecraft.setScreen(new NanoEditor(menu.pos, this, face)))); }
+        if (t != null && t != SuitType.MK4 && can && tab == 1 && ExoSuitModel.get(t).blockwise()) { boolean h = hover(mx, my, px + 4, y + 22, pw - 8, 15); Ui.button(g, font, px + 4, y + 22, pw - 8, 15, Component.translatable("paint.exoarmors.open"), true, h); if (h) tip = Component.translatable("paint.exoarmors.open.tip"); zones.add(0, new Zone(px + 4, y + 22, pw - 8, 15, () -> minecraft.setScreen(new BlockPainter(menu.pos, this, face)))); }
         String[] tabs = {"storage", "paint", "modules"}; for (int i = 0; i < 3; i++) { int k = i; tab(g, rx + i * 51, y + 4, "screen.exoarmors." + tabs[i], tab == i, mx, my, () -> { tab = k; readHsv(); }); }
         if (tab == 1) painting(g, d, can, rx, y + 24, mx, my); else if (tab == 0) actions(g, d, t, rx, y + 24, mx, my);
         else { modules.draw(g, font, rx, y + 24, i -> d.cur(i), menu.pos, d.mode == 0 && !d.crate, mx, my); if (!modules.tip.isEmpty()) lines = modules.tip; }

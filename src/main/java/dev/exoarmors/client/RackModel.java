@@ -38,8 +38,8 @@ public final class RackModel implements BlockEntityRenderer<RackBlockEntity> {
         boolean any = false; for (int i = 0; i < 4; i++) any |= !d.items.getStackInSlot(i).isEmpty();
         // o traje balanca de leve no gancho; ao ser usado, desce e firma no chao
         float hang = switch (d.mode) { case RackBlockEntity.OPENED -> 1 - Mth.clamp(t / 5, 0, 1); case RackBlockEntity.DRESS -> 0; case RackBlockEntity.UNDRESS -> 0; case RackBlockEntity.CLOSING -> Mth.clamp((t - 18) / 6, 0, 1); default -> 1; }, sway = Mth.sin(clock * .045f) * .012f * hang;
-        frame.render(ps, buf.getBuffer(RenderType.entityCutoutNoCull(TEX)), l, OverlayTexture.NO_OVERLAY);
-        if (power) frame.render(ps, buf.getBuffer(RenderType.eyes(GLOW)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+        Meshes.draw(frame, ps, buf.getBuffer(RenderType.entityCutoutNoCull(TEX)), TEX, l, -1);
+        if (power) Meshes.glow(frame, ps, buf.getBuffer(RenderType.eyes(GLOW)), GLOW, LightTexture.FULL_BRIGHT, -1);
         if (any) {
             ps.pushPose(); ps.translate(0, -(2 + 1.1f * hang) / 16, -RackBlockEntity.HANG); ps.scale(K, K, K); ps.translate(0, -1.501, 0); ps.mulPose(Axis.ZP.rotation(sway)); ps.mulPose(Axis.XP.rotation(sway * .6f));
             shells(suit, i -> !d.items.getStackInSlot(i).isEmpty(), open, ps, buf, l);
@@ -63,8 +63,8 @@ public final class RackModel implements BlockEntityRenderer<RackBlockEntity> {
                 if (arm) m.x += (s.startsWith("right") ? -1 : 1) * o * 2.6f; // os bracos afastam para dar passagem
             }
         }
-        suit.render(ps, buf.getBuffer(RenderType.entityCutoutNoCull(SUIT)), l, OverlayTexture.NO_OVERLAY);
-        suit.render(ps, buf.getBuffer(RenderType.eyes(SUIT_GLOW)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, ExoSuitModel.gray(.55f + .45f * open));
+        Meshes.draw(suit, ps, buf.getBuffer(RenderType.entityCutoutNoCull(SUIT)), SUIT, l, -1);
+        Meshes.glow(suit, ps, buf.getBuffer(RenderType.eyes(SUIT_GLOW)), SUIT_GLOW, LightTexture.FULL_BRIGHT, ExoSuitModel.gray(.55f + .45f * open));
     }
     private void panel(RackBlockEntity d, PoseStack ps, MultiBufferSource buf, boolean power, boolean any, float clock) {
         Font f = Minecraft.getInstance().font;

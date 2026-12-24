@@ -17,7 +17,9 @@ import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.entity.*;
 import net.minecraft.world.level.block.state.*;
 import net.minecraft.world.level.pathfinder.PathComputationType;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.*;
+import net.minecraft.world.phys.shapes.*;
 import net.neoforged.neoforge.capabilities.Capabilities;
 
 /** Cabo Exo: liga a bancada as docas e leva energia entre elas. Tambem aceita FE de qualquer gerador encostado. A Chave Exo muda o que cada lado faz. */
@@ -25,24 +27,30 @@ public class CableBlock extends PipeBlock implements EntityBlock {
     public static final MapCodec<CableBlock> CODEC = simpleCodec(CableBlock::new);
     /** O que um lado faz: aceita energia, esta desligado, puxa do vizinho ou empurra para ele. */
     public static final int AUTO = 0, CUT = 1, PULL = 2, PUSH = 3; public static final String[] MODES = {"auto", "cut", "pull", "push"};
+    /** Fachada por cima: 0 nenhuma, 1 vazada (vidro), 2 opaca. */
+    public static final IntegerProperty COVER = IntegerProperty.create("cover", 0, 2);
     public static final TagKey<Item> WRENCHES = TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath("c", "tools/wrench"));
     public CableBlock(Properties p) {
         super(.15625f, p); BlockState s = defaultBlockState();
         for (Direction d : Direction.values()) s = s.setValue(PROPERTY_BY_DIRECTION.get(d), false);
-        registerDefaultState(s);
+        registerDefaultState(s.setValue(COVER, 0));
     }
     @Override protected MapCodec<? extends PipeBlock> codec() { return CODEC; }
-    @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(NORTH, EAST, SOUTH, WEST, UP, DOWN); }
+    @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(NORTH, EAST, SOUTH, WEST, UP, DOWN, COVER); }
+    @Override protected VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return s.getValue(COVER) > 0 ? Shapes.block() : super.getShape(s, l, p, c); }
+    @Override protected int getLightBlock(BlockState s, BlockGetter l, BlockPos p) { return s.getValue(COVER) == 2 ? 15 : 0; }
+    @Override protected boolean propagatesSkylightDown(BlockState s, BlockGetter l, BlockPos p) { return s.getValue(COVER) < 2; }
+    @Override public SoundType getSoundType(BlockState s, LevelReader l, BlockPos p, net.minecraft.world.entity.Entity e) { return l.getBlockEntity(p) instanceof CableBlockEntity c && c.look != null ? c.look.getSoundType() : super.getSoundType(s, l, p, e); }
     @Override public BlockEntity newBlockEntity(BlockPos p, BlockState s) { return new CableBlockEntity(p, s); }
     @Override public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level l, BlockState s, BlockEntityType<T> t) { return l.isClientSide || t != Reg.CABLE_BE.get() ? null : (lv, p, st, be) -> ((CableBlockEntity) be).tick(); }
 
     public static int mode(BlockGetter l, BlockPos p, Direction d) { return l.getBlockEntity(p) instanceof CableBlockEntity c ? c.mode(d) : AUTO; }
     /** Passa algo entre este cabo e o vizinho daquele lado? */
     static boolean cut(BlockGetter l, BlockPos p, Direction d) { return l.getBlockState(p).getBlock() instanceof CableBlock && mode(l, p, d) == CUT; }
-    private static boolean own(BlockState s) { return s.getBlock() instanceof MachineBlock && !(s.getBlock() instanceof GeneratorBlock) || s.getBlock() instanceof DockPartBlock || s.is(ExoNet.LINKABLE); }
+    private static boolean own(BlockState s) { return s.getBlock() instanceof MachineBlock && !(s.getBlock() instanceof GeneratorBlock) || s.getBlock() instanceof DockPartBlock || FabPartBlock.port(s) || s.is(ExoNet.LINKABLE); }
     private static boolean connects(LevelReader l, BlockPos p, Direction d, BlockState s) {
         BlockPos n = p.relative(d); if (mode(l, p, d) == CUT || cut(l, n, d.getOpposite())) return false;
-        if (s.getBlock() instanceof CableBlock || s.getBlock() instanceof MachineBlock || s.getBlock() instanceof DockPartBlock || s.is(ExoNet.LINKABLE) || ExoNet.conduit(l, n, d.getOpposite())) return true;
+        if (s.getBlock() instanceof CableBlock || s.getBlock() instanceof MachineBlock || s.getBlock() instanceof DockPartBlock || FabPartBlock.port(s) || s.is(ExoNet.LINKABLE) || ExoNet.conduit(l, n, d.getOpposite())) return true;
         return l instanceof Level v && !s.isAir() && v.getCapability(Capabilities.EnergyStorage.BLOCK, n, d.getOpposite()) != null;
     }
     private static BlockState shape(LevelReader l, BlockPos p, BlockState s) {
@@ -54,7 +62,7 @@ public class CableBlock extends PipeBlock implements EntityBlock {
     @Override protected void neighborChanged(BlockState s, Level l, BlockPos p, Block b, BlockPos from, boolean moved) { if (!l.isClientSide) refresh(l, p); }
     static void refresh(Level l, BlockPos p) { ExoNet.changed(); BlockState s = l.getBlockState(p); if (!(s.getBlock() instanceof CableBlock)) return; BlockState n = shape(l, p, s); if (n != s) l.setBlock(p, n, 2); }
     @Override protected void onPlace(BlockState s, Level l, BlockPos p, BlockState o, boolean moved) { super.onPlace(s, l, p, o, moved); ExoNet.changed(); }
-    @Override protected void onRemove(BlockState s, Level l, BlockPos p, BlockState n, boolean moved) { super.onRemove(s, l, p, n, moved); ExoNet.changed(); }
+    @Override protected void onRemove(BlockState s, Level l, BlockPos p, BlockState n, boolean moved) { if (!s.is(n.getBlock()) && !l.isClientSide && l.getBlockEntity(p) instanceof CableBlockEntity c && c.look != null) popResource(l, p, FacadeBlock.item(c.look)); super.onRemove(s, l, p, n, moved); ExoNet.changed(); }
     @Override protected boolean isPathfindable(BlockState s, PathComputationType t) { return false; }
 
     // ------------------------------------------------------------------ chave
@@ -71,6 +79,11 @@ public class CableBlock extends PipeBlock implements EntityBlock {
         c.mode(d, next); refresh(l, p); refresh(l, n); return next;
     }
     @Override protected ItemInteractionResult useItemOn(ItemStack st, BlockState s, Level l, BlockPos p, Player pl, InteractionHand h, BlockHitResult r) {
+        if (st.is(Reg.FACADE.get().asItem()) && l.getBlockEntity(p) instanceof CableBlockEntity c && pl.mayBuild()) {
+            BlockState k = FacadeBlock.look(st, new FacadeBlock.UseOn(pl, h, r)); if (k == null) { if (!l.isClientSide) pl.displayClientMessage(Component.translatable("message.exoarmors.fail.facade_blank").withColor(0xFF6B5A), true); return ItemInteractionResult.sidedSuccess(l.isClientSide); }
+            if (c.look != null) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION; if (l.isClientSide) return ItemInteractionResult.SUCCESS;
+            c.cover(k); st.consume(1, pl); l.playSound(null, p, k.getSoundType().getPlaceSound(), SoundSource.BLOCKS, 1, 1); return ItemInteractionResult.CONSUME;
+        }
         if (!st.is(WRENCHES) || pl.isSecondaryUseActive()) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION; if (l.isClientSide) return ItemInteractionResult.SUCCESS;
         Direction d = side(p, r); int m = cycle(l, p, d); l.playSound(null, p, SoundEvents.COPPER_PLACE, SoundSource.BLOCKS, .8f, 1.1f + m * .15f);
         pl.displayClientMessage(Component.translatable("cable.exoarmors.set", Component.translatable("cable.exoarmors.side." + d.getName()), Component.translatable("cable.exoarmors." + MODES[m])).withColor(new int[]{0x46D6C4, 0x9AA8B6, 0x5AB8FF, 0xFFA04A}[m]), true); return ItemInteractionResult.CONSUME;

@@ -1,8 +1,10 @@
 {
  "parent": "minecraft:block/block",
+ "render_type": "minecraft:cutout",
  "textures": {
   "cable": "exoarmors:block/cable",
   "cable_core": "exoarmors:block/cable_core",
+  "cable_in": "exoarmors:block/cable_in",
   "particle": "exoarmors:block/cable_core"
  },
  "elements": [

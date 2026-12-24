@@ -31,12 +31,16 @@ public final class PonderCompat implements PonderPlugin {
         h.forComponents(ExoArmors.id("nano_dock"), ExoArmors.id("nano_kit"), ExoArmors.id("suit_dock"), ExoArmors.id("nano_core")).addStoryBoard("nanodock", PonderCompat::nanodock);
         h.forComponents(ExoArmors.id("nano_dock"), ExoArmors.id("nano_core")).addStoryBoard("editor", PonderCompat::editor);
         h.forComponents(ExoArmors.id("net_coupler"), ExoArmors.id("exo_cable")).addStoryBoard("network", PonderCompat::network);
+        h.forComponents(ExoArmors.id("fab_station"), ExoArmors.id("fab_kit"), ExoArmors.id("exo_bench")).addStoryBoard("fab", PonderCompat::fab);
+        h.forComponents(ExoArmors.id("jervis_server"), ExoArmors.id("communicator")).addStoryBoard("server", PonderCompat::server);
+        h.forComponents(ExoArmors.id("range_booster"), ExoArmors.id("jervis_server")).addStoryBoard("server", PonderCompat::booster);
+        h.forComponents(ExoArmors.id("facade"), ExoArmors.id("exo_cable"), ExoArmors.id("exo_wrench")).addStoryBoard("network", PonderCompat::facade);
     }
     @Override public void registerTags(PonderTagRegistrationHelper<ResourceLocation> h) {
         ResourceLocation tag = ExoArmors.id("machines");
         h.registerTag(tag).addToIndex().item(Reg.BENCH.get(), true, false).title("ExoArmors").description("Suits, docks and power").register();
         var t = h.addToTag(tag);
-        for (String s : new String[]{"exo_bench", "steam_generator", "exo_cable", "net_coupler", "suit_rack", "dock_kit", "suit_dock", "nano_kit", "nano_dock"}) t.add(ExoArmors.id(s));
+        for (String s : new String[]{"exo_bench", "steam_generator", "exo_cable", "net_coupler", "suit_rack", "dock_kit", "suit_dock", "nano_kit", "nano_dock", "fab_station", "fab_kit", "jervis_server", "range_booster", "communicator", "facade"}) t.add(ExoArmors.id(s));
     }
 
     // ---- auxiliares
@@ -152,6 +156,50 @@ public final class PonderCompat implements PonderPlugin {
         morph(s, c, new Paint(0x7A1C2A, 0xC9CED8, 0xFFC23C, dev.exoarmors.client.NanoModel.demo(1))); say(s, up, 70);
         morph(s, c, new Paint(0x2F5D50, 0xE8DCC0, 0x54E8FF, dev.exoarmors.client.NanoModel.demo(2))); say(s, up, 70);
         s.effects().indicateSuccess(c); say(s, u.vector().centerOf(console).add(0, .6, 0), 70);
+        s.markAsFinished();
+    }
+    private static void fab(SceneBuilder s, SceneBuildingUtil u) {
+        s.title("fab", ""); s.configureBasePlate(0, 0, 9); s.scaleSceneView(.72f); s.showBasePlate(); s.idle(10);
+        BlockPos b = u.grid().at(2, 1, 4), c = u.grid().at(6, 1, 4); Vec3 up = u.vector().centerOf(6, 3, 4);
+        s.world().showSection(u.select().fromTo(5, 1, 3, 7, 4, 5), Direction.DOWN); s.idle(20); say(s, up, 80);
+        s.world().showSection(u.select().fromTo(1, 1, 4, 2, 1, 4), Direction.DOWN); s.idle(8); for (int x = 3; x < 5; x++) { s.world().showSection(u.select().position(x, 1, 4), Direction.DOWN); s.idle(5); }
+        say(s, u.vector().topOf(4, 1, 4), 80);
+        sparks(s, u, b); s.world().modifyBlockEntity(c, FabBlockEntity.class, f -> { f.on = true; f.fill = .8f; }); sparks(s, u, u.grid().at(4, 1, 4)); s.idle(10); say(s, up, 80);
+        click(s, u.vector().topOf(b), piece(SuitType.MK2, 1)); s.world().modifyBlockEntity(c, FabBlockEntity.class, f -> { f.job = piece(SuitType.MK2, 1); f.time = 160; f.done = 0; }); s.overlay().showText(90).text("").pointAt(up).placeNearTarget().attachKeyFrame();
+        for (int i = 1; i <= 40; i++) { float q = i / 40f; s.world().modifyBlockEntity(c, FabBlockEntity.class, f -> f.done = q); s.idle(4); } s.world().modifyBlockEntity(c, FabBlockEntity.class, f -> { f.job = ItemStack.EMPTY; f.done = 0; }); s.effects().indicateSuccess(b); s.idle(25);
+        click(s, up, new ItemStack(Reg.FAB_KIT.get())); s.world().modifyBlock(c, q -> q.setValue(FabBlock.TIER, 2), false); s.effects().indicateSuccess(c); say(s, up, 90);
+        s.markAsFinished();
+    }
+    /** Abre ou fecha a porta das duas metades. */
+    private static void door(SceneBuilder s, BlockPos r, boolean open) { for (int i = 0; i < 2; i++) s.world().modifyBlock(r.above(i), q -> q.setValue(ServerBlock.OPEN, open), false); }
+    private static void server(SceneBuilder s, SceneBuildingUtil u) {
+        s.title("server", ""); s.configureBasePlate(0, 0, 7); s.scaleSceneView(.85f); s.showBasePlate(); s.idle(10);
+        BlockPos r = u.grid().at(1, 1, 3); Vec3 face = u.vector().blockSurface(r.above(), Direction.NORTH);
+        s.world().showSection(u.select().fromTo(1, 1, 3, 1, 2, 3), Direction.DOWN); s.idle(10); s.world().showSection(u.select().fromTo(2, 1, 3, 5, 1, 3), Direction.DOWN); s.idle(12); sparks(s, u, u.grid().at(3, 1, 3)); s.world().modifyBlockEntity(r, ServerBlockEntity.class, b -> { b.on = true; b.nodes = 2; b.energy.set(400_000); }); say(s, face, 80);
+        s.overlay().showControls(face, Pointing.DOWN, 40).rightClick().whileSneaking(); s.idle(15); door(s, r, true); s.idle(15); say(s, face, 70);
+        click(s, face, ItemStack.EMPTY); s.world().modifyBlockEntity(r, ServerBlockEntity.class, b -> b.fns = 1); say(s, face, 90);
+        click(s, face, new ItemStack(Reg.COMMUNICATOR.get())); s.effects().indicateSuccess(r.above()); say(s, face, 90);
+        say(s, u.vector().topOf(5, 1, 3), 80);
+        s.markAsFinished();
+    }
+    private static void booster(SceneBuilder s, SceneBuildingUtil u) {
+        s.title("booster", ""); s.configureBasePlate(0, 0, 7); s.scaleSceneView(.85f); s.showBasePlate(); s.idle(10);
+        BlockPos r = u.grid().at(1, 1, 3); Vec3 face = u.vector().blockSurface(r.above(), Direction.NORTH), top = u.vector().topOf(r.above());
+        s.world().modifyBlockEntity(r, ServerBlockEntity.class, b -> { b.on = true; b.nodes = 2; b.fns = 1; b.energy.set(400_000); }); s.world().showSection(u.select().fromTo(1, 1, 3, 5, 2, 3), Direction.DOWN); s.idle(15); say(s, face, 70);
+        click(s, face, new ItemStack(Reg.BOOSTER.get())); s.effects().indicateSuccess(r.above()); say(s, top, 80);
+        click(s, face, new ItemStack(Reg.BOOSTER.get())); s.effects().indicateSuccess(r.above()); say(s, top, 80);
+        click(s, face, new ItemStack(Reg.BOOSTER.get())); s.effects().indicateSuccess(r.above()); say(s, top, 80);
+        sparks(s, u, u.grid().at(2, 1, 3)); say(s, u.vector().topOf(2, 1, 3), 100);
+        s.markAsFinished();
+    }
+    private static void facade(SceneBuilder s, SceneBuildingUtil u) {
+        s.title("facade", ""); s.configureBasePlate(0, 0, 7); s.scaleSceneView(.85f); s.showBasePlate(); s.idle(10);
+        s.world().showSection(u.select().layersFrom(1), Direction.DOWN); s.idle(12); Vec3 mid = u.vector().topOf(3, 1, 3); say(s, mid, 60);
+        s.overlay().showControls(mid, Pointing.DOWN, 60).withItem(new ItemStack(Items.BRICKS)); say(s, mid, 90);
+        BlockState[] was = new BlockState[1]; s.world().modifyBlock(u.grid().at(3, 1, 3), q -> { was[0] = q; return q; }, false); ItemStack f = new ItemStack(Reg.FACADE.get()); f.set(Reg.COVER.get(), Blocks.BRICKS.defaultBlockState());
+        for (int x = 2; x < 5; x++) { click(s, u.vector().topOf(x, 1, 3), f); s.world().setBlock(u.grid().at(x, 1, 3), Blocks.BRICKS.defaultBlockState(), true); } say(s, mid, 80);
+        s.overlay().showControls(mid, Pointing.DOWN, 60).withItem(new ItemStack(Reg.WRENCH.get())); for (int x = 2; x < 5; x++) s.world().modifyBlock(u.grid().at(x, 1, 3), q -> was[0] == null ? q : was[0], false); say(s, mid, 80);
+        for (int x = 2; x < 5; x++) s.world().setBlock(u.grid().at(x, 1, 3), Blocks.BRICKS.defaultBlockState(), false); s.idle(20);
         s.markAsFinished();
     }
     private static void network(SceneBuilder s, SceneBuildingUtil u) {

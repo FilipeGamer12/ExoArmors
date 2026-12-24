@@ -28,6 +28,7 @@ public class ExoSuitLayer<T extends LivingEntity, M extends HumanoidModel<T>> ex
             }
             m.wound(s.getDamageValue() / (float) Math.max(1, s.getMaxDamage())); m.draw(ps, buf, light, i, glow(s, age), s.hasFoil(), dev.exoarmors.data.Paint.of(s));
         }
+        if (e instanceof net.minecraft.world.entity.player.Player q && Suit.core(e) != null) FlightFx.jets(ps, buf, q, SuitAnim.of(e), getParentModel().rightLeg, getParentModel().leftLeg, pt, age);
         if (e instanceof net.minecraft.world.entity.player.Player q && !e.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).is(Reg.COMMUNICATOR.get()) && Suit.at(e, net.minecraft.world.entity.EquipmentSlot.HEAD) == null && dev.exoarmors.item.CommunicatorItem.curio(q)) { // no Curios: o jogo so desenha o que esta na cabeca
             ps.pushPose(); getParentModel().head.translateAndRotate(ps); net.minecraft.client.renderer.entity.layers.CustomHeadLayer.translateToHead(ps, false); net.minecraft.client.Minecraft.getInstance().getItemRenderer().renderStatic(new ItemStack(Reg.COMMUNICATOR.get()), net.minecraft.world.item.ItemDisplayContext.HEAD, light, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, ps, buf, e.level(), 0); ps.popPose();
         }

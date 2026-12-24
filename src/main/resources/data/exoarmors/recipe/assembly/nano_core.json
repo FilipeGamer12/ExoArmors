@@ -70,6 +70,7 @@
  },
  "energy": 1000000,
  "time": 900,
- "order": 31,
- "research": "exoarmors:mk4_frame"
+ "order": 35,
+ "research": "exoarmors:mk4_frame",
+ "station": 2
 }

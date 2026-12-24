@@ -141,23 +141,28 @@ public final class NanoModel {
         return s;
     }
     /** Desenha uma parte do corpo na posicao atual do PoseStack, em unidades do modelo. */
-    public void draw(PoseStack ps, MultiBufferSource buf, int region, int light, float glow, Look k) {
-        List<Piece> l = regions[region]; if (l.isEmpty()) return; float vis = 1 - k.cloak * .88f; boolean clear = k.cloak > .01f; int col = (int) (255 * vis) << 24 | 0xFFFFFF;
-        emit(ps, buf.getBuffer(clear ? RenderType.entityTranslucent(skin.base) : RenderType.entityCutoutNoCull(skin.base)), l, light, col, k, false);
-        float shine = Mth.clamp(glow, 0, 1) * (1 - k.cloak * .8f); if (shine > 0) { int n = (int) (255 * shine); emit(ps, buf.getBuffer(RenderType.eyes(skin.glow)), l, LightTexture.FULL_BRIGHT, 0xFF000000 | n << 16 | n << 8 | n, k, true); }
+    public void draw(PoseStack ps, MultiBufferSource buf, int region, int light, float glow, Look k) { body(ps, buf, region, light, k); shine(ps, buf, region, glow, k); }
+    /** As duas camadas em separado: quem desenha varias partes manda todos os corpos e depois todas as luzes, em dois lotes so. */
+    void body(PoseStack ps, MultiBufferSource buf, int region, int light, Look k) {
+        List<Piece> l = regions[region]; if (l.isEmpty()) return; float vis = 1 - k.cloak * .88f; boolean clear = k.cloak > .01f;
+        if (clear && Meshes.packs && Meshes.world) { if (k.cloak > .3f) emit(ps, Energy.to(buf), l, light, (int) (255 * vis * .45f) << 24 | 0x9FC4D2, k, false); else emit(ps, buf.getBuffer(RenderType.entityCutoutNoCull(skin.base)), l, light, -1, k, false); return; } // com shaders, um vulto de luz: alguns pacotes nao deixam a armadura transparente
+        emit(ps, buf.getBuffer(clear ? RenderType.entityTranslucent(skin.base) : RenderType.entityCutoutNoCull(skin.base)), l, light, (int) (255 * vis) << 24 | 0xFFFFFF, k, false);
+    }
+    void shine(PoseStack ps, MultiBufferSource buf, int region, float glow, Look k) {
+        List<Piece> l = regions[region]; float shine = Mth.clamp(glow, 0, 1) * (1 - k.cloak * .8f); if (l.isEmpty() || shine <= 0 || Meshes.shadow()) return; int n = (int) (255 * shine); emit(ps, buf.getBuffer(RenderType.eyes(skin.glow)), l, LightTexture.FULL_BRIGHT, 0xFF000000 | n << 16 | n << 8 | n, k, true);
     }
     /** Blocos nascendo ainda sao so luz: some conforme ganham corpo. */
     public void forming(PoseStack ps, MultiBufferSource buf, int region, int rgb, Look k) {
         VertexConsumer v = null; var m = ps.last().pose();
-        for (Piece q : regions[region]) { float s = scale(q, k); if (s <= .02f || s >= .98f) continue; if (v == null) v = buf.getBuffer(ShieldFx.ENERGY); int c = (int) (200 * (1 - s)) << 24 | ShieldFx.mixWhite(rgb, .35f); for (int[] f : QUAD) for (int i : f) { Vector3f o = q.corner[i]; v.addVertex(m, (q.center.x + o.x * (s * 1.12f + .05f)) / 16, (q.center.y + o.y * (s * 1.12f + .05f)) / 16, (q.center.z + o.z * (s * 1.12f + .05f)) / 16).setColor(c); } }
+        for (Piece q : regions[region]) { float s = scale(q, k); if (s <= .02f || s >= .98f) continue; if (v == null) v = Energy.to(buf); int c = (int) (200 * (1 - s)) << 24 | ShieldFx.mixWhite(rgb, .35f); for (int[] f : QUAD) for (int i : f) { Vector3f o = q.corner[i]; v.addVertex(m, (q.center.x + o.x * (s * 1.12f + .05f)) / 16, (q.center.y + o.y * (s * 1.12f + .05f)) / 16, (q.center.z + o.z * (s * 1.12f + .05f)) / 16).setColor(c); } }
     }
     private void emit(PoseStack ps, VertexConsumer vc, List<Piece> l, int light, int color, Look k, boolean glowing) {
-        var pose = ps.last(); Matrix4f m = pose.pose(); float t = 1f / skin.size; Vector3f p = new Vector3f(), n = new Vector3f();
+        var pose = ps.last(); Matrix4f m = pose.pose(); float t = 1f / skin.size; Vector3f p = new Vector3f(), n = new Vector3f(); boolean back = k.cloak <= .01f && Meshes.culls();
         for (Piece q : l) {
             if (glowing && !shines(q.box)) continue; float s = scale(q, k); if (s <= .02f) continue; int u = q.u, v = q.v, w = q.pw, h = q.ph, d = q.pd;
             for (int f = 0; f < 6; f++) {
                 int x0, y0, fw, fh; switch (f) { case 0 -> { x0 = u + d; y0 = v; fw = w; fh = d; } case 1 -> { x0 = u + d + w; y0 = v; fw = w; fh = d; } case 2 -> { x0 = u; y0 = v + d; fw = d; fh = h; } case 3 -> { x0 = u + d; y0 = v + d; fw = w; fh = h; } case 4 -> { x0 = u + d + w; y0 = v + d; fw = d; fh = h; } default -> { x0 = u + 2 * d + w; y0 = v + d; fw = w; fh = h; } }
-                pose.transformNormal(q.normal[f], n); int[] c = QUAD[f];
+                pose.transformNormal(q.normal[f], n); int[] c = QUAD[f]; if (back) { Vector3f e = q.corner[c[0]]; m.transformPosition((q.center.x + e.x * s) / 16, (q.center.y + e.y * s) / 16, (q.center.z + e.z * s) / 16, p); if (n.dot(p) > .0005f) continue; }
                 for (int i = 3; i >= 0; i--) { Vector3f o = q.corner[c[i]]; m.transformPosition((q.center.x + o.x * s) / 16, (q.center.y + o.y * s) / 16, (q.center.z + o.z * s) / 16, p);
                     vc.addVertex(p.x, p.y, p.z, color, (x0 + (i == 1 || i == 2 ? fw : 0)) * t, (y0 + (i >= 2 ? fh : 0)) * t, OverlayTexture.NO_OVERLAY, light, n.x, n.y, n.z); }
             }

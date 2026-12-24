@@ -44,7 +44,20 @@ import net.neoforged.neoforge.network.PacketDistributor;
 public final class JervisServer {
     public static final int ORE = 0, ENCHANTED = 1, PLACES = 2, MARK = 3, UNMARK = 4, SITE = 5, TOGGLE = 6, BUTLER = 7, SLOT = 8, ITEM = 9, STATUS = 10, THREATS = 11, CLEAR = 12, ALERT = 13;
     /** No capacete como modulo, ou no ouvido pelo Comunicador. */
-    public static boolean on(Player p) { return Modules.active(p, SuitModule.JERVIS) > 0 || CommunicatorItem.worn(p); }
+    public static boolean on(Player p) { return carried(p) && !unlinked(p) && JervisFn.CORE.in(Research.of(p).jervis.link); }
+    /** Este servidor de casa sabe fazer isso e alcanca o jogador? */
+    public static boolean can(Player p, JervisFn f) { return on(p) && f.in(Research.of(p).jervis.link); }
+    /** Confere quem atende o jogador e avisa quando o sinal cai ou volta. */
+    public static void link(ServerPlayer p) {
+        Jervis j = Research.of(p).jervis; int now = !module(p) && CommunicatorItem.worn(p) ? comm(p) : ServerData.reach(p, null); /* sem nada vestido, ja deixa pronto para responder na hora */ if (now == j.link) return; boolean had = JervisFn.CORE.in(j.link), has = JervisFn.CORE.in(now); j.link = now; Net.syncData(p);
+        if (had != has && carried(p) && p.tickCount > 100) p.displayClientMessage(t(has ? "link.on" : "link.off").copy().withColor(has ? 0xFFD27A : 0xFF6B5A), true);
+    }
+    public static boolean carried(Player p) { return module(p) || CommunicatorItem.worn(p); }
+    private static boolean module(Player p) { return Modules.active(p, SuitModule.JERVIS) > 0; }
+    /** O Comunicador so fala com o servidor a que foi vinculado. */
+    private static int comm(ServerPlayer p) { GlobalPos g = CommunicatorItem.link(p); return g == null && ExoConfig.get(ExoConfig.JERVIS_SERVER) ? 0 : ServerData.reach(p, g); }
+    /** Falta vincular o Comunicador? */
+    public static boolean unlinked(Player p) { return ExoConfig.get(ExoConfig.JERVIS_SERVER) && !module(p) && CommunicatorItem.worn(p) && CommunicatorItem.link(p) == null; }
     private static Component t(String k, Object... a) { return Component.translatable("jervis.exoarmors." + k, a); }
     static void say(ServerPlayer p, int tone, Component... l) { if (Research.of(p).jervis.has(Jervis.VOICE)) PacketDistributor.sendToPlayer(p, new Net.JervisSay(List.of(l), tone)); }
     private static void report(ServerPlayer p, List<Component> l) { PacketDistributor.sendToPlayer(p, new Net.JervisSay(l, 1)); }
@@ -54,13 +67,15 @@ public final class JervisServer {
 
     public static void act(ServerPlayer p, int action, String arg, int n) {
         Jervis j = Research.of(p).jervis; boolean live = on(p);
-        if (action == TOGGLE) { int f = n & 0xFF; if (Integer.bitCount(f) == 1) { j.flip(f); if (f == Jervis.GUARD) say(p, 1, t(!j.has(f) ? "guard.off" : Suit.core(p) == null ? "guard.unarmed" : "guard.on")); Net.syncData(p); } return; }
+        if (action == TOGGLE) { int f = n & 0xFF; if (Integer.bitCount(f) == 1) { j.flip(f); if (f == Jervis.GUARD && !can(p, JervisFn.GUARD)) { j.flip(f); say(p, 2, t("fn.locked", JervisFn.GUARD.title())); return; } if (f == Jervis.GUARD) say(p, 1, t(!j.has(f) ? "guard.off" : Suit.core(p) == null ? "guard.unarmed" : "guard.on")); Net.syncData(p); } return; }
         if (action == ALERT) { if (Integer.bitCount(n) == 1 && (n & JervisAlerts.ALL) != 0) { j.alerts ^= n; Net.syncData(p); } return; }
         if (action == SLOT) { if (n >= 0 && n < 36) { j.slots ^= 1L << n; Net.syncData(p); } return; }
         if (action == ITEM) { ResourceLocation id = ResourceLocation.tryParse(arg); Item i = id == null ? Items.AIR : BuiltInRegistries.ITEM.get(id); if (i != Items.AIR && !j.items.remove(i) && j.items.size() < Jervis.ITEMS) j.items.add(i); Net.syncData(p); return; }
         if (action == CLEAR) { j.items.clear(); Net.syncData(p); return; }
         if (action == UNMARK) { if (n >= 0 && n < j.marks.size()) { j.marks.remove(n); Net.syncData(p); } return; }
         if (!live) return;
+        JervisFn need = switch (action) { case ORE -> JervisFn.ORE; case ENCHANTED -> JervisFn.ENCHANT; case PLACES, MARK -> JervisFn.NAV; case BUTLER -> JervisFn.BUTLER; case THREATS -> JervisFn.THREATS; default -> JervisFn.CORE; };
+        if (!can(p, need)) { say(p, 2, t("fn.locked", need.title())); return; }
         switch (action) {
             case ORE -> { ResourceLocation id = ResourceLocation.tryParse(arg); Item i = id == null ? Items.AIR : BuiltInRegistries.ITEM.get(id); if (n == 0 || !(i instanceof BlockItem)) { TRACKING.remove(p); PacketDistributor.sendToPlayer(p, new Net.Blips(0, 0, List.of())); say(p, 0, t("ore.stop")); } else { TRACKING.put(p, i); ores(p, true); } }
             case ENCHANTED -> enchanted(p);
@@ -76,13 +91,14 @@ public final class JervisServer {
 
     // ------------------------------------------------------------------ tick
     static void tick(ServerPlayer p, SuitState s) {
+        if (p.tickCount % 20 == 0) link(p);
         if (p.tickCount % 5 != 0) return; if (p.fallDistance > 12) JervisAlerts.falling(p); if (!on(p)) { TRACKING.remove(p); return; }
         JervisAlerts.tick(p, s); Jervis j = Research.of(p).jervis; if (p.tickCount % 20 == 0) Suit.drain(p, ExoConfig.get(SuitModule.JERVIS.config().cost) * 20);
-        if (p.tickCount % 40 == 0 && TRACKING.containsKey(p)) ores(p, false);
-        if (j.has(Jervis.EMERGENCY)) emergency(p, s);
-        if (p.tickCount % 10 == 0 && j.has(Jervis.THREATS)) watch(p);
-        if (j.has(Jervis.GUARD)) { if (s.guard > 0) s.guard -= 5; else guard(p, s); }
-        if (j.has(Jervis.AUTO) && p.tickCount % 200 == 0) butler(p, true);
+        if (p.tickCount % 40 == 0 && TRACKING.containsKey(p) && can(p, JervisFn.ORE)) ores(p, false);
+        if (j.has(Jervis.EMERGENCY) && can(p, JervisFn.EMERGENCY)) emergency(p, s);
+        if (p.tickCount % 10 == 0 && j.has(Jervis.THREATS) && can(p, JervisFn.THREATS)) watch(p);
+        if (j.has(Jervis.GUARD) && can(p, JervisFn.GUARD)) { if (s.guard > 0) s.guard -= 5; else guard(p, s); }
+        if (j.has(Jervis.AUTO) && can(p, JervisFn.BUTLER) && p.tickCount % 200 == 0) butler(p, true);
     }
 
     // ------------------------------------------------------------------ rastreador de minerios
@@ -92,8 +108,9 @@ public final class JervisServer {
         List<TagKey<Block>> tags = b.builtInRegistryHolder().tags().filter(k -> k.location().getNamespace().equals("c") && k.location().getPath().startsWith("ores/")).toList();
         return s -> { if (s.is(b)) return true; for (var k : tags) if (s.is(k)) return true; return false; };
     }
+    private static int sensors(ServerPlayer p, int r) { return can(p, JervisFn.SENSORS) ? Math.min(128, r * 3 / 2) : r; }
     private static void ores(ServerPlayer p, boolean first) {
-        Item i = TRACKING.get(p); Block b = ((BlockItem) i).getBlock(); int r = ExoConfig.get(ExoConfig.ORE_RANGE); Predicate<BlockState> is = same(b); ServerLevel l = p.serverLevel(); BlockPos c = p.blockPosition(); List<BlockPos> found = new ArrayList<>();
+        Item i = TRACKING.get(p); Block b = ((BlockItem) i).getBlock(); int r = sensors(p, ExoConfig.get(ExoConfig.ORE_RANGE)); Predicate<BlockState> is = same(b); ServerLevel l = p.serverLevel(); BlockPos c = p.blockPosition(); List<BlockPos> found = new ArrayList<>();
         for (int cx = c.getX() - r >> 4; cx <= c.getX() + r >> 4; cx++) for (int cz = c.getZ() - r >> 4; cz <= c.getZ() + r >> 4; cz++) {
             LevelChunk k = l.getChunkSource().getChunkNow(cx, cz); if (k == null) continue; LevelChunkSection[] ss = k.getSections();
             for (int q = 0; q < ss.length; q++) {
@@ -128,9 +145,9 @@ public final class JervisServer {
     private static final int[] COLORS = {0x8A94A0, 0x5AD8FF, 0xC07CFF, 0xFFD23C};
     private static void enchanted(ServerPlayer p) {
         if (!ExoConfig.get(ExoConfig.SEE_CONTAINERS)) { say(p, 2, t("enchant.forbidden")); return; }
-        ServerLevel l = p.serverLevel(); int r = ExoConfig.get(ExoConfig.CHEST_RANGE); List<Net.Blip> out = new ArrayList<>(); int[] n = new int[4]; int looked = 0;
+        ServerLevel l = p.serverLevel(); int r = sensors(p, ExoConfig.get(ExoConfig.CHEST_RANGE)); List<Net.Blip> out = new ArrayList<>(); int[] n = new int[4]; int looked = 0;
         for (BlockEntity be : blocks(l, p.blockPosition(), r)) {
-            if (be instanceof DockBlockEntity || be instanceof RackBlockEntity || be instanceof BenchBlockEntity) continue; List<ItemStack> in = new ArrayList<>(); boolean sealed = false;
+            if (be instanceof DockBlockEntity || be instanceof RackBlockEntity || be instanceof BenchBlockEntity || be instanceof ServerBlockEntity) continue; List<ItemStack> in = new ArrayList<>(); boolean sealed = false;
             if (be instanceof net.minecraft.world.RandomizableContainer q && q.getLootTable() != null) { looked++; if (q.getLootTableSeed() == 0) sealed = true; else in = loot(l, q.getLootTable(), q.getLootTableSeed(), be.getBlockPos().getCenter()); }
             else { IItemHandler h = handler(l, be); if (h == null) continue; looked++; for (int i = 0; i < Math.min(512, h.getSlots()); i++) in.add(h.getStackInSlot(i)); }
             mark(out, n, in, be.getBlockPos(), sealed ? new ItemStack(be.getBlockState().getBlock()) : null);

@@ -39,6 +39,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 public final class SuitServer {
     private static final ResourceLocation MOD_FLY = ExoArmors.id("flight"), MOD_SPEED = ExoArmors.id("speed"), MOD_STEP = ExoArmors.id("step"), MOD_PUNCH = ExoArmors.id("punch");
 
+    /** Agachado com algo na mao, o jogo ignoraria a porta do servidor. */
+    @SubscribeEvent static void door(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock e) { if (e.getEntity().isSecondaryUseActive() && e.getLevel().getBlockState(e.getPos()).getBlock() instanceof dev.exoarmors.block.ServerBlock) { e.setUseBlock(net.neoforged.neoforge.common.util.TriState.TRUE); e.setUseItem(net.neoforged.neoforge.common.util.TriState.FALSE); } }
     // ------------------------------------------------------------------ teclas
     public static void input(ServerPlayer p, Net.Key k, boolean on) {
         SuitState s = Suit.state(p);
@@ -98,10 +100,10 @@ public final class SuitServer {
     static void setFlight(ServerPlayer p, SuitState s, boolean on) {
         s.set(SuitState.FLIGHT, on); if (!on) s.set(SuitState.BOOST, false);
         modifier(p, NeoForgeMod.CREATIVE_FLIGHT, MOD_FLY, on ? 1 : 0, AttributeModifier.Operation.ADD_VALUE);
+        if (on && p.onGround()) { p.setDeltaMovement(p.getDeltaMovement().x, .55, p.getDeltaMovement().z); p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket(p)); } // antes do aviso de voo: no chao, o cliente o cancelaria
         p.getAbilities().flying = on;
         p.onUpdateAbilities();
         s.grace = 20;
-        if (on && p.onGround()) push(p, new Vec3(p.getDeltaMovement().x, .55, p.getDeltaMovement().z));
         sound(p, on ? Reg.FLIGHT_START.get() : Reg.FLIGHT_STOP.get(), .7f, 1.1f - .06f * (Suit.core(p) == null ? 1 : Suit.core(p).tier - 1));
         Net.syncState(p);
     }
@@ -161,8 +163,8 @@ public final class SuitServer {
         Item boots = p.getItemBySlot(EquipmentSlot.FEET).getItem();
         if (p.getCooldowns().isOnCooldown(boots)) return;
         if (!Suit.use(p, ExoConfig.get(ExoConfig.STEAM_JUMP_COST))) { tell(p, "energy"); return; }
-        Vec3 l = p.getLookAngle();
-        push(p, new Vec3(l.x * .9, ExoConfig.get(ExoConfig.STEAM_JUMP_POWER), l.z * .9));
+        Vec3 l = Vec3.directionFromRotation(0, p.getYRot()).scale(ExoConfig.get(ExoConfig.STEAM_JUMP_REACH) * Mth.clamp(Math.cos(Math.toRadians(p.getXRot())) * 1.5, 0, 1)); // so olhando bem para cima ele sobe reto
+        push(p, new Vec3(l.x, ExoConfig.get(ExoConfig.STEAM_JUMP_POWER), l.z));
         p.getCooldowns().addCooldown(boots, 50);
         p.serverLevel().sendParticles(ParticleTypes.CLOUD, p.getX(), p.getY(), p.getZ(), 40, .4, .1, .4, .12);
         sound(p, SoundEvents.FIRE_EXTINGUISH, 1, .6f);
@@ -188,11 +190,6 @@ public final class SuitServer {
         if (t.primary != null) { s.alternate = !s.alternate; t.primary.use(p, t); Net.fx(p, 2, p.position(), new Vec3(s.alternate ? 1 : 0, 0, 0)); return; }
         if (SuitType.like(t, SuitType.MK1)) {
             boolean over = Research.feature(p, Research.OVERPRESSURE);
-            Vec3 h = hand(p, false);
-            if (!over) for (int i = 0; i < 7; i++) {
-                Vec3 v = look.add(l.random.nextGaussian() * .09, l.random.nextGaussian() * .09, l.random.nextGaussian() * .09).scale(.65);
-                l.sendParticles(ParticleTypes.CLOUD, h.x, h.y, h.z, 0, v.x, v.y, v.z, 1);
-            }
             for (LivingEntity e : l.getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(6.5), e -> e != p && e.isAlive())) {
                 Vec3 d = e.getBoundingBox().getCenter().subtract(p.getEyePosition());
                 if (d.length() > 6.5 || d.normalize().dot(look) < .84 || !p.hasLineOfSight(e)) continue;
@@ -210,12 +207,12 @@ public final class SuitServer {
         Net.fx(p, 2, from, new Vec3(s.alternate ? 1 : 0, 0, 0));
         sound(p, SuitType.like(t, SuitType.MK2) ? Reg.LASER_ION.get() : Reg.LASER_PLASMA.get(), .7f, .95f + l.random.nextFloat() * .1f);
     }
-    /** Com Sobrepressao o jato e so fogo: a cada tick, um leque de chamas, e o que elas alcancam pode pegar fogo. */
-    private static void flames(ServerPlayer p) {
+    /** A cada tick, um leque de chamas. Com Sobrepressao ele fica mais cheio, e o que alcanca pode pegar fogo. */
+    private static void flames(ServerPlayer p, boolean over) {
         ServerLevel l = p.serverLevel(); Vec3 look = p.getLookAngle(), h = hand(p, false); var r = l.random;
-        for (int i = 0; i < 24; i++) { // a particula do jogo ignora blocos: a velocidade e medida para ela se apagar onde bateria
+        for (int i = 0; i < (over ? 24 : 11); i++) { // a particula do jogo ignora blocos: a velocidade e medida para ela se apagar onde bateria
             Vec3 v = look.add(r.nextGaussian() * .085, r.nextGaussian() * .085, r.nextGaussian() * .085).normalize(); double room = l.clip(new ClipContext(h, h.add(v.scale(9)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p)).getLocation().distanceTo(h); v = v.scale(Math.max(.02, room / 21 * (.7 + .3 * r.nextDouble()))); l.sendParticles(ParticleTypes.FLAME, h.x, h.y, h.z, 0, v.x, v.y, v.z, 1); }
-        if (!ExoConfig.get(ExoConfig.FLAMES_IGNITE) || !p.mayBuild() || p.tickCount % 2 != 0) return;
+        if (!over || !ExoConfig.get(ExoConfig.FLAMES_IGNITE) || !p.mayBuild() || p.tickCount % 2 != 0) return;
         Vec3 d = look.add(r.nextGaussian() * .11, r.nextGaussian() * .11, r.nextGaussian() * .11).normalize(), end = h.add(d.scale(7)); BlockHitResult q = l.clip(new ClipContext(p.getEyePosition(), end, ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, p));
         if (q.getType() == HitResult.Type.MISS) q = l.clip(new ClipContext(end, end.add(0, -4, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, p)); if (q.getType() == HitResult.Type.MISS) return; // sem parede no caminho, as chamas caem
         BlockPos at = q.getBlockPos().relative(q.getDirection()); if (!l.isLoaded(at) || !l.mayInteract(p, at) || p.getBoundingBox().inflate(.3).intersects(new AABB(at)) || !net.minecraft.world.level.block.BaseFireBlock.canBePlacedAt(l, at, q.getDirection())) return;
@@ -550,7 +547,7 @@ public final class SuitServer {
         }
         if (s.has(SuitState.THERMAL) && (!canThermal(p) || !payThermal(p))) { s.set(SuitState.THERMAL, false); if (head != null) tell(p, "energy"); }
         if (head != null && !SuitType.like(head, SuitType.MK1) && energy > 0) p.setAirSupply(p.getMaxAirSupply());
-        if (t != null && t.primary == null && s.has(SuitState.FIRING) && SuitType.like(t, SuitType.MK1) && Research.feature(p, Research.OVERPRESSURE) && Suit.energy(p) > 0) flames(p);
+        if (t != null && t.primary == null && s.has(SuitState.FIRING) && SuitType.like(t, SuitType.MK1) && Suit.energy(p) > 0) flames(p, Research.feature(p, Research.OVERPRESSURE));
         if (t != null && s.has(SuitState.FIRING) && s.fireTicks++ % ExoConfig.of(t).primaryCooldown.get() == 0) primary(p, t, ExoConfig.of(t), s);
         ModuleServer.tick(p, t, live); Charger.tick(p); refresh(p); NanoServer.tick(p, s, t); Dome.tick(p, s); JervisServer.tick(p, s);
         if (p.tickCount % 40 == 0 && Suit.full(p)) Awards.give(p, t.key);

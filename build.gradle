@@ -68,6 +68,7 @@ dependencies {
     compileOnly("maven.modrinth:xnet:tTXs7Mnf") { transitive = false }
     compileOnly("maven.modrinth:rftools-base:P5CTfcSd") { transitive = false }
     compileOnly("maven.modrinth:mcjtylib:6g7v21eb") { transitive = false }
+    compileOnly("maven.modrinth:iron-jetpacks:3kRKGQDz") { transitive = false }
 
     // gradlew runClient -Pcompat : abre o jogo com todos os mods tecnicos suportados
     if (project.hasProperty('compat')) {

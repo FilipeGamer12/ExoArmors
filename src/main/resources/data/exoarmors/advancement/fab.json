@@ -1,0 +1,30 @@
+{
+ "display": {
+  "icon": {
+   "id": "exoarmors:fab_station"
+  },
+  "title": {
+   "translate": "advancements.exoarmors.fab"
+  },
+  "description": {
+   "translate": "advancements.exoarmors.fab.desc"
+  },
+  "frame": "task",
+  "background": "exoarmors:textures/block/metal_dark.png",
+  "show_toast": true,
+  "announce_to_chat": false
+ },
+ "criteria": {
+  "done": {
+   "trigger": "minecraft:inventory_changed",
+   "conditions": {
+    "items": [
+     {
+      "items": "exoarmors:fab_station"
+     }
+    ]
+   }
+  }
+ },
+ "parent": "exoarmors:dock"
+}

@@ -48,9 +48,12 @@ public class DockBlockEntity extends BlockEntity {
     public final ItemStackHandler items = new ItemStackHandler(BAYS * 4) {
         @Override protected void onContentsChanged(int s) { sync(); }
         @Override public int getSlotLimit(int s) { return 1; }
-        @Override public boolean isItemValid(int s, ItemStack st) { return mode == 0 && s / 4 < bays && st.getItem() instanceof ExoArmorItem a && slot(a.getEquipmentSlot()) == s % 4; }
+        @Override public boolean isItemValid(int s, ItemStack st) { return mode == 0 && s / 4 < bays && takes(st) && st.getItem() instanceof ExoArmorItem a && slot(a.getEquipmentSlot()) == s % 4; }
         @Override public ItemStack extractItem(int s, int n, boolean sim) { return mode == 0 ? super.extractItem(s, n, sim) : ItemStack.EMPTY; }
     };
+    private static boolean is4(SuitType t) { return t != null && (t == SuitType.MK4 || t.tier >= 4); }
+    /** A MK4 e feita de nanobos: so a Doca MK3 sabe guarda-la. */
+    public boolean takes(ItemStack s) { return nano() || !is4(Suit.type(s)); }
     public int bays = START, selected;
     public final Owner owner = new Owner();
     /** Visao para canos e redes: trancada, ninguem poe nem tira pecas por fora. */
@@ -84,6 +87,8 @@ public class DockBlockEntity extends BlockEntity {
     public ItemStack face(int bay) { if (!get(bay, 1).isEmpty()) return get(bay, 1); for (int i = 0; i < 4; i++) if (!get(bay, i).isEmpty()) return get(bay, i); return ItemStack.EMPTY; }
     public int percent(int bay) { long h = 0, m = 0; for (int i = 0; i < 4; i++) if (get(bay, i).getItem() instanceof ExoArmorItem a) { h += ExoArmorItem.energy(get(bay, i)); m += a.capacity(get(bay, i)); } return m == 0 ? 0 : (int) (100 * h / m); }
 
+    /** Entrega da bancada: guarda numa vaga a peca recem-fabricada. */
+    boolean receive(ItemStack s, UUID who) { if (mode != 0 || !owner.admits(who) || !(s.getItem() instanceof ExoArmorItem) || !store(s, selected)) return false; play(SoundEvents.ARMOR_EQUIP_IRON.value(), .8f, 1.2f); return true; }
     public void sync() {
         setChanged();
         if (level != null && !level.isClientSide) {
@@ -96,7 +101,7 @@ public class DockBlockEntity extends BlockEntity {
         ServerLevel l = (ServerLevel) level;
         if (!checked) { checked = true; DockBlock.fill(level, worldPosition); }
         ExoNet.View v = net.get(l, worldPosition);
-        ExoNet.pull(v, energy, ExoConfig.get(ExoConfig.CABLE_RATE));
+        ExoNet.feed(l, worldPosition, v, energy, ExoConfig.get(ExoConfig.CABLE_RATE));
         if (linked == v.benches().isEmpty()) { linked = !linked; sync(); }
         if (l.getGameTime() % 40 == 0 && owner.refresh()) sync();
         if (mode != 0) { sequence(); return; }
@@ -126,7 +131,7 @@ public class DockBlockEntity extends BlockEntity {
     // ------------------------------------------------------------------ estoque
     /** Guarda uma peca: na vaga pedida, senao junto das irmas, senao em qualquer vaga livre. */
     public boolean store(ItemStack s, int bay) {
-        if (!(s.getItem() instanceof ExoArmorItem a)) return false;
+        if (!(s.getItem() instanceof ExoArmorItem a) || !takes(s)) return false;
         int i = slot(a.getEquipmentSlot());
         for (int pass = 0; pass < 4; pass++) for (int b = 0; b < bays; b++) {
             boolean ok = switch (pass) { case 0 -> b == bay && (pieces(b) == 0 || Suit.type(face(b)) == a.suit); case 1 -> pieces(b) > 0 && Suit.type(face(b)) == a.suit; case 2 -> pieces(b) == 0; default -> true; };
@@ -149,7 +154,7 @@ public class DockBlockEntity extends BlockEntity {
     public void deposit(ServerPlayer p) {
         int n = 0;
         for (int i = 0; i < p.getInventory().items.size(); i++) { ItemStack s = p.getInventory().getItem(i); if (mode == 0 && s.getItem() instanceof ExoArmorItem && store(s, selected)) { p.getInventory().setItem(i, ItemStack.EMPTY); n++; } }
-        for (NanoServer.Held h : NanoServer.cores(p)) if (mode == 0 && NanoStore.of(h.stack()).count() > 0) { ItemStack c = h.stack().copy(); int k = unload(c); if (k > 0) { h.set().accept(c); n += k; } } // MK4 dentro do nucleo tambem conta
+        if (nano()) for (NanoServer.Held h : NanoServer.cores(p)) if (mode == 0 && NanoStore.of(h.stack()).count() > 0) { ItemStack c = h.stack().copy(); int k = unload(c); if (k > 0) { h.set().accept(c); n += k; } } // MK4 dentro do nucleo tambem conta
         if (n == 0) tell(p, "deposit"); else play(SoundEvents.ARMOR_EQUIP_IRON.value(), 1, 1);
     }
     /** Passa as pecas do nucleo para a primeira vaga livre; devolve quantas. */
@@ -166,7 +171,7 @@ public class DockBlockEntity extends BlockEntity {
     }
     /** Nucleo Nano na doca: descarrega a MK4 numa vaga ou, vazio, recolhe a que estiver guardada. */
     public void core(ServerPlayer p, ItemStack core) {
-        if (!ready(p)) return; if (crate) { tell(p, "crate_up"); return; }
+        if (!ready(p)) return; if (crate) { tell(p, "crate_up"); return; } if (!nano() && NanoStore.of(core).count() > 0) { tell(p, "mk4_dock"); return; }
         NanoStore s = NanoStore.of(core);
         if (s.count() == 0) {
             int bay = -1; for (int k = 0; k < bays && bay < 0; k++) { int b = (selected + k) % bays; for (int i = 0; i < 4; i++) if (Suit.type(get(b, i)) == SuitType.MK4) bay = b; }
@@ -217,6 +222,8 @@ public class DockBlockEntity extends BlockEntity {
         if (!nano()) { tell(p, "need_nano_dock"); return; } if (Suit.type(face(selected)) != SuitType.MK4) { tell(p, "need_mk4"); return; }
         paint(p, c, d == null || d.boxes().isEmpty() ? "" : NanoDesigns.get(p.server).add(d));
     }
+    /** Cores bloco a bloco da MK2 e da MK3. */
+    public void skin(ServerPlayer p, Paint c, String s) { SuitType t = Suit.type(face(selected)); if (t == null || t == SuitType.MK4 || t.paint == null || !BlockPaint.valid(s)) return; paint(p, c, s); }
     private void paint(ServerPlayer p, Paint c, String design) {
         if (!ready(p)) return;
         if (crate) { tell(p, "crate_up"); return; }
@@ -239,7 +246,7 @@ public class DockBlockEntity extends BlockEntity {
         if (!ready(p)) return;
         if (!over(p)) { tell(p, "stand"); return; }
         if (crate) { tell(p, "crate_up"); return; }
-        boolean worn = Suit.wearing(p);
+        boolean worn = Suit.wearing(p); if (worn && !nano()) for (EquipmentSlot e : Suit.SLOTS) if (is4(Suit.at(p, e))) { tell(p, "mk4_dock"); return; }
         if (!worn && pieces(selected) == 0 && NanoServer.cores(p).stream().anyMatch(h -> NanoStore.of(h.stack()).count() > 0)) { carried(p); return; }
         if (!worn && pieces(selected) == 0) { tell(p, "bay_empty"); return; }
         int bay = worn ? room(p, t -> true) : selected;
@@ -281,6 +288,7 @@ public class DockBlockEntity extends BlockEntity {
                 ItemStack s = cur(i).copy(); SuitType k = Suit.type(s);
                 if (k == null || k.paint == null) continue;
                 if (design != null && k == SuitType.MK4) { if (design.isEmpty()) s.remove(Reg.DESIGN.get()); else s.set(Reg.DESIGN.get(), design); if (painter != null && level.getPlayerByUUID(painter) instanceof ServerPlayer q) Awards.give(q, "sculpt"); }
+                if (design != null && k != SuitType.MK4 && k == Suit.type(face(selected))) { if (design.isEmpty()) s.remove(Reg.SKIN.get()); else s.set(Reg.SKIN.get(), design); }
                 if (paint.as("").equals(Paint.standard(k))) s.remove(Reg.PAINT.get()); else s.set(Reg.PAINT.get(), paint.as(""));
                 items.setStackInSlot(selected * 4 + i, s);
                 if (painter != null && level.getPlayerByUUID(painter) instanceof ServerPlayer q) { Awards.give(q, "paint"); if (paint.hero()) Awards.give(q, "fan"); }
@@ -334,7 +342,7 @@ public class DockBlockEntity extends BlockEntity {
     }
     @Override public CompoundTag getUpdateTag(HolderLookup.Provider r) {
         CompoundTag t = saveCustomOnly(r); t.putInt("mode", mode); t.putInt("moving", moving); t.putLong("begun", begun); t.putLong("pulse", pulse); t.putBoolean("linked", linked); t.putBoolean("bots", bots); if (mode == ABSORB) { t.putDouble("sx", source.x); t.putDouble("sy", source.y); t.putDouble("sz", source.z); }
-        if (paint != null) { t.putIntArray("paint", new int[]{paint.primary(), paint.secondary(), paint.light()}); t.putString("design", design != null ? design : cur(1).getOrDefault(Reg.DESIGN.get(), "")); }
+        if (paint != null) { t.putIntArray("paint", new int[]{paint.primary(), paint.secondary(), paint.light()}); t.putString("design", design != null ? design : Paint.of(face(selected)).design()); }
         return t;
     }
     @Override public ClientboundBlockEntityDataPacket getUpdatePacket() { return ClientboundBlockEntityDataPacket.create(this); }

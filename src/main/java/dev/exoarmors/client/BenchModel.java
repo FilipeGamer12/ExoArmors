@@ -31,7 +31,7 @@ public final class BenchModel implements BlockEntityRenderer<BenchBlockEntity> {
         float k = .1f / 16, done = b.shown.isEmpty() ? 0 : Math.min(1, b.done + Math.max(0, l.getGameTime() - b.shownAt + pt) / Math.max(1, b.shownTime));
         if (whole) {
             ps.pushPose(); ps.translate((8 - 10.4f) / 16, -23.1f / 16, (11.66f - 8) / 16); ps.scale(k, k, k); // 208 x 102
-            Panel q = new Panel(ps, buf); if (b.fill > 0 || demo) screen(q, ps, buf, b, done, clock, demo); else q.right(tr("bench.exoarmors.off"), 104 + q.font.width(tr("bench.exoarmors.off")) / 2f, 46, 1, 0xFF5A4640);
+            Canvas.show(b, b.getBlockPos(), ps, buf, (ps2, buf2) -> { Panel q = new Panel(ps2, buf2); if (b.fill > 0 || demo) screen(q, ps2, buf2, b, done, clock, demo); else q.right(tr("bench.exoarmors.off"), 104 + q.font.width(tr("bench.exoarmors.off")) / 2f, 46, 1, 0xFF5A4640); });
             ps.popPose();
             ps.pushPose(); ps.translate((8 + 12.9f) / 16, -19.4f / 16, (9.96f - 8) / 16); ps.scale(k, k, k); // medidor de energia, 18 x 68
             Panel e = new Panel(ps, buf); int n = 11; for (int i = 0; i < n; i++) e.fill(0, 68 - i * 6 - 4.5f, 18, 68 - i * 6, i < Math.ceil(b.fill * n - .01f) ? b.fill < .15f ? 0xFFFF6A4A : 0xFF46D6C4 : 0xFF14201F); ps.popPose();

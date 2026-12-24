@@ -26,6 +26,10 @@ public final class Owner {
     /** Pode usar: vestir, guardar, pintar, chamar. */
     public boolean allows(Player p) { return !locked || mine(p) || trusted.containsKey(p.getUUID()) || mate(p) || admin(p); }
     private boolean mate(Player p) { return team != NONE && id != null && (p instanceof ServerPlayer ? FtbTeams.LOADED && FtbTeams.allows(id, p.getUUID(), team == ALLIES) : mates.contains(p.getUUID())); }
+    /** Para quem o Jervis deste servidor trabalha; ser operador nao conta. */
+    boolean serves(ServerPlayer p) { return !locked || id != null && id.equals(p.getUUID()) || trusted.containsKey(p.getUUID()) || mate(p); }
+    /** O mesmo que allows, para um jogador que pode estar fora do jogo. */
+    boolean admits(UUID who) { return !locked || who != null && (who.equals(id) || trusted.containsKey(who) || team != NONE && id != null && FtbTeams.LOADED && FtbTeams.allows(id, who, team == ALLIES)); }
     /** Pode quebrar, converter e mudar quem entra: so o dono. Confiar em alguem nao da a doca a essa pessoa. */
     public boolean rules(Player p) { return !locked || mine(p) || admin(p); }
     public boolean check(ServerPlayer p) {

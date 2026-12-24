@@ -17,7 +17,10 @@ import net.neoforged.neoforge.common.crafting.SizedIngredient;
 
 /** Montagem na bancada: ingredientes + energia + tempo, liberada por uma pesquisa. */
 public record AssemblyRecipe(List<SizedIngredient> ingredients, ItemStack result, int energy, int time, int order,
-                             Optional<ResourceLocation> research) implements Recipe<RecipeInput> {
+                             Optional<ResourceLocation> research, int station) implements Recipe<RecipeInput> {
+    /** Estacao que a montagem exige quando o json nao diz: 0 nenhuma, 1 qualquer uma, 2 so a MK2. */
+    private static int usual(ItemStack s) { return !(s.getItem() instanceof dev.exoarmors.item.ExoArmorItem a) || a.suit.tier < 2 ? 0 : a.suit.tier < 4 ? 1 : 2; }
+    public AssemblyRecipe { if (station < 0) station = usual(result); }
     @Override public boolean matches(RecipeInput in, Level l) { return false; }
     @Override public ItemStack assemble(RecipeInput in, HolderLookup.Provider r) { return result.copy(); }
     @Override public boolean canCraftInDimensions(int w, int h) { return true; }
@@ -55,16 +58,18 @@ public record AssemblyRecipe(List<SizedIngredient> ingredients, ItemStack result
                 Codec.INT.optionalFieldOf("energy", 0).forGetter(AssemblyRecipe::energy),
                 Codec.INT.optionalFieldOf("time", 100).forGetter(AssemblyRecipe::time),
                 Codec.INT.optionalFieldOf("order", 1000).forGetter(AssemblyRecipe::order),
-                ResourceLocation.CODEC.optionalFieldOf("research").forGetter(AssemblyRecipe::research)
+                ResourceLocation.CODEC.optionalFieldOf("research").forGetter(AssemblyRecipe::research),
+                Codec.INT.optionalFieldOf("station", -1).forGetter(AssemblyRecipe::station)
         ).apply(i, AssemblyRecipe::new));
-        static final StreamCodec<RegistryFriendlyByteBuf, AssemblyRecipe> STREAM = StreamCodec.composite(
+        static final StreamCodec<RegistryFriendlyByteBuf, AssemblyRecipe> STREAM = StreamCodec.of((b, r) -> { Serializer.BASE.encode(b, r); b.writeVarInt(r.station); }, b -> { AssemblyRecipe r = Serializer.BASE.decode(b); return new AssemblyRecipe(r.ingredients, r.result, r.energy, r.time, r.order, r.research, b.readVarInt()); });
+        private static final StreamCodec<RegistryFriendlyByteBuf, AssemblyRecipe> BASE = StreamCodec.composite(
                 SizedIngredient.STREAM_CODEC.apply(ByteBufCodecs.list()), AssemblyRecipe::ingredients,
                 ItemStack.STREAM_CODEC, AssemblyRecipe::result,
                 ByteBufCodecs.VAR_INT, AssemblyRecipe::energy,
                 ByteBufCodecs.VAR_INT, AssemblyRecipe::time,
                 ByteBufCodecs.VAR_INT, AssemblyRecipe::order,
                 ByteBufCodecs.optional(ResourceLocation.STREAM_CODEC), AssemblyRecipe::research,
-                AssemblyRecipe::new);
+                (a, b, c, d, e, f) -> new AssemblyRecipe(a, b, c, d, e, f, 0));
         @Override public MapCodec<AssemblyRecipe> codec() { return CODEC; }
         @Override public StreamCodec<RegistryFriendlyByteBuf, AssemblyRecipe> streamCodec() { return STREAM; }
     }

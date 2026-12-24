@@ -33,6 +33,10 @@ public final class Reg {
     static final DeferredRegister.DataComponents COMPONENTS = DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, ExoArmors.ID);
     static final DeferredRegister<AttachmentType<?>> ATTACH = DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, ExoArmors.ID);
     static final DeferredRegister<com.mojang.serialization.MapCodec<? extends net.neoforged.neoforge.common.conditions.ICondition>> CONDITIONS = DeferredRegister.create(net.neoforged.neoforge.registries.NeoForgeRegistries.Keys.CONDITION_CODECS, ExoArmors.ID);
+    public static final Supplier<DataComponentType<net.minecraft.world.level.block.state.BlockState>> COVER = COMPONENTS.registerComponentType("cover", b -> b.persistent(net.minecraft.world.level.block.state.BlockState.CODEC).networkSynchronized(ByteBufCodecs.idMapper(Block.BLOCK_STATE_REGISTRY)));
+    /** O servidor a que um Comunicador responde. */
+    public static final Supplier<DataComponentType<net.minecraft.core.GlobalPos>> SERVER_LINK = COMPONENTS.registerComponentType("server_link", b -> b.persistent(net.minecraft.core.GlobalPos.CODEC).networkSynchronized(net.minecraft.core.GlobalPos.STREAM_CODEC));
+    public static final Supplier<DataComponentType<Integer>> JERVIS_FNS = COMPONENTS.registerComponentType("jervis_functions", b -> b.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
     static { CONDITIONS.register("ender_conduit", () -> dev.exoarmors.compat.ConduitCondition.CODEC); }
     static final DeferredRegister<BlockEntityType<?>> BES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, ExoArmors.ID);
     static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(Registries.ENTITY_TYPE, ExoArmors.ID);
@@ -49,6 +53,8 @@ public final class Reg {
     public static final Supplier<DataComponentType<Modules>> MODULES = COMPONENTS.registerComponentType("modules",
             b -> b.persistent(Modules.CODEC).networkSynchronized(Modules.STREAM));
     public static final Supplier<DataComponentType<String>> DESIGN = COMPONENTS.registerComponentType("design", b -> b.persistent(Codec.STRING).networkSynchronized(ByteBufCodecs.stringUtf8(64)));
+    /** Cores proprias de blocos da MK2 e da MK3 (BlockPaint). */
+    public static final Supplier<DataComponentType<String>> SKIN = COMPONENTS.registerComponentType("skin", b -> b.persistent(Codec.STRING).networkSynchronized(ByteBufCodecs.stringUtf8(BlockPaint.CHARS)));
     public static final Supplier<DataComponentType<Reactor>> REACTOR = COMPONENTS.registerComponentType("reactor", b -> b.persistent(Reactor.CODEC).networkSynchronized(Reactor.STREAM));
     public static final Supplier<DataComponentType<net.minecraft.world.item.component.ItemContainerContents>> REACTOR_ITEMS = COMPONENTS.registerComponentType("reactor_items", b -> b.persistent(net.minecraft.world.item.component.ItemContainerContents.CODEC).networkSynchronized(net.minecraft.world.item.component.ItemContainerContents.STREAM_CODEC));
     public static final Supplier<DataComponentType<Boolean>> FAVORITE = COMPONENTS.registerComponentType("favorite", b -> b.persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL));
@@ -76,7 +82,7 @@ public final class Reg {
     public static final DeferredItem<Item> REINFORCED_PLATE = part("reinforced_plate"), SERVO = part("servo_motor"), PRESSURE_CORE = part("pressure_core"),
             CIRCUIT = part("control_circuit"), CERAMIC = part("ceramic_plate"), THRUSTER = part("ion_thruster"), ION_CELL = part("ion_cell"),
             HEXALLOY = part("hexalloy_scale"), ION_CIRCUIT = part("ion_circuit"), SWARM_CIRCUIT = part("swarm_circuit"), NANO_LINK = part("nano_link"), SWARM_CORE = part("swarm_core"), KIT = tip("dock_kit"), BAY = tip("dock_bay"),
-            AI_CHIP = part("ai_chip"), NANO_BRAIN = part("nano_brain"), FUEL_ROD = own("fuel_rod", dev.exoarmors.item.FuelRodItem::new), NANO_KIT = tip("nano_kit");
+            AI_CHIP = part("ai_chip"), NANO_BRAIN = part("nano_brain"), FUEL_ROD = own("fuel_rod", dev.exoarmors.item.FuelRodItem::new), NANO_KIT = tip("nano_kit"), FAB_KIT = tip("fab_kit"), BOOSTER = own("range_booster", p -> new dev.exoarmors.item.BoosterItem(p.stacksTo(16).rarity(Rarity.RARE)));
     public static final DeferredItem<dev.exoarmors.item.CellItem> COOLANT_CELL = cell("coolant_cell", Reactor.COOLANT, 400), FUEL_CELL = cell("fuel_cell", Reactor.WATER, 25);
     private static DeferredItem<dev.exoarmors.item.CellItem> cell(String n, int size, int rate) { var i = ITEMS.registerItem(n, p -> new dev.exoarmors.item.CellItem(size, rate, p.stacksTo(1))); PARTS.add(i); return i; }
     public static final DeferredItem<Item> COMMUNICATOR = own("communicator", p -> new dev.exoarmors.item.CommunicatorItem(p.stacksTo(1).rarity(Rarity.RARE)));
@@ -124,14 +130,23 @@ public final class Reg {
     public static final DeferredBlock<GeneratorBlock> GENERATOR = BLOCKS.register("steam_generator", () -> new GeneratorBlock(metal().lightLevel(s -> s.getValue(GeneratorBlock.LIT) ? 13 : 0)));
     public static final DeferredBlock<RackBlock> RACK = BLOCKS.register("suit_rack", () -> new RackBlock(metal().lightLevel(s -> s.getValue(RackBlock.PART) == 2 ? 6 : 0).pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
     public static final DeferredBlock<CableBlock> CABLE = BLOCKS.register("exo_cable", () -> new CableBlock(BlockBehaviour.Properties.of().strength(1, 4).sound(SoundType.COPPER).noOcclusion()));
+    public static final DeferredBlock<FacadeBlock> FACADE = BLOCKS.register("facade", () -> new FacadeBlock(BlockBehaviour.Properties.of().strength(1, 4).sound(SoundType.COPPER).noOcclusion().isRedstoneConductor((s, l, p) -> false)));
+    public static final DeferredBlock<ServerBlock> SERVER = BLOCKS.register("jervis_server", () -> new ServerBlock(metal().lightLevel(s -> s.getValue(ServerBlock.OPEN) ? 7 : 4).pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
+    public static final DeferredBlock<FabBlock> FAB = BLOCKS.register("fab_station", () -> new FabBlock(metal().lightLevel(s -> 8).pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
+    public static final DeferredBlock<FabPartBlock> FAB_PART = BLOCKS.register("fab_station_part", () -> new FabPartBlock(metal().lightLevel(s -> s.getValue(FabPartBlock.CELL) >= 27 ? 9 : 0).noLootTable().pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
     static {
+        ITEMS.registerItem("facade", p -> new dev.exoarmors.item.FacadeItem(FACADE.get(), p));
+        for (var b : List.of(SERVER, FAB)) ITEMS.registerItem(b.getId().getPath(), p -> new BlockItem(b.get(), p) { @Override public void appendHoverText(ItemStack s, TooltipContext c, List<Component> t, TooltipFlag f) { t.add(Component.translatable("tooltip.exoarmors." + b.getId().getPath()).withStyle(net.minecraft.ChatFormatting.GRAY)); int n = s.getOrDefault(JERVIS_FNS.get(), 0); if (n != 0) t.add(Component.translatable("tooltip.exoarmors.jervis_server.fns", Integer.bitCount(n), JervisFn.values().length).withColor(0xFFD27A)); } });
         for (var b : List.of(RACK, DOCK, NANO_DOCK, GENERATOR)) ITEMS.registerSimpleBlockItem(b);
         for (var b : List.of(BENCH, CABLE)) ITEMS.registerItem(b.getId().getPath(), p -> new BlockItem(b.get(), p) { @Override public void appendHoverText(ItemStack s, TooltipContext c, List<Component> t, TooltipFlag f) { t.add(Component.translatable("tooltip.exoarmors." + b.getId().getPath()).withStyle(net.minecraft.ChatFormatting.GRAY)); } });
     }
 
     public static final Supplier<BlockEntityType<BenchBlockEntity>> BENCH_BE = BES.register("exo_bench", () -> BlockEntityType.Builder.of(BenchBlockEntity::new, BENCH.get()).build(null));
     public static final Supplier<BlockEntityType<DockBlockEntity>> DOCK_BE = BES.register("suit_dock", () -> BlockEntityType.Builder.of(DockBlockEntity::new, DOCK.get(), NANO_DOCK.get()).build(null));
-    public static final Supplier<BlockEntityType<PartBlockEntity>> PART_BE = BES.register("machine_part", () -> BlockEntityType.Builder.of(PartBlockEntity::new, BENCH.get(), DOCK_PART.get(), NANO_DOCK_PART.get()).build(null));
+    public static final Supplier<BlockEntityType<PartBlockEntity>> PART_BE = BES.register("machine_part", () -> BlockEntityType.Builder.of(PartBlockEntity::new, BENCH.get(), DOCK_PART.get(), NANO_DOCK_PART.get(), SERVER.get(), FAB_PART.get()).build(null));
+    public static final Supplier<BlockEntityType<FacadeBlockEntity>> FACADE_BE = BES.register("facade", () -> BlockEntityType.Builder.of(FacadeBlockEntity::new, FACADE.get()).build(null));
+    public static final Supplier<BlockEntityType<ServerBlockEntity>> SERVER_BE = BES.register("jervis_server", () -> BlockEntityType.Builder.of(ServerBlockEntity::new, SERVER.get()).build(null));
+    public static final Supplier<BlockEntityType<FabBlockEntity>> FAB_BE = BES.register("fab_station", () -> BlockEntityType.Builder.of(FabBlockEntity::new, FAB.get()).build(null));
     public static final Supplier<BlockEntityType<RackBlockEntity>> RACK_BE = BES.register("suit_rack", () -> BlockEntityType.Builder.of(RackBlockEntity::new, RACK.get()).build(null));
     public static final Supplier<BlockEntityType<CableBlockEntity>> CABLE_BE = BES.register("exo_cable", () -> BlockEntityType.Builder.of(CableBlockEntity::new, CABLE.get()).build(null));
     public static final Supplier<BlockEntityType<GeneratorBlockEntity>> GENERATOR_BE = BES.register("steam_generator", () -> BlockEntityType.Builder.of(GeneratorBlockEntity::new, GENERATOR.get()).build(null));
@@ -148,11 +163,12 @@ public final class Reg {
     public static final Supplier<EntityType<OpenSuitEntity>> OPEN_SUIT = ENTITIES.register("open_suit", () -> EntityType.Builder.<OpenSuitEntity>of(OpenSuitEntity::new, MobCategory.MISC).sized(.9f, 2).clientTrackingRange(8).updateInterval(3).fireImmune().build("open_suit"));
     public static final Supplier<RecipeType<AssemblyRecipe>> ASSEMBLY = RECIPES.register("assembly", () -> RecipeType.simple(ExoArmors.id("assembly")));
     public static final Supplier<RecipeSerializer<AssemblyRecipe>> ASSEMBLY_SERIALIZER = SERIALIZERS.register("assembly", AssemblyRecipe.Serializer::new);
+    public static final Supplier<RecipeSerializer<FacadeRecipe>> FACADE_RECIPE = SERIALIZERS.register("facade", () -> new SimpleCraftingRecipeSerializer<>(FacadeRecipe::new));
 
     static {
         TABS.register("main", () -> CreativeModeTab.builder().title(Component.translatable("itemGroup.exoarmors"))
                 .icon(() -> new ItemStack(SUITS.get(SuitType.MK2).get(Type.HELMET).get())).displayItems((p, out) -> {
-                    out.accept(BENCH.get()); out.accept(RACK.get()); out.accept(DOCK.get()); out.accept(NANO_DOCK.get()); out.accept(CABLE.get()); out.accept(GENERATOR.get());
+                    out.accept(BENCH.get()); out.accept(SERVER.get()); out.accept(FAB.get()); out.accept(RACK.get()); out.accept(DOCK.get()); out.accept(NANO_DOCK.get()); out.accept(CABLE.get()); out.accept(FACADE.get()); out.accept(GENERATOR.get());
                     PARTS.forEach(i -> out.accept(i.get()));
                     MODULE.forEach((m, i) -> { if (m.available()) out.accept(i.get()); });
                     out.accept(NANO_CORE.get()); out.accept(dev.exoarmors.item.NanoCoreItem.charged()); out.accept(COOLANT_CELL.get().full()); out.accept(FUEL_CELL.get().full());

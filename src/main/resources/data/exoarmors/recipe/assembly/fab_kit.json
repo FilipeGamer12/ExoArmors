@@ -1,0 +1,33 @@
+{
+ "type": "exoarmors:assembly",
+ "ingredients": [
+  {
+   "item": "exoarmors:nano_brain",
+   "count": 1
+  },
+  {
+   "item": "exoarmors:ai_chip",
+   "count": 2
+  },
+  {
+   "item": "exoarmors:servo_motor",
+   "count": 8
+  },
+  {
+   "item": "exoarmors:hexalloy_scale",
+   "count": 8
+  },
+  {
+   "item": "exoarmors:ion_cell",
+   "count": 4
+  }
+ ],
+ "result": {
+  "id": "exoarmors:fab_kit",
+  "count": 1
+ },
+ "energy": 200000,
+ "time": 300,
+ "order": 34,
+ "research": "exoarmors:nano_theory"
+}

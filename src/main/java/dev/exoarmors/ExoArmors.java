@@ -65,6 +65,10 @@ public class ExoArmors {
         e.registerBlock(Capabilities.EnergyStorage.BLOCK, (l, p, s, b, d) -> l instanceof net.minecraft.server.level.ServerLevel sl && (d == null || dev.exoarmors.block.CableBlock.mode(l, p, d) % 2 == 0) ? dev.exoarmors.block.ExoNet.sink(sl, p, d) : null, Reg.CABLE.get());
         e.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, Reg.GENERATOR_BE.get(), (b, d) -> b.energy);
         e.registerBlockEntity(Capabilities.ItemHandler.BLOCK, Reg.GENERATOR_BE.get(), (b, d) -> b.items);
+        e.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, Reg.SERVER_BE.get(), (b, d) -> b.energy);
+        e.registerBlock(Capabilities.EnergyStorage.BLOCK, (l, p, s, b, d) -> s.getValue(dev.exoarmors.block.ServerBlock.UPPER) && l.getBlockEntity(p.below()) instanceof dev.exoarmors.block.ServerBlockEntity k ? k.energy : null, Reg.SERVER.get());
+        e.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, Reg.FAB_BE.get(), (b, d) -> b.energy);
+        e.registerBlock(Capabilities.EnergyStorage.BLOCK, (l, p, s, b, d) -> (d == null || dev.exoarmors.block.FabPartBlock.port(s)) && l.getBlockEntity(dev.exoarmors.block.FabPartBlock.center(s, p)) instanceof dev.exoarmors.block.FabBlockEntity k ? k.energy : null, Reg.FAB_PART.get());
         Compat.capabilities(e);
     }
 }

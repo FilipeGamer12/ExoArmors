@@ -66,7 +66,7 @@ def mk2():
     h = m['head']
     h.box(-3.9, -7.9, -3.8, 7.8, 7.7, 7.7, 'white', west=[SH, B], east=[SH, B], south=[SH, B]).box(-3.2, -8.5, -3.1, 6.4, .8, 6.5, 'white', top=B).box(-.9, -8.7, -3, 1.8, .4, 6.3, 'cobalt', top=SV)
     h.box(-4.4, -5.3, -.9, .6, 2.9, 2.9, 'grey', west=B).box(3.8, -5.3, -.9, .6, 2.9, 2.9, 'grey', east=B)
-    h.box(-2.5, -4.7, 3.8, 5, 3.5, .6, 'grey', south='vents').box(-3.1, -.5, -3, 6.2, .9, 6, 'dark')
+    h.box(-2.5, -4.7, 3.8, 5, 3.5, .6, 'grey', south='vents').box(-2.8, -.5, -2.2, 5.6, .8, 4.6, 'dark')  # pescoco: recuado, para nao raspar na faixa do peito ao olhar para baixo
     h.box(-3.4, -3.1, -4.4, 6.8, 2.8, .8, 'white', north=[SV, ('mark', OR, .74, .5)]).box(-1.8, -1.7, -4.7, 3.6, 1.3, .5, 'grey', north='vents')
     h.child('visor', (0, -6.6, -3.8)).box(-3.6, 0, -.7, 7.2, 3.1, .9, 'glass', north=('glass', CYAN)).box(-4.15, .1, -.3, .5, 2.9, 2.6, 'glass', west=('glass', CYAN)).box(3.65, .1, -.3, .5, 2.9, 2.6, 'glass', east=('glass', CYAN))
     c = m['body'].child('chest')
@@ -74,7 +74,7 @@ def mk2():
     q = c.child('right_pec', (0, .5, -2.5), (0, 7, 0)); q.box(-4.4, 0, -.4, 4, 3.4, 1.1, 'white', north=[('seam', .3), B]).box(-3.9, 1.5, -.55, 1.9, .4, .3, 'cyan').box(-4.1, 3.55, -.2, 3.6, 1.6, .9, 'white', north=[SV])
     m.twin('right_pec')
     c.box(-.5, .7, -3, 1, 4.8, .8, 'cobalt', north=SH).box(2.1, 4.5, -2.75, 1, .35, .3, 'dark')
-    c.box(-3, 5.5, -1.6, 6, 4.8, 3.2, 'dark')  # miolo do abdomen, atras das frestas
+    c.box(-3.1, 5.5, -1.6, 6.2, 4.8, 3.2, 'dark')  # miolo do abdomen, atras das frestas
     for i in range(3): c.box(-3.4+i*.12, 5.8+i*1.3, -1.9, 6.8-i*.24, 1.1, 3.8, 'dark').box(-1.9+i*.15, 5.8+i*1.3, -2.35, 3.8-i*.3, 1.1, .6, 'white', north=SV)
     j = c.child('pack', (0, .6, 2)); j.box(-3, 0, 0, 6, 5.8, 1.5, 'white', south=[SH, B]).box(-.8, .5, 1.4, 1.6, 4.8, .3, 'cobalt', south=('vline', CYAN, .5, 1))
     for x in (-2.5, .8): j.box(x, 5.7, .1, 1.7, .7, 1.2, 'dark').box(x+.35, 6.2, .3, 1, .4, .8, 'cyan')

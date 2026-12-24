@@ -24,7 +24,7 @@ public class ExoSuitModel extends HumanoidModel<LivingEntity> {
     private static final Map<SuitType, List<String[]>> TREE = new HashMap<>();
 
     public final SuitType suit;
-    public final ResourceLocation texture, glow, layerA, layerB;
+    public final ResourceLocation texture, glow, layerA, layerB, layerC;
     private final Map<ModelPart, Float> rank = new HashMap<>();
     private final Map<String, ModelPart> parts = new HashMap<>();
     private final Map<ModelPart, Integer> slotOf = new LinkedHashMap<>();
@@ -71,7 +71,8 @@ public class ExoSuitModel extends HumanoidModel<LivingEntity> {
         suit = t; texture = skin(t, ""); glow = skin(t, "_glow");
         boolean tint = t.paint != null && Files.exists(at(owner(t, "textures/suit/" + t.id + "_a.png").key.getNamespace(), "textures/suit/" + owner(t, "textures/suit/" + t.id + "_a.png").id + "_a.png")); layerA = tint ? skin(t, "_a") : null; layerB = tint ? skin(t, "_b") : null;
         for (String[] e : TREE.get(t)) parts.put(e[0], (e[1] == null ? root : parts.get(e[1])).getChild(e[0]));
-        parts.forEach((k, v) -> name.put(v, k));
+        parts.forEach((k, v) -> name.put(v, k)); int number = 0; for (String[] e : TREE.get(t)) for (ModelPart.Cube c : ((dev.exoarmors.mixin.ModelPartAccess) (Object) parts.get(e[0])).exoarmors$cubes()) ids.put(c, number++); // a ordem do arquivo numera os blocos
+        layerC = tint && Files.exists(at(owner(t, "textures/suit/" + t.id + "_c.png").key.getNamespace(), "textures/suit/" + owner(t, "textures/suit/" + t.id + "_c.png").id + "_c.png")) ? skin(t, "_c") : null;
         groups = new ModelPart[][]{g("head"), g("chest", "right_arm", "left_arm"), g("waist", "right_thigh", "left_thigh"), g("right_boot", "left_boot")};
         String[][] roots = {{"head"}, {"chest", "right_gauntlet", "left_gauntlet"}, {"waist", "right_thigh", "left_thigh"}, {"right_boot", "left_boot"}};
         Map<String, String> up = new HashMap<>();
@@ -129,7 +130,7 @@ public class ExoSuitModel extends HumanoidModel<LivingEntity> {
         float wing = SuitAnim.l(pt, a.wingsO, a.wings), boost = SuitAnim.l(pt, a.boostO, a.boost), fire = SuitAnim.l(pt, a.fireO, a.fire);
         float slam = SuitAnim.l(pt, a.slamO, a.slam), kr = SuitAnim.l(pt, a.kickRO, a.kickR), kl = SuitAnim.l(pt, a.kickLO, a.kickL);
         float head0 = SuitAnim.l(pt, a.assembleO[0], a.assemble[0]), kneel = a.landing(pt);
-        if (kneel > 0) { knee(p("right_boot"), kneel * .72f); knee(p("left_boot"), kneel * 1.42f); }
+        if (kneel > 0) { knee(p("right_boot"), kneel * .72f); knee(p("left_boot"), kneel * 1.42f); } else if (wing > .01f && a != SuitAnim.IDLE) { knee(p("right_boot"), a.knee(true, pt)); knee(p("left_boot"), a.knee(false, pt)); }
         switch (suit.base.id) {
             case "mk1" -> {
                 p("needle").zRot = -.9f + Mth.sin(age * .13f) * .12f + Mth.sin(age * .9f) * .04f + fire * 1.6f + slam;
@@ -198,30 +199,44 @@ public class ExoSuitModel extends HumanoidModel<LivingEntity> {
         if (part.endsWith("thigh") || part.endsWith("boot")) (part.startsWith("right") ? rightLeg : leftLeg).visible = true;
         passes(ps, buf, light, glowPower, false, paint);
     }
+    /** Uma peca ainda na estacao: a casca primeiro, depois cada placa, ate done chegar a 1. */
+    void built(PoseStack ps, MultiBufferSource buf, int light, int slot, float done, Paint paint) {
+        neutral(); List<ModelPart> off = new ArrayList<>(); for (var e : slotOf.entrySet()) if (e.getValue() == slot && !SHELLS.contains(name.get(e.getKey())) && rank.get(e.getKey()) * .92f + .04f > done && e.getKey().visible) { e.getKey().visible = false; off.add(e.getKey()); }
+        draw(ps, buf, light, slot, Math.max(0, done * 4 - 3), false, paint); for (ModelPart m : off) m.visible = true;
+    }
     private void hideAll() {
         head.visible = body.visible = rightArm.visible = leftArm.visible = rightLeg.visible = leftLeg.visible = false;
         for (String n : new String[]{"chest", "waist", "right_thigh", "left_thigh", "right_boot", "left_boot"}) p(n).visible = false;
     }
     /** As camadas pintaveis sao tons de cinza relativos a 80% da cor, para sobrar brilho nas quinas. */
-    private static int tint(int c) { return 0xFF000000 | Math.min(255, (c >> 16 & 255) * 5 / 4) << 16 | Math.min(255, (c >> 8 & 255) * 5 / 4) << 8 | Math.min(255, (c & 255) * 5 / 4); }
+    static int tint(int c) { return 0xFF000000 | Math.min(255, (c >> 16 & 255) * 5 / 4) << 16 | Math.min(255, (c >> 8 & 255) * 5 / 4) << 8 | Math.min(255, (c & 255) * 5 / 4); }
     private int glowColor(float p, Paint paint) {
         if (layerA == null) return gray(p);
         float k = Mth.clamp(p, 0, 1); int c = paint.light();
         return 0xFF000000 | (int) ((c >> 16 & 255) * k) << 16 | (int) ((c >> 8 & 255) * k) << 8 | (int) ((c & 255) * k);
     }
+    private final Map<ModelPart.Cube, Integer> ids = new IdentityHashMap<>();
+    /** Um bloco do modelo, onde ele esta na pose neutra, em blocos. */
+    public record Block(int id, String part, org.joml.Matrix4f pose, float x, float y, float z, float w, float h, float d) {
+        public org.joml.Vector3f at(float u, float v, float t) { return pose.transformPosition((x + w * u) / 16, (y + h * v) / 16, (z + d * t) / 16, new org.joml.Vector3f()); }
+        public org.joml.Vector3f center() { return at(.5f, .5f, .5f); } public float volume() { return w * h * d; }
+    }
+    /** Esta armadura tem a textura que o editor de cores usa. */
+    public boolean blockwise() { return layerC != null; }
+    public List<Block> blocks() { List<Block> l = new ArrayList<>(); for (ModelPart m : roots) collect(m, new PoseStack(), "", l); l.sort(Comparator.comparingInt(Block::id)); return l; }
+    private final ModelPart[] roots = {head, body, rightArm, leftArm, rightLeg, leftLeg};
+    private void collect(ModelPart m, PoseStack ps, String in, List<Block> l) {
+        ps.pushPose(); m.translateAndRotate(ps); var a = (dev.exoarmors.mixin.ModelPartAccess) (Object) m; String n = name.getOrDefault(m, in); for (ModelPart.Cube c : a.exoarmors$cubes()) l.add(new Block(ids.get(c), n, new org.joml.Matrix4f(ps.last().pose()), c.minX, c.minY, c.minZ, c.maxX - c.minX, c.maxY - c.minY, c.maxZ - c.minZ)); for (ModelPart k : a.exoarmors$children().values()) if (name.containsKey(k)) collect(k, ps, n, l); ps.popPose();
+    }
     private void passes(PoseStack ps, MultiBufferSource buf, int light, float glowPower, boolean foil, Paint paint) {
-        VertexConsumer base = buf.getBuffer(RenderType.entityCutoutNoCull(texture));
-        renderAll(ps, foil ? VertexMultiConsumer.create(buf.getBuffer(RenderType.armorEntityGlint()), buf.getBuffer(RenderType.entityCutoutNoCull(texture))) : base, light, -1);
-        if (layerA != null) {
-            renderAll(ps, buf.getBuffer(RenderType.entityCutoutNoCull(layerA)), light, tint(paint.primary()));
-            renderAll(ps, buf.getBuffer(RenderType.entityCutoutNoCull(layerB)), light, tint(paint.secondary()));
-        }
-        if (glowPower > 0) renderAll(ps, buf.getBuffer(RenderType.eyes(glow)), LightTexture.FULL_BRIGHT, glowColor(glowPower, paint));
+        int[] skin = layerC == null ? NONE : dev.exoarmors.data.BlockPaint.of(paint.design()); boolean own = skin.length > 0; VertexConsumer v = buf.getBuffer(RenderType.entityCutoutNoCull(texture)); if (foil) v = VertexMultiConsumer.create(buf.getBuffer(RenderType.armorEntityGlint()), buf.getBuffer(RenderType.entityCutoutNoCull(texture)));
+        if (layerA == null || foil) layer(ps, v, texture, light, -1, skin, false); else for (ModelPart m : roots) if (m.visible) Meshes.under(m, ps, v, texture, layerA, layerB, light, ids, skin); if (layerA != null) { layer(ps, buf.getBuffer(RenderType.entityCutoutNoCull(layerA)), layerA, light, tint(paint.primary()), skin, false); layer(ps, buf.getBuffer(RenderType.entityCutoutNoCull(layerB)), layerB, light, tint(paint.secondary()), skin, false); }
+        if (own) layer(ps, buf.getBuffer(RenderType.entityCutoutNoCull(layerC)), layerC, light, -1, skin, true);
+        if (glowPower > 0) { v = buf.getBuffer(RenderType.eyes(glow)); int c = glowColor(glowPower, paint); for (ModelPart m : roots) if (m.visible) Meshes.glow(m, ps, v, glow, LightTexture.FULL_BRIGHT, c); }
     }
+    private static final int[] NONE = {};
+    private void layer(PoseStack ps, VertexConsumer v, ResourceLocation tex, int light, int color, int[] skin, boolean own) { for (ModelPart m : roots) if (m.visible) { if (skin.length == 0) Meshes.draw(m, ps, v, tex, light, color); else Meshes.painted(m, ps, v, tex, light, color, ids, skin, own); } }
     static int gray(float p) { int v = (int) (255 * Mth.clamp(p, 0, 1)); return 0xFF000000 | v << 16 | v << 8 | v; }
-    private void renderAll(PoseStack ps, VertexConsumer vc, int light, int color) {
-        for (ModelPart m : new ModelPart[]{head, body, rightArm, leftArm, rightLeg, leftLeg}) m.render(ps, vc, light, OverlayTexture.NO_OVERLAY, color);
-    }
     public void drawArm(PoseStack ps, MultiBufferSource buf, int light, boolean right, float glowPower, Paint paint) {
         hideAll(); (right ? rightArm : leftArm).visible = true;
         passes(ps, buf, light, glowPower, false, paint);

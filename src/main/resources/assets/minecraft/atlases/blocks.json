@@ -1,0 +1,24 @@
+{
+ "sources": [
+  {
+   "type": "single",
+   "resource": "exoarmors:block/cable_energy"
+  },
+  {
+   "type": "single",
+   "resource": "exoarmors:block/cable_duct"
+  },
+  {
+   "type": "single",
+   "resource": "exoarmors:block/glass1"
+  },
+  {
+   "type": "single",
+   "resource": "exoarmors:block/glass2"
+  },
+  {
+   "type": "single",
+   "resource": "exoarmors:block/glass3"
+  }
+ ]
+}

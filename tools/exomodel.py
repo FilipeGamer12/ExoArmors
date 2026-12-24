@@ -98,6 +98,16 @@ class Model:
             for i in range(3): G[..., i][m] = v[m]
             G[..., 3][m] = 255; self.layers['glow'] = Image.fromarray(np.clip(G, 0, 255).astype(np.uint8), 'RGBA')
             N0 = base.copy(); N0[zones > 0] = 0; N0[m] = (13, 13, 16, 255); self.layers['base'] = Image.fromarray(np.clip(N0, 0, 255).astype(np.uint8), 'RGBA')
+        if self.tints: # folha em cinza de tudo, por bloco: a cor que o jogador der a um bloco vale mesmo onde o metal era fixo
+            C = np.zeros((N, N, 4), np.float32); lum = base[..., :3].mean(-1)
+            for p in self.parts.values():
+                for c in p.cubes:
+                    u, v = c['uv']; w, h, d = c['s']; x0, y0, x1, y1 = int(u*S), int(v*S), int(math.ceil((u+2*(w+d))*S)), int(math.ceil((v+h+d)*S)); m = base[y0:y1, x0:x1, 3] > 0; L = lum[y0:y1, x0:x1]
+                    if not m.any(): continue
+                    k = np.clip(204*(np.clip(L, 0, None)/max(1, np.median(L[m])))**.8, 34, 255); t = C[y0:y1, x0:x1]
+                    for i in range(3): t[..., i][m] = k[m]
+                    t[..., 3][m] = 255
+            self.layers['c'] = Image.fromarray(np.clip(C, 0, 255).astype(np.uint8), 'RGBA')
         self.img = Image.fromarray(np.clip(base, 0, 255).astype(np.uint8), 'RGBA')
         self.glow = Image.fromarray(np.clip(glow, 0, 255).astype(np.uint8), 'RGBA')
 
@@ -253,7 +263,7 @@ class Model:
         d = res/'textures/suit'
         if self.tints:
             self.layers['base'].save(d/f'{self.name}.png')
-            for k in ('a', 'b', 'glow'): self.layers[k].save(d/f'{self.name}_{k}.png')
+            for k in ('a', 'b', 'c', 'glow'): self.layers[k].save(d/f'{self.name}_{k}.png')
         else: self.img.save(d/f'{self.name}.png'); self.glow.save(d/f'{self.name}_glow.png')
 
     # ---------- renderizador ----------
