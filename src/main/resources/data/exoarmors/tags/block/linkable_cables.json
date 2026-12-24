@@ -71,6 +71,18 @@
   {
    "id": "refinedstorage:black_cable",
    "required": false
+  },
+  {
+   "id": "xnet:netcable",
+   "required": false
+  },
+  {
+   "id": "xnet:connector",
+   "required": false
+  },
+  {
+   "id": "xnet:advanced_connector",
+   "required": false
   }
  ]
 }

@@ -11,7 +11,7 @@ public final class ExoConfig {
     public static final ModConfigSpec CLIENT;
 
     public static final class Suit {
-        public IntValue beamTicks, beamCost, beamCooldown, hoverCost, boostCost, capacity, chargeRate, primaryCost, secondaryCost, primaryCooldown, secondaryCooldown, energyPerDamage;
+        public IntValue beamTicks, beamCost, beamCooldown, hoverCost, boostCost, capacity, chargeRate, primaryCost, secondaryCost, primaryCooldown, secondaryCooldown, energyPerDamage, bulletLimit;
         public DoubleValue energyUse, beamDamage, primaryDamage, secondaryDamage, punch, reduction, mineSpeed, moveSpeed, flightSpeed;
         public ConfigValue<String> mineTier;
         public BooleanValue callable;
@@ -25,12 +25,13 @@ public final class ExoConfig {
     public static final IntValue THERMAL_COST, NIGHT_VISION_COST, MINE_COST, SHIELD_COST, STEAM_JUMP_COST, BEAM_CHARGE_TICKS, BEAM3_CHARGE, BEAM3_COST, BEAM3_COOLDOWN, BEAM_RANGE, BEAM_BLOCKS, MAX_DOCKS, DRONE_ORBIT, SHIELD_WINDOW, SHIELD_RESTORE;
     public static final DoubleValue DATA_MULTIPLIER, STEAM_JUMP_POWER, BEAM_DAMAGE, BEAM3_DAMAGE, BEAM_RADIUS, BEAM_HARDNESS, BENCH_RESERVE, PUNCH_ARMED, SHIELD_LIMIT;
     public static final BooleanValue REQUIRE_RESEARCH, CROSS_DIMENSION_CALL, BENCH_USES_NEIGHBORS, ABILITIES_BREAK_BLOCKS, BEAM_BREAKS, FLAMES_IGNITE, MK1_DOCK_ONLY, MK2_DOCK_ONLY, DEATH_RETURN, BENCH_AUTO_PARTS, BENCH_ASKS, HERO_LANDING;
+    public static final BooleanValue BULLETPROOF; public static final ConfigValue<List<? extends String>> CALIBERS;
     public static final IntValue DATA_PER_ORE, DATA_PER_CRAFT, DATA_PER_KILL, DATA_PER_SCAN, DATA_FLIGHT_SECONDS, DATA_BLOCKS, BENCH_CAPACITY, DOCK_CAPACITY, DOCK_RATE, DOCK_USE_COST, CABLE_RATE, RACK_CAPACITY, RACK_RATE, RACK_USE_COST, GENERATOR_RATE, SCAN_RANGE;
     public static final IntValue ROD_TICKS, SHIFT_FISSION, SHIFT_FUSION, RESCUE_WAIT, CLOAK_COST, REPAIR_COST, DOME_COST, NANO_DOCK_CAPACITY, ORE_RANGE, CHEST_RANGE, BUTLER_RANGE, GUARD_COST, CHARGER_RANGE, CHARGER_BLOCKS;
     public static final DoubleValue GUARD_DAMAGE, DOME_RADIUS, DOME_LIMIT; public static final BooleanValue MELTDOWN, SHIFT_CROSS, SEE_CONTAINERS, NANO_TOOLS;
     public static final BooleanValue JERVIS_TEXT, JERVIS_SOUND, MAP_IMPORT, MAP_EXPORT;
 
-    public static final BooleanValue HUD_ENABLED, HUD_TEXT_SHADOW, HUD_BRACKETS, HUD_BOOT, HUD_SUIT_COLOR, HUD_CLOCK, HUD_REPLACE, FLIGHT_FOV, FIRST_PERSON_ARM, DATA_POPUPS, DOCK_CAMERA, CAMERA_SHAKE;
+    public static final BooleanValue HUD_ENABLED, HUD_TEXT_SHADOW, HUD_BRACKETS, HUD_BOOT, HUD_SUIT_COLOR, HUD_CLOCK, HUD_REPLACE, FLIGHT_FOV, FIRST_PERSON_ARM, DATA_POPUPS, DOCK_CAMERA, CAMERA_SHAKE, GUN_KEYS;
     public static final DoubleValue HUD_SCALE, HUD_OPACITY;
     public static final ConfigValue<String> HUD_COLOR;
     public static final IntValue THREAT_RANGE, MAX_BRACKETS;
@@ -68,6 +69,8 @@ public final class ExoConfig {
         MK1_DOCK_ONLY = b.comment("A MK1 so pode ser vestida na doca dela ou quando esta parada aberta").define("mk1DockOnly", true);
         MK2_DOCK_ONLY = b.comment("A MK2 so pode ser vestida na doca").define("mk2DockOnly", true);
         DRONE_ORBIT = b.comment("Segundos que os zangoes circulam o dono esperando um alvo").defineInRange("droneOrbitSeconds", 60, 5, 3600);
+        BULLETPROOF = b.comment("Blindagem por calibre contra as armas do Timeless and Classics Zero").define("bulletproof", true);
+        CALIBERS = b.comment("Forca de um calibre, para corrigir ou acrescentar municao de outros pacotes de armas. Ex: \"tacz:9mm=500\". Referencia: 9 mm 500, 5,56 1750, .308 3500, .45-70 4200, .338 6800, .50 BMG 8900, foguete 60000").defineListAllowEmpty("caliberForce", List.of(), () -> "tacz:9mm=500", o -> o instanceof String);
         MAX_DOCKS = b.comment("Docas vinculadas por jogador").defineInRange("maxLinkedDocks", 8, 1, 32);
         SCAN_RANGE = b.defineInRange("scanRange", 48, 4, 128);
         b.pop().push("research");
@@ -146,6 +149,7 @@ public final class ExoConfig {
         FLIGHT_FOV = c.define("flightFov", true);
         DOCK_CAMERA = c.comment("Camera frontal enquanto a doca veste a armadura").define("dockCamera", true);
         CAMERA_SHAKE = c.define("cameraShake", true);
+        GUN_KEYS = c.comment("Com uma arma do TaCZ na mao, as teclas que os dois mods dividem ficam com ela").define("gunKeysFirst", true);
         FIRST_PERSON_ARM = c.comment("Mostra a manopla em primeira pessoa").define("firstPersonGauntlet", true);
         c.pop();
         CLIENT = c.build();
@@ -171,6 +175,7 @@ public final class ExoConfig {
             s.secondaryCooldown = b.defineInRange("secondaryCooldown", d.secondaryCooldown, 1, 12_000);
             s.reduction = b.comment("Reducao extra de dano com o conjunto completo e energizado (0-1)").defineInRange("damageReduction", d.reduction, 0, 1);
             s.energyPerDamage = b.comment("FE gastos por ponto de dano absorvido").defineInRange("energyPerDamage", d.energyPerDamage, 0, Integer.MAX_VALUE);
+            s.bulletLimit = b.comment("Forca do maior calibre que a blindagem para por completo; acima dele o dano so diminui (veja caliberForce)").defineInRange("bulletLimit", d.bulletLimit, 0, 1_000_000);
             s.mineSpeed = b.comment("Multiplicador de mineracao").defineInRange("mineSpeed", d.mineSpeed, 1, 1000);
             s.mineTier = b.comment("Nivel de ferramenta: wood, stone, iron, diamond, netherite").define("mineTier", d.mineTier);
             s.moveSpeed = b.comment("Bonus de velocidade no chao (negativo = mais lenta)").defineInRange("moveSpeed", d.moveSpeed, -.9, 10);

@@ -42,7 +42,7 @@ public class CableBlock extends PipeBlock implements EntityBlock {
     private static boolean own(BlockState s) { return s.getBlock() instanceof MachineBlock && !(s.getBlock() instanceof GeneratorBlock) || s.getBlock() instanceof DockPartBlock || s.is(ExoNet.LINKABLE); }
     private static boolean connects(LevelReader l, BlockPos p, Direction d, BlockState s) {
         BlockPos n = p.relative(d); if (mode(l, p, d) == CUT || cut(l, n, d.getOpposite())) return false;
-        if (s.getBlock() instanceof CableBlock || s.getBlock() instanceof MachineBlock || s.getBlock() instanceof DockPartBlock || s.is(ExoNet.LINKABLE)) return true;
+        if (s.getBlock() instanceof CableBlock || s.getBlock() instanceof MachineBlock || s.getBlock() instanceof DockPartBlock || s.is(ExoNet.LINKABLE) || ExoNet.conduit(l, n, d.getOpposite())) return true;
         return l instanceof Level v && !s.isAir() && v.getCapability(Capabilities.EnergyStorage.BLOCK, n, d.getOpposite()) != null;
     }
     private static BlockState shape(LevelReader l, BlockPos p, BlockState s) {
@@ -67,7 +67,7 @@ public class CableBlock extends PipeBlock implements EntityBlock {
     public static int cycle(Level l, BlockPos p, Direction d) {
         if (!(l.getBlockEntity(p) instanceof CableBlockEntity c)) return AUTO; BlockPos n = p.relative(d); BlockState s = l.getBlockState(n); int now = c.mode(d), next;
         if (s.getBlock() instanceof CableBlock) { boolean off = now == CUT || cut(l, n, d.getOpposite()); next = off ? AUTO : CUT; if (off && l.getBlockEntity(n) instanceof CableBlockEntity k) k.mode(d.getOpposite(), AUTO); }
-        else { boolean port = !own(s) && l.getCapability(Capabilities.EnergyStorage.BLOCK, n, d.getOpposite()) != null; next = port ? switch (now) { case AUTO -> PULL; case PULL -> PUSH; case PUSH -> CUT; default -> AUTO; } : now == CUT ? AUTO : CUT; }
+        else { boolean port = !own(s) && !ExoNet.conduit(l, n, d.getOpposite()) && l.getCapability(Capabilities.EnergyStorage.BLOCK, n, d.getOpposite()) != null; next = port ? switch (now) { case AUTO -> PULL; case PULL -> PUSH; case PUSH -> CUT; default -> AUTO; } : now == CUT ? AUTO : CUT; }
         c.mode(d, next); refresh(l, p); refresh(l, n); return next;
     }
     @Override protected ItemInteractionResult useItemOn(ItemStack st, BlockState s, Level l, BlockPos p, Player pl, InteractionHand h, BlockHitResult r) {

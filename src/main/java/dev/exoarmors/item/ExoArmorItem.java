@@ -51,6 +51,7 @@ public class ExoArmorItem extends ArmorItem {
         t.add(Component.translatable("tooltip.exoarmors.energy", String.format("%,d", energy(s)), String.format("%,d", capacity(s))).withColor(suit.color));
         t.add(Component.translatableWithFallback(suit.lang("tooltip") + "." + getType().getName(), suit.title().getString()).withStyle(ChatFormatting.GRAY));
         if (getType() == Type.CHESTPLATE) t.add(Component.translatable("tooltip.exoarmors.punch", String.format("%.0f", ExoConfig.of(suit).punch.get())).withStyle(ChatFormatting.GRAY));
+        if (getType() == Type.CHESTPLATE && Ballistics.reader != null && !Ballistics.label(suit).isEmpty()) t.add(Component.translatable("tooltip.exoarmors.bulletproof", Ballistics.label(suit)).withStyle(ChatFormatting.GRAY));
         Modules m = Modules.of(s);
         for (SuitModule k : m.list()) t.add(Component.literal(" + ").append(k.title()).append(k.max > 1 ? " " + m.level(k) : "").withColor(m.on(k) ? k.color : 0x55606C));
         t.add(Component.translatable(SuitType.like(suit, SuitType.MK1) ? "tooltip.exoarmors.off.mk1" : ExoConfig.get(ExoConfig.of(suit).callable) ? "tooltip.exoarmors.off.call" : "tooltip.exoarmors.off.dock", Component.keybind("key.exoarmors.call")).withStyle(ChatFormatting.DARK_GRAY));

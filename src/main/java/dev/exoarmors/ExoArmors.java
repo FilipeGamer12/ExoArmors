@@ -25,7 +25,7 @@ public class ExoArmors {
     public static ResourceLocation id(String path) { return ResourceLocation.fromNamespaceAndPath(ID, path); }
 
     public ExoArmors(IEventBus bus, ModContainer container) {
-        Legacy.configs(); Reg.register(bus);
+        Legacy.configs(); Reg.register(bus); Compat.construct(bus);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(Legacy::world);
         container.registerConfig(ModConfig.Type.SERVER, ExoConfig.SERVER);
         container.registerConfig(ModConfig.Type.CLIENT, ExoConfig.CLIENT);

@@ -62,6 +62,13 @@ dependencies {
     compileOnly("maven.modrinth:wthit:1MZXi2LH") { transitive = false }
     compileOnly "mezz.jei:jei-1.21.1-common-api:${jei_version}"
 
+    // armas, condutos e cabos de rede
+    compileOnly("maven.modrinth:timeless-and-classics-zero:ynVt8gti") { transitive = false }
+    compileOnly("maven.modrinth:enderio:Lh2nXYYM") { transitive = false }
+    compileOnly("maven.modrinth:xnet:tTXs7Mnf") { transitive = false }
+    compileOnly("maven.modrinth:rftools-base:P5CTfcSd") { transitive = false }
+    compileOnly("maven.modrinth:mcjtylib:6g7v21eb") { transitive = false }
+
     // gradlew runClient -Pcompat : abre o jogo com todos os mods tecnicos suportados
     if (project.hasProperty('compat')) {
         runtimeOnly "maven.modrinth:create:${create_version}"

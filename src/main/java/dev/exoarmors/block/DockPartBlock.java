@@ -13,7 +13,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.*;
 
 /** Borda da plataforma 3x3. Repassa tudo para o bloco central; uma delas carrega a tela. */
-public class DockPartBlock extends Block {
+public class DockPartBlock extends Block implements EntityBlock {
     public static final IntegerProperty CELL = IntegerProperty.create("cell", 0, 8);
     public static final BooleanProperty CONSOLE = BooleanProperty.create("console");
     private static final VoxelShape[] TALL = {Shapes.empty(), box(5, 5, 0, 11, 22, 6), Shapes.empty(), box(0, 5, 5, 6, 22, 11), Shapes.empty(), box(10, 5, 5, 16, 22, 11), Shapes.empty(), box(5, 5, 10, 11, 22, 16), Shapes.empty()};
@@ -23,6 +23,7 @@ public class DockPartBlock extends Block {
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(CELL, CONSOLE); }
     public static BlockPos center(BlockState s, BlockPos p) { int i = s.getValue(CELL); return p.offset(1 - i % 3, 0, 1 - i / 3); }
 
+    @Override public net.minecraft.world.level.block.entity.BlockEntity newBlockEntity(BlockPos p, BlockState s) { return new PartBlockEntity(p, s); }
     @Override protected RenderShape getRenderShape(BlockState s) { return RenderShape.INVISIBLE; }
     @Override protected VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return s.getValue(CONSOLE) ? Shapes.or(DockBlock.SHAPE, TALL[s.getValue(CELL)]) : DockBlock.SHAPE; }
     @Override protected boolean propagatesSkylightDown(BlockState s, BlockGetter l, BlockPos p) { return true; }

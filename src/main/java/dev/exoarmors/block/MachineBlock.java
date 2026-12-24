@@ -34,7 +34,7 @@ public abstract class MachineBlock extends BaseEntityBlock {
             BlockEntity be = l.getBlockEntity(p);
             if (be != null) {
                 IItemHandler h = drops(be);
-                for (int i = 0; i < h.getSlots(); i++) Containers.dropItemStack(l, p.getX() + .5, p.getY() + .5, p.getZ() + .5, h.getStackInSlot(i).copy());
+                for (int i = 0; h != null && i < h.getSlots(); i++) Containers.dropItemStack(l, p.getX() + .5, p.getY() + .5, p.getZ() + .5, h.getStackInSlot(i).copy());
             }
         }
         super.onRemove(s, l, p, n, moved);

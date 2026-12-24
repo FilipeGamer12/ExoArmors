@@ -12,6 +12,8 @@ public final class SuitStats implements Cloneable {
     public int hoverCost = 60, boostCost = 180; public double energyUse = 1;
     /** Dano somado ao soco, reducao extra de dano (0-1), velocidade no chao (0,2 = 20% a mais) e de voo em blocos por tick (0 = nao voa). */
     public double punch = 6, reduction = .25, moveSpeed = -.08, flightSpeed;
+    /** Forca do maior calibre que a blindagem para por completo (ver Ballistics): 600 = 9 mm, 1750 = 5,56, 4200 = .45-70, 9000 = .50 BMG. */
+    public int bulletLimit = Ballistics.LIGHT;
     public double mineSpeed = 5; /** wood, stone, iron, diamond ou netherite. */ public String mineTier = "iron";
     /** Vem quando chamada, como a MK3. */ public boolean callable; /** Tipos de modulos por peca. */ public int moduleSlots = 3;
     public int[] armor = {3, 7, 5, 2}; public float toughness = 1, knockback = .15f; public int durability = 30;

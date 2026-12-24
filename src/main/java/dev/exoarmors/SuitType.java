@@ -18,17 +18,17 @@ public final class SuitType implements Comparable<SuitType> {
     private static volatile List<SuitType> all = List.of();
     public static final SuitType MK1 = add(new SuitType(ExoArmors.id("mk1"), null, b -> b.tier(1).color(0xFF962C).paint(null).repair(() -> Reg.REINFORCED_PLATE.get())));
     public static final SuitType MK2 = add(new SuitType(ExoArmors.id("mk2"), null, b -> b.tier(2).color(0x54E8FF).paint(new Paint(0xCED3D8, 0x264280, 0x54E8FF)).repair(() -> Reg.CERAMIC.get()).stats(s -> {
-        s.hoverCost = 120; s.boostCost = 360; s.energyUse = 1.5; s.capacity = 500_000; s.chargeRate = 4_000; s.primaryDamage = 7; s.punch = 9; s.primaryCost = 400; s.primaryCooldown = 9; s.secondaryCost = 12_000; s.secondaryCooldown = 120; s.reduction = .4; s.energyPerDamage = 400;
+        s.hoverCost = 120; s.boostCost = 360; s.energyUse = 1.5; s.capacity = 500_000; s.chargeRate = 4_000; s.primaryDamage = 7; s.punch = 9; s.primaryCost = 400; s.primaryCooldown = 9; s.secondaryCost = 12_000; s.secondaryCooldown = 120; s.reduction = .4; s.bulletLimit = Ballistics.RIFLE; s.energyPerDamage = 400;
         s.mineSpeed = 9; s.mineTier = "diamond"; s.moveSpeed = .2; s.flightSpeed = 1.3; s.moduleSlots = 4; s.armor = new int[]{3, 8, 6, 3}; s.toughness = 2.5f; s.knockback = .05f; s.durability = 40;
     })));
     public static final SuitType MK3 = add(new SuitType(ExoArmors.id("mk3"), null, b -> b.tier(3).color(0xB862FF).paint(new Paint(0x545766, 0x9296A6, 0xB862FF)).repair(() -> Reg.HEXALLOY.get()).stats(s -> {
-        s.hoverCost = 1_000; s.boostCost = 2_500; s.energyUse = 3; s.capacity = 2_000_000; s.chargeRate = 20_000; s.primaryDamage = 9; s.punch = 14; s.primaryCost = 600; s.primaryCooldown = 5; s.secondaryDamage = 26; s.secondaryCost = 25_000; s.secondaryCooldown = 160; s.reduction = .6; s.energyPerDamage = 900;
+        s.hoverCost = 1_000; s.boostCost = 2_500; s.energyUse = 3; s.capacity = 2_000_000; s.chargeRate = 20_000; s.primaryDamage = 9; s.punch = 14; s.primaryCost = 600; s.primaryCooldown = 5; s.secondaryDamage = 26; s.secondaryCost = 25_000; s.secondaryCooldown = 160; s.reduction = .6; s.bulletLimit = Ballistics.HEAVY; s.energyPerDamage = 900;
         s.mineSpeed = 16; s.mineTier = "netherite"; s.moveSpeed = .35; s.flightSpeed = 1.9; s.callable = true; s.moduleSlots = 6; s.armor = new int[]{4, 9, 7, 4}; s.toughness = 4; s.knockback = .1f; s.durability = 60;
         s.beamDamage = 78; s.beamTicks = 26; s.beamCost = 18_000; s.beamCooldown = 80;
     })));
     /** Descende da MK3: herda armas, voo e escudo, e sai de um Nucleo Nano. */
     public static final SuitType MK4 = add(new SuitType(ExoArmors.id("mk4"), MK3, b -> b.tier(4).color(0x3CFFB4).paint(new Paint(0x262E42, 0xB4BDCC, 0x3CFFB4)).repair(() -> Reg.NANO_BRAIN.get()).stats(s -> {
-        s.hoverCost = 5_600; s.boostCost = 11_000; s.energyUse = 6; s.capacity = 8_000_000; s.chargeRate = 100_000; s.primaryDamage = 18; s.punch = 30; s.primaryCooldown = 4; s.secondaryDamage = 60; s.secondaryCooldown = 100; s.reduction = .85; s.energyPerDamage = 600;
+        s.hoverCost = 5_600; s.boostCost = 11_000; s.energyUse = 6; s.capacity = 8_000_000; s.chargeRate = 100_000; s.primaryDamage = 18; s.punch = 30; s.primaryCooldown = 4; s.secondaryDamage = 60; s.secondaryCooldown = 100; s.reduction = .85; s.bulletLimit = Ballistics.SHELL; s.energyPerDamage = 600;
         s.mineSpeed = 28; s.moveSpeed = .5; s.flightSpeed = 2.6; s.moduleSlots = 8; s.armor = new int[]{6, 12, 9, 6}; s.toughness = 6; s.knockback = .2f; s.durability = 120;
         s.beamDamage = 160; s.beamTicks = 18; s.beamCost = 25_000; s.beamCooldown = 50;
     })));

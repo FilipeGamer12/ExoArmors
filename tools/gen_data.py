@@ -257,7 +257,7 @@ def lang():
         ('mk2.helmet', 'HUD tático, scanner e oxigênio', 'Tactical HUD, scanner and oxygen'), ('mk2.chestplate', 'Canhões iônicos, feixe carregado e asas', 'Ion cannons, charged beam and wings'), ('mk2.leggings', 'Servos de alta velocidade', 'High-speed servos'), ('mk2.boots', 'Propulsores de voo', 'Flight thrusters'),
         ('mk3.helmet', 'Consciência situacional completa', 'Full situational awareness'), ('mk3.chestplate', 'Plasma teleguiado, feixe, seis zangões e escudo', 'Homing plasma, beam, six drones and a shield'), ('mk3.leggings', 'Escamas adaptativas', 'Adaptive scales'), ('mk3.boots', 'Voo de alto desempenho', 'High-performance flight')): t('tooltip.exoarmors.'+k, pt, en)
     t('key.exoarmors.menu', 'Menu de habilidades (segurar)', 'Ability menu (hold)'); t('key.exoarmors.use', 'Usar habilidade selecionada', 'Use selected ability')
-    more(); docks(); extra.lang(t); v11.lang(t); b3.lang(t); b4.lang(t)
+    more(); docks(); extra.lang(t); v11.lang(t); b3.lang(t); b4.lang(t); b5.lang(t)
     for k, pt, en in (('researched', 'Pesquisa concluída: %s', 'Research complete: %s'), ('dock_linked', 'Doca vinculada a você (%s no total)', 'Dock linked to you (%s total)'), ('calling', 'Armadura a caminho', 'Suit inbound'), ('sending', 'Armadura voltando para a doca', 'Suit returning to dock'),
         ('mining.0', 'Mineração: desligada', 'Mining: off'), ('mining.1', 'Mineração: rápida', 'Mining: fast'), ('mining.2', 'Mineração: área 3x3', 'Mining: 3x3 area'), ('night_vision.on', 'Visão noturna ligada', 'Night vision on'), ('night_vision.off', 'Visão noturna desligada', 'Night vision off'), ('shield.on', 'Escudo ativo', 'Shield up'), ('shield.off', 'Escudo desligado', 'Shield down'),
         ('fail.locked', 'Pesquisa necessária na Bancada Exo', 'Research required at the Exo Bench'), ('fail.materials', 'Faltam materiais', 'Missing materials'), ('fail.parents', 'Pesquise os pré-requisitos primeiro', 'Research the prerequisites first'), ('fail.data', 'Dados insuficientes', 'Not enough data'), ('fail.energy', 'Energia insuficiente', 'Not enough energy'), ('fail.boots', 'Requer as botas do mesmo modelo', 'Requires the matching boots'), ('fail.need_mk3', 'Somente a MK3 tem escudo', 'Only the MK3 has a shield'),
@@ -366,9 +366,9 @@ def main():
     w(D/'c/tags/item/plates.json', {'values': [X+'reinforced_plate']})
     for k, (icon, x, y, par, cost, items, fe, feats) in RESEARCH.items():
         w(D/f'exoarmors/exoarmors/research/{k}.json', dict(icon=icon if ':' in icon else X+icon, x=x, y=y, parents=[X+p for p in par], cost=cost, items=[ing(*i) for i in items], energy=fe, features=feats))
-    recipes(); extra.conditions(globals()); lang(); extra.advancements(globals()); extra.scenes(A); v11.files(globals()); b3.files(globals())
+    recipes(); extra.conditions(globals()); lang(); extra.advancements(globals()); extra.scenes(A); v11.files(globals()); b3.files(globals()); b5.files(globals())
     prev = Image.new('RGBA', ((len(PARTS)+12)*70, 90), (92, 104, 118, 255)); i = 0
     for n in list(PARTS)+[f'{m}_{p}' for m in ('mk1', 'mk2', 'mk3') for p in slots]: prev.alpha_composite(Image.open(A/f'textures/item/{n}.png').convert('RGBA').resize((64, 64), 0), (i*70+3, 13)); i += 1
     prev.convert('RGB').save(Path(sys.argv[1])/'icons.png'); print('ok', len(L), 'textos,', len(ASM), 'montagens,', len(RESEARCH), 'pesquisas')
-import extra, v11, b3, b4; v11.load(globals()); b3.load(globals()); b4.load(globals()); extra.check(R.parent/'java/dev/exoarmors'); extra.load(globals())
+import extra, v11, b3, b4, b5; v11.load(globals()); b3.load(globals()); b4.load(globals()); b5.load(globals()); extra.check(R.parent/'java/dev/exoarmors'); extra.load(globals())
 main()

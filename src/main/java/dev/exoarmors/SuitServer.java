@@ -573,6 +573,7 @@ public final class SuitServer {
             if (through <= 0) { e.setCanceled(true); return; }
             e.setAmount(through);
         }
+        float pass = Ballistics.resist(p, t, e.getSource(), e.getAmount()); if (pass <= 0) { e.setCanceled(true); return; } e.setAmount(e.getAmount() * pass);
         ModuleServer.react(p, e.getSource());
         float cut = e.getAmount() * ExoConfig.of(t).reduction.get().floatValue();
         if (cut > 0 && Suit.use(p, cut * ExoConfig.of(t).energyPerDamage.get())) e.setAmount(e.getAmount() - cut);

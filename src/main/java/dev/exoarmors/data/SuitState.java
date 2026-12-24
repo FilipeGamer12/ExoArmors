@@ -11,7 +11,7 @@ public final class SuitState {
     public void tool(int tool, int precision) { flags = flags & 0xFFFF | (tool & 15) << 16 | (precision & 3) << 20; }
     public int flags;
     // Somente servidor
-    public transient int fireTicks, flightTicks, minedBlocks, charge, grace, dockTicks;
+    public transient int fireTicks, flightTicks, minedBlocks, pinged, charge, grace, dockTicks;
     /** Descida: altura do ultimo tick, maior velocidade recente e quanto ja desceu. */
     public transient double lastY = Double.NaN, dive, drop, rush, lastX, lastZ; public transient int still, dash; public transient boolean aloft; public transient int off;
     /** Escudo: golpes recentes {tick, dano}, ultimo golpe contado e ticks ate ele voltar. */

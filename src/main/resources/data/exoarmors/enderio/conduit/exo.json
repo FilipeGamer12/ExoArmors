@@ -1,0 +1,12 @@
+{
+ "neoforge:conditions": [
+  {
+   "type": "exoarmors:ender_conduit"
+  }
+ ],
+ "type": "exoarmors:exo",
+ "description": {
+  "translate": "conduit.exoarmors.exo"
+ },
+ "texture": "exoarmors:block/conduit/exo"
+}

@@ -1,0 +1,28 @@
+{
+ "neoforge:conditions": [
+  {
+   "type": "exoarmors:ender_conduit"
+  }
+ ],
+ "type": "minecraft:crafting_shaped",
+ "pattern": [
+  "BBB",
+  "CCC",
+  "BBB"
+ ],
+ "key": {
+  "B": {
+   "item": "enderio:conduit_binder"
+  },
+  "C": {
+   "item": "exoarmors:exo_cable"
+  }
+ },
+ "result": {
+  "id": "enderio:conduit",
+  "count": 3,
+  "components": {
+   "enderio:conduit": "exoarmors:exo"
+  }
+ }
+}

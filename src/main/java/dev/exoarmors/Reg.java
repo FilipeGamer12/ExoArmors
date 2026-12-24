@@ -32,6 +32,8 @@ public final class Reg {
     static final DeferredRegister<ArmorMaterial> MATERIALS = DeferredRegister.create(Registries.ARMOR_MATERIAL, ExoArmors.ID);
     static final DeferredRegister.DataComponents COMPONENTS = DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, ExoArmors.ID);
     static final DeferredRegister<AttachmentType<?>> ATTACH = DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, ExoArmors.ID);
+    static final DeferredRegister<com.mojang.serialization.MapCodec<? extends net.neoforged.neoforge.common.conditions.ICondition>> CONDITIONS = DeferredRegister.create(net.neoforged.neoforge.registries.NeoForgeRegistries.Keys.CONDITION_CODECS, ExoArmors.ID);
+    static { CONDITIONS.register("ender_conduit", () -> dev.exoarmors.compat.ConduitCondition.CODEC); }
     static final DeferredRegister<BlockEntityType<?>> BES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, ExoArmors.ID);
     static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(Registries.ENTITY_TYPE, ExoArmors.ID);
     static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, ExoArmors.ID);
@@ -129,6 +131,7 @@ public final class Reg {
 
     public static final Supplier<BlockEntityType<BenchBlockEntity>> BENCH_BE = BES.register("exo_bench", () -> BlockEntityType.Builder.of(BenchBlockEntity::new, BENCH.get()).build(null));
     public static final Supplier<BlockEntityType<DockBlockEntity>> DOCK_BE = BES.register("suit_dock", () -> BlockEntityType.Builder.of(DockBlockEntity::new, DOCK.get(), NANO_DOCK.get()).build(null));
+    public static final Supplier<BlockEntityType<PartBlockEntity>> PART_BE = BES.register("machine_part", () -> BlockEntityType.Builder.of(PartBlockEntity::new, BENCH.get(), DOCK_PART.get(), NANO_DOCK_PART.get()).build(null));
     public static final Supplier<BlockEntityType<RackBlockEntity>> RACK_BE = BES.register("suit_rack", () -> BlockEntityType.Builder.of(RackBlockEntity::new, RACK.get()).build(null));
     public static final Supplier<BlockEntityType<CableBlockEntity>> CABLE_BE = BES.register("exo_cable", () -> BlockEntityType.Builder.of(CableBlockEntity::new, CABLE.get()).build(null));
     public static final Supplier<BlockEntityType<GeneratorBlockEntity>> GENERATOR_BE = BES.register("steam_generator", () -> BlockEntityType.Builder.of(GeneratorBlockEntity::new, GENERATOR.get()).build(null));
@@ -163,7 +166,7 @@ public final class Reg {
 
     static void register(IEventBus bus) {
         List<DeferredRegister<?>> all = List.of(COMPONENTS, ATTACH, MATERIALS, BLOCKS, ITEMS, BES, ENTITIES, MENUS, RECIPES, SERIALIZERS, SOUNDS, TABS);
-        Legacy.aliases(all); for (var r : all) r.register(bus);
+        Legacy.aliases(all); CONDITIONS.register(bus); for (var r : all) r.register(bus);
     }
     private Reg() {}
 }

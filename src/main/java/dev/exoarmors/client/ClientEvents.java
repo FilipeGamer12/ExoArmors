@@ -125,6 +125,13 @@ public final class ClientEvents {
         else if (f.to().x > 0) a.kickR = 1; else a.kickL = 1;
     }
 
+    /** Os padroes do TaCZ e os nossos coincidem (R, V, H, C): com a arma na mao, a tecla dividida e dela. Quem trocar uma das duas usa tudo junto. */
+    public static boolean busy(KeyMapping m) { Minecraft mc = Minecraft.getInstance(); return taken(mc, mc.player, m); }
+    private static boolean taken(Minecraft mc, LocalPlayer p, KeyMapping m) {
+        if (Ballistics.armed == null || m.isUnbound() || !Ballistics.armed.test(p) || !ExoConfig.get(ExoConfig.GUN_KEYS)) return false;
+        for (KeyMapping k : mc.options.keyMappings) if (k.getCategory().equals("key.category.tacz") && !k.isUnbound() && k.getKey().equals(m.getKey()) && k.getKeyModifier() == net.neoforged.neoforge.client.settings.KeyModifier.NONE) return true; return false;
+    }
+
     // ------------------------------------------------------------------ tick e voo
     private static void tick(ClientTickEvent.Post e) {
         Minecraft mc = Minecraft.getInstance();
@@ -137,21 +144,21 @@ public final class ClientEvents {
         List<Net.Key> can = available(p);
         SuitType now = Suit.core(p); if (now != worn) { worn = now; selected = CHOSEN.getOrDefault(now, Net.Key.PRIMARY); } // cada armadura lembra a propria escolha
         if (!can.contains(selected)) selected = can.isEmpty() ? Net.Key.PRIMARY : can.get(0);
-        while (MENU.consumeClick()) if (mc.screen == null && !can.isEmpty()) openMenu(mc, p, can);
-        while (CONFIG.consumeClick()) if (mc.screen == null && !s.has(SuitState.DOCKED)) configMenu(mc, p);
-        while (CALL.consumeClick()) if (mc.screen == null && !s.has(SuitState.DOCKED) && calling == 0) calling = 1;
+        while (MENU.consumeClick()) if (mc.screen == null && !taken(mc, p, MENU) && !can.isEmpty()) openMenu(mc, p, can);
+        while (CONFIG.consumeClick()) if (mc.screen == null && !taken(mc, p, CONFIG) && !s.has(SuitState.DOCKED)) configMenu(mc, p);
+        while (CALL.consumeClick()) if (mc.screen == null && !taken(mc, p, CALL) && !s.has(SuitState.DOCKED) && calling == 0) calling = 1;
         if (calling > 0) { // toque: chama ou devolve; segurar: abre a roda com tudo que da para vestir
             if (!CALL.isDown()) { if (calling < HOLD) send(Net.Key.CALL, true); calling = 0; } else if (calling < HOLD && ++calling == HOLD) send(Net.Key.CALL_MENU, true);
         }
         JervisClient.maps(mc, p);
-        while (JERVIS.consumeClick()) if (mc.screen == null && !s.has(SuitState.DOCKED)) { if (JervisClient.on()) JervisClient.menu(mc, p); else p.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.exoarmors.fail.need_jervis").withColor(0xFF6B5A), true); }
-        boolean down = mc.screen == null && USE.isDown() && !s.has(SuitState.DOCKED);
+        while (JERVIS.consumeClick()) if (mc.screen == null && !taken(mc, p, JERVIS) && !s.has(SuitState.DOCKED)) { if (JervisClient.on()) JervisClient.menu(mc, p); else p.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.exoarmors.fail.need_jervis").withColor(0xFF6B5A), true); }
+        boolean down = mc.screen == null && USE.isDown() && !s.has(SuitState.DOCKED) && !taken(mc, p, USE);
         if (down && using == null && can.contains(selected)) { using = selected; if (selected == Net.Key.TOOLS) toolMenu(mc, p); else send(using, true); }
         if (!down && using != null) { if (held(using)) send(using, false); using = null; }
         if (mc.screen == null && mc.options.keyAttack.isDown()) { if (marking++ % 5 == 0 && SuitType.like(Suit.core(p), SuitType.MK3)) for (Entity x : mc.level.entitiesForRendering()) if (x instanceof dev.exoarmors.entity.ExoBolt q && q.kind() == dev.exoarmors.entity.ExoBolt.DRONE && q.getOwner() == p) { send(Net.Key.MARK, true); break; } } else marking = 0; // aponta o alvo dos zangoes
         while (USE.consumeClick()) {} // o pressionar ja foi tratado acima
         for (var e2 : BINDS.entrySet()) { // atalhos diretos: mesma acao, sem passar pela roda
-            Net.Key k = e2.getKey(); KeyMapping m = e2.getValue(); boolean on = !m.isUnbound() && mc.screen == null && m.isDown() && !s.has(SuitState.DOCKED); while (m.consumeClick()) {}
+            Net.Key k = e2.getKey(); KeyMapping m = e2.getValue(); boolean on = !m.isUnbound() && mc.screen == null && m.isDown() && !s.has(SuitState.DOCKED) && !taken(mc, p, m); while (m.consumeClick()) {}
             if (on && DOWN.add(k)) { if (!can.contains(k) && !(k == Net.Key.REACTOR && dev.exoarmors.block.ReactorMenu.has(p))) { if (Suit.wearing(p)) p.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.exoarmors.fail.not_here").withColor(0xFF6B5A), true); } else if (k == Net.Key.TOOLS) toolMenu(mc, p, m); else send(k, true); }
             if (!on && DOWN.remove(k) && held(k)) send(k, false);
         }

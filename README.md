@@ -41,10 +41,12 @@ Tudo começa na **Bancada Exo**, que ocupa 2 blocos: junte dados, pesquise e mon
 
 ## Compatibilidade
 
-Todos opcionais: Create, Mekanism, Applied Energistics 2, Refined Storage, Immersive Engineering, Ad Astra, JEI, Ponder, FTB Teams, Jade, The One Probe, Curios e Avaritia (Re:Avaritia e AvaritiaNeo).
+Todos opcionais: Create, Mekanism, Applied Energistics 2, Refined Storage, Ender IO, XNet, Timeless and Classics Zero, Immersive Engineering, Ad Astra, JEI, Ponder, FTB Teams, Jade, The One Probe, Curios e Avaritia (Re:Avaritia e AvaritiaNeo).
 
 - As receitas usam peças dos mods instalados, como placas de latão do Create na MK1.
 - O auto craft do AE2 e do Refined Storage usa a Bancada Exo, e ela encomenda à rede o que faltar.
+- As armaduras são à prova das balas do TaCZ conforme o calibre: MK1 até .45 ACP, MK2 até 5,56, MK3 até .45-70, e na MK4 só foguetes e .50 BMG perfurante ferem.
+- Exoconduto no Ender IO, e Acoplador de Rede em cabos do AE2, do Refined Storage e do XNet.
 - Com um terminal sem fio na mochila, o Jervis guarda os itens direto na rede.
 
 ## Addons

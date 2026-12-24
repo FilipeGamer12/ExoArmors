@@ -58,7 +58,7 @@ A **base** (`MK1`, `MK2` ou `MK3`) define o que não for trocado: ataques, estil
 | MK3 | plasma teleguiado, feixe | zangões, escudo | cyberpunk |
 
 - `tier` vai de 1 a 4: módulos que aceita e dados que ela coleta (na 3 e na 4, os da MK3).
-- `stats` tem todos os números, em `SuitStats`. `hoverCost` e `boostCost` são o gasto do voo em FE/t, e `energyUse` multiplica o custo de todas as outras ações.
+- `stats` tem todos os números, em `SuitStats`. `hoverCost` e `boostCost` são o gasto do voo em FE/t, e `energyUse` multiplica o custo de todas as outras ações. `bulletLimit` é o maior calibre que a blindagem para (600 = 9 mm e .45 ACP, 1750 = 5,56, 4200 = .45-70, 9000 = .50 BMG); sem mexer, vale o da armadura base.
 - `SuitModule.Builder.free()` cria um módulo que não ocupa vaga na peça.
 - Os números de `stats` viram valores padrão em `config/<addon>-exoarmors.toml`.
 - `primary` e `secondary` trocam as habilidades. Rodam no servidor, com energia e espera já cobradas. O dano configurado está em `suit.config().secondaryDamage`.

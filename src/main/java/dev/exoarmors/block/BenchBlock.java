@@ -37,8 +37,8 @@ public class BenchBlock extends MachineBlock {
 
     @Override protected VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return SHAPES[s.getValue(FACING).get2DDataValue()]; }
     @Override protected boolean propagatesSkylightDown(BlockState s, BlockGetter l, BlockPos p) { return true; }
-    @Override public BlockEntity newBlockEntity(BlockPos p, BlockState s) { return s.getValue(SIDE) ? null : new BenchBlockEntity(p, s); }
-    @Override protected IItemHandler drops(BlockEntity be) { return ((BenchBlockEntity) be).items; }
+    @Override public BlockEntity newBlockEntity(BlockPos p, BlockState s) { return s.getValue(SIDE) ? new PartBlockEntity(p, s) : new BenchBlockEntity(p, s); }
+    @Override protected IItemHandler drops(BlockEntity be) { return be instanceof BenchBlockEntity b ? b.items : null; }
     @Override protected InteractionResult open(Level l, BlockPos p, Player pl) { return super.open(l, base(l.getBlockState(p), p), pl); }
 
     @Override public BlockState getStateForPlacement(BlockPlaceContext c) {
