@@ -91,8 +91,8 @@ public final class Meshes {
     private static final List<net.minecraft.client.renderer.RenderType> LOTS = new ArrayList<>();
     static void lots(net.neoforged.neoforge.client.event.RegisterRenderBuffersEvent e) {
         java.util.function.Function<String, ResourceLocation> f = n -> ExoArmors.id("textures/suit/" + n + ".png"); LOTS.clear(); // a ordem importa: corpo, camadas de cor, luz, energia e vidro
-        for (String n : new String[]{"mk1", "mk1_open", "mk2", "mk3", "dock", "nano_dock", "rack", "server", "fab1", "fab2", "mk2_a", "mk2_b", "mk2_c", "mk3_a", "mk3_b", "mk3_c"}) LOTS.add(net.minecraft.client.renderer.RenderType.entityCutoutNoCull(f.apply(n)));
-        for (String n : new String[]{"mk1", "mk1_open", "mk2", "mk3", "dock", "nano_dock", "rack", "server", "fab1", "fab2"}) LOTS.add(net.minecraft.client.renderer.RenderType.eyes(f.apply(n + "_glow"))); LOTS.add(Panel.FILL); LOTS.add(ShieldFx.ENERGY); for (String n : new String[]{"server", "fab1", "fab2"}) LOTS.add(net.minecraft.client.renderer.RenderType.entityTranslucent(f.apply(n)));
+        for (String n : new String[]{"mk1", "mk1_open", "mk2", "mk3", "dock", "nano_dock", "rack", "server", "fab1", "fab2", "mk2_a", "mk2_b", "mk2_c", "mk3_a", "mk3_b", "mk3_c", "mk25", "mk25_a", "mk25_b"}) LOTS.add(net.minecraft.client.renderer.RenderType.entityCutoutNoCull(f.apply(n)));
+        for (String n : new String[]{"mk1", "mk1_open", "mk2", "mk3", "dock", "nano_dock", "rack", "server", "fab1", "fab2", "mk25"}) LOTS.add(net.minecraft.client.renderer.RenderType.eyes(f.apply(n + "_glow"))); LOTS.add(Panel.FILL); LOTS.add(ShieldFx.ENERGY); for (String n : new String[]{"server", "fab1", "fab2"}) LOTS.add(net.minecraft.client.renderer.RenderType.entityTranslucent(f.apply(n)));
         for (var t : LOTS) e.registerRenderBuffer(t);
     }
     /** Vidro de um modelo animado. Com o Iris quem o desenha e o mapa (GlassModel). */

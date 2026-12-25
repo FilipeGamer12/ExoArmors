@@ -15,7 +15,7 @@ final class MekanismCompat {
         for (var a : Reg.armor()) {
             if (SuitType.like(a.get().suit, SuitType.MK1)) continue;
             double part = switch (a.get().getType()) { case HELMET -> .25; case CHESTPLATE -> .4; case LEGGINGS -> .2; default -> .15; };
-            double k = SuitType.like(a.get().suit, SuitType.MK3) ? 1 : .6;
+            double k = SuitType.like(a.get().suit, SuitType.MK3) ? 1 : a.get().suit == SuitType.MK25 ? .3 : .6;
             e.registerItem(SHIELD, (s, c) -> () -> ExoArmorItem.energy(s) > 0 ? part * k : 0, a.get());
         }
     }

@@ -31,11 +31,14 @@ public class DockBlockEntity extends BlockEntity {
     /** Tempos de cada jeito de vestir. nos instantes lock e release o servidor troca a peca; os bracos se organizam em volta deles. */
     public record Times(int[] lock, int[] release, int dress, int undress, int carry, int stow) {}
     /** Doca MK2, Doca MK3 com os dois bracos, e nanobos da MK4. */
-    private static final Times CLASSIC = new Times(LOCK, RELEASE, DRESS_END, UNDRESS_END, CARRY, STOW), FAST = new Times(new int[]{78, 64, 46, 22}, new int[]{12, 24, 52, 78}, 92, 100, 12, 10), NANO = new Times(new int[]{52, 42, 32, 22}, new int[]{10, 16, 22, 28}, 78, 66, 12, 10);
+    private static final Times CLASSIC = new Times(LOCK, RELEASE, DRESS_END, UNDRESS_END, CARRY, STOW), FAST = new Times(new int[]{78, 64, 46, 22}, new int[]{12, 24, 52, 78}, 92, 100, 12, 10), /** MK2.5: tudo de uma vez, dentro da maleta que um so braco leva. */
+        BAG = new Times(new int[]{30, 30, 30, 30}, new int[]{26, 26, 26, 26}, 104, 104, 26, 20), NANO = new Times(new int[]{52, 42, 32, 22}, new int[]{10, 16, 22, 28}, 78, 66, 12, 10);
     public boolean nano() { return getBlockState().getBlock() instanceof DockBlock b && b.nano; }
     /** A armadura em movimento e feita de nanobos: nada de bracos. */
     public boolean bots;
-    public Times times() { return !nano() ? CLASSIC : bots ? NANO : FAST; }
+    /** A armadura em movimento e a MK2.5: um braco, uma maleta. */
+    public boolean bag; public Paint bagPaint;
+    public Times times() { return bag ? BAG : !nano() ? CLASSIC : bots ? NANO : FAST; }
     /** Nome dado pelo dono; vazio usa o do bloco. */
     public String name = "";
     /** De onde os nanobos vem quando o jogador guarda a MK4 a distancia. */
@@ -155,6 +158,7 @@ public class DockBlockEntity extends BlockEntity {
         int n = 0;
         for (int i = 0; i < p.getInventory().items.size(); i++) { ItemStack s = p.getInventory().getItem(i); if (mode == 0 && s.getItem() instanceof ExoArmorItem && store(s, selected)) { p.getInventory().setItem(i, ItemStack.EMPTY); n++; } }
         if (nano()) for (NanoServer.Held h : NanoServer.cores(p)) if (mode == 0 && NanoStore.of(h.stack()).count() > 0) { ItemStack c = h.stack().copy(); int k = unload(c); if (k > 0) { h.set().accept(c); n += k; } } // MK4 dentro do nucleo tambem conta
+        for (int i = 0; i < p.getInventory().items.size(); i++) if (mode == 0 && p.getInventory().getItem(i).is(Reg.SUITCASE.get()) && unload(p.getInventory().getItem(i).copy()) > 0) { p.getInventory().setItem(i, ItemStack.EMPTY); n++; } // a maleta vira a armadura na vaga
         if (n == 0) tell(p, "deposit"); else play(SoundEvents.ARMOR_EQUIP_IRON.value(), 1, 1);
     }
     /** Passa as pecas do nucleo para a primeira vaga livre; devolve quantas. */
@@ -162,6 +166,20 @@ public class DockBlockEntity extends BlockEntity {
         int bay = -1, n = 0; for (int k = 0; k < bays && bay < 0; k++) { int b = (selected + k) % bays; if (pieces(b) == 0 && !(crate && b == selected)) bay = b; } if (bay < 0) return 0; NanoStore s = NanoStore.of(core);
         for (int i = 0; i < 4; i++) if (!s.peek(i).isEmpty()) { items.setStackInSlot(bay * 4 + i, s.piece(i)); s = s.with(i, ItemStack.EMPTY, s.stash(i)); n++; }
         s.put(core); selected = bay; sync(); return n;
+    }
+    /** A maleta entra na doca: a armadura dela ocupa uma vaga, e o item deixa de existir. */
+    public boolean unpack(ServerPlayer p, ItemStack c) {
+        if (!ready(p)) return false; if (crate) { tell(p, "crate_up"); return false; } if (unload(c.copy()) == 0) { tell(p, "dock_full"); return false; }
+        flash(); play(Reg.LOCK.get(), 1, .9f); p.displayClientMessage(Component.translatable("message.exoarmors.case.stored").withColor(SuitType.MK25.color), true); return true;
+    }
+    /** Botao da tela: leva a MK2.5 da vaga na maleta ou, em outra vaga, guarda a que o jogador carrega. */
+    public void suitcase(ServerPlayer p) {
+        if (!ready(p)) return; if (crate) { tell(p, "crate_up"); return; }
+        if (Suit.type(face(selected)) == SuitType.MK25) {
+            java.util.List<ItemStack> l = new java.util.ArrayList<>(); for (int i = 0; i < 4; i++) { boolean mine = Suit.type(cur(i)) == SuitType.MK25; l.add(mine ? cur(i).copy() : ItemStack.EMPTY); if (mine) items.setStackInSlot(selected * 4 + i, ItemStack.EMPTY); }
+            p.getInventory().placeItemBackInInventory(CaseServer.pack(l)); flash(); play(Reg.LOCK.get(), 1, 1.2f); p.displayClientMessage(Component.translatable("message.exoarmors.case.taken").withColor(SuitType.MK25.color), true); return;
+        }
+        var inv = p.getInventory(); for (int i = 0; i < inv.items.size(); i++) if (inv.items.get(i).is(Reg.SUITCASE.get())) { if (unpack(p, inv.items.get(i))) inv.setItem(i, ItemStack.EMPTY); return; } tell(p, "case_none");
     }
     /** Botao da tela: usa o nucleo que o jogador carrega, na mochila ou no Curios. */
     public void carried(ServerPlayer p) {
@@ -254,7 +272,7 @@ public class DockBlockEntity extends BlockEntity {
         if (!pay(p)) return;
         selected = bay; moving = 0;
         for (int i = 0; i < 4; i++) if (worn ? Suit.at(p, Suit.SLOTS[i]) != null : !cur(i).isEmpty()) moving |= 1 << i;
-        bots = nano() && (worn ? Suit.core(p) : Suit.type(face(selected))) == SuitType.MK4; mode = worn ? UNDRESS : DRESS; if (bots) play(Reg.NANO.get(), 1, worn ? .8f : 1); begun = level.getGameTime(); wearer = p.getUUID();
+        bots = nano() && (worn ? Suit.core(p) : Suit.type(face(selected))) == SuitType.MK4; bag = (worn ? Suit.core(p) : Suit.type(face(selected))) == SuitType.MK25; mode = worn ? UNDRESS : DRESS; if (bots) play(Reg.NANO.get(), 1, worn ? .8f : 1); begun = level.getGameTime(); wearer = p.getUUID();
         SuitServer.ground(p);
         p.stopRiding(); hold(p, true);
         play(Reg.HATCH.get(), .9f, 1); sync();
@@ -303,25 +321,25 @@ public class DockBlockEntity extends BlockEntity {
         for (int i = 0; i < 4; i++) {
             EquipmentSlot es = Suit.SLOTS[i];
             boolean used = (moving & 1 << i) != 0 && (mode == DRESS ? !cur(i).isEmpty() : Suit.at(p, es) != null);
-            if (used && !bots && t == at[i] - (mode == DRESS ? z.carry - 2 : 10)) play(Reg.SERVO_SOUND.get(), .7f, .95f + i * .05f);
+            if (used && !bots && (!bag || i == 1) && t == at[i] - (mode == DRESS ? z.carry - 2 : 10)) play(Reg.SERVO_SOUND.get(), .7f, .95f + i * .05f);
             if (!used || t != at[i]) continue;
-            play(Reg.LOCK.get(), 1, .9f + level.random.nextFloat() * .15f);
+            if (bag && i == 1) CaseServer.docked(p, mode == UNDRESS); if (!bag || i == 1) play(Reg.LOCK.get(), 1, .9f + level.random.nextFloat() * .15f);
             int k = selected * 4 + i;
             if (mode == DRESS) {
                 ItemStack old = p.getItemBySlot(es), mine = cur(i).copy();
                 items.setStackInSlot(k, ItemStack.EMPTY); p.setItemSlot(es, mine);
                 if (!old.isEmpty()) p.getInventory().placeItemBackInInventory(old.copy());
             } else {
-                ItemStack mine = p.getItemBySlot(es).copy();
+                ItemStack mine = CaseServer.release(p, p.getItemBySlot(es).copy());
                 p.setItemSlot(es, ItemStack.EMPTY); items.setStackInSlot(k, mine);
             }
         }
-        int end = mode == DRESS ? z.dress : z.undress;
+        int end = mode == DRESS ? z.dress : z.undress; if (bag && (mode == DRESS ? t == 34 || t == 62 : t == 44 || t == 76)) play(t == 34 || t == 76 ? Reg.HATCH.get() : Reg.SERVO_SOUND.get(), .7f, 1.5f);
         if (t == end - 24) play(Reg.HATCH.get(), .8f, 1.1f);
         if (t >= end) { if (mode == DRESS) play(Reg.BEAM_READY.get(), .5f, 1.2f); finish(p); }
     }
     private void finish(ServerPlayer p) {
-        mode = 0; wearer = null; bots = false;
+        mode = 0; wearer = null; bots = bag = false;
         if (p != null && Suit.state(p).set(SuitState.DOCKED, false)) Net.syncState(p);
         sync();
     }
@@ -337,11 +355,11 @@ public class DockBlockEntity extends BlockEntity {
         boolean before = !t.contains("bays"); // versoes antigas sempre exibiam a armadura
         bays = before ? START : t.getInt("bays"); selected = Math.min(t.getInt("selected"), bays - 1); display = before || t.getBoolean("display"); crate = t.getBoolean("crate"); name = t.getString("name"); owner.load(t);
         // daqui para baixo so vem do pacote de sincronizacao; no disco nunca existe
-        mode = t.getInt("mode"); moving = t.getInt("moving"); begun = t.getLong("begun"); pulse = t.getLong("pulse"); linked = t.getBoolean("linked"); bots = t.getBoolean("bots"); source = new Vec3(t.getDouble("sx"), t.getDouble("sy"), t.getDouble("sz"));
+        mode = t.getInt("mode"); moving = t.getInt("moving"); begun = t.getLong("begun"); pulse = t.getLong("pulse"); linked = t.getBoolean("linked"); bots = t.getBoolean("bots"); bag = t.getBoolean("bag"); source = new Vec3(t.getDouble("sx"), t.getDouble("sy"), t.getDouble("sz"));
         paint = t.contains("paint") ? new Paint(t.getIntArray("paint")[0], t.getIntArray("paint")[1], t.getIntArray("paint")[2], t.getString("design")) : null;
     }
     @Override public CompoundTag getUpdateTag(HolderLookup.Provider r) {
-        CompoundTag t = saveCustomOnly(r); t.putInt("mode", mode); t.putInt("moving", moving); t.putLong("begun", begun); t.putLong("pulse", pulse); t.putBoolean("linked", linked); t.putBoolean("bots", bots); if (mode == ABSORB) { t.putDouble("sx", source.x); t.putDouble("sy", source.y); t.putDouble("sz", source.z); }
+        CompoundTag t = saveCustomOnly(r); t.putInt("mode", mode); t.putInt("moving", moving); t.putLong("begun", begun); t.putLong("pulse", pulse); t.putBoolean("linked", linked); t.putBoolean("bots", bots); t.putBoolean("bag", bag); if (mode == ABSORB) { t.putDouble("sx", source.x); t.putDouble("sy", source.y); t.putDouble("sz", source.z); }
         if (paint != null) { t.putIntArray("paint", new int[]{paint.primary(), paint.secondary(), paint.light()}); t.putString("design", design != null ? design : Paint.of(face(selected)).design()); }
         return t;
     }

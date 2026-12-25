@@ -56,7 +56,7 @@ public class DockScreen extends AbstractContainerScreen<DockMenu> {
             if (n > 0) {
                 int bay = b; SuitPreview.stacks(g, i -> d.get(bay, i), cx + 14, cy + 19, 16, h || on ? (System.currentTimeMillis() % 6000) / 6000f * 360 : 24);
                 SuitType t = Suit.type(d.face(b)); int pc = d.percent(b), c = Paint.of(d.face(b)).light();
-                g.drawString(font, font.plainSubstrByWidth(t.id.toUpperCase(Locale.ROOT), 54), cx + 29, cy + 5, c, false); g.drawString(font, n + "/4", cx + 29, cy + 15, n == 4 ? Ui.DIM : 0xFFB050, false);
+                g.drawString(font, font.plainSubstrByWidth(t == SuitType.MK25 ? "MK2.5" : t.id.toUpperCase(Locale.ROOT), 54), cx + 29, cy + 5, c, false); g.drawString(font, n + "/4", cx + 29, cy + 15, n == 4 ? Ui.DIM : 0xFFB050, false);
                 g.fill(cx + 29, cy + 28, cx + 56, cy + 31, 0xFF0A0E13); g.fill(cx + 29, cy + 28, cx + 29 + 27 * pc / 100, cy + 31, 0xFF000000 | c);
                 if (h) tip = Component.translatable("screen.exoarmors.dock.bay", b + 1, pc);
                 if (t != null && ExoConfig.of(t).callable.get()) { boolean star = SuitServer.favorite(d.face(b)), sh = hover(mx, my, cx + 1, cy + 1, 11, 11); int at = b; if (star || h) g.drawString(font, star ? "\u2605" : "\u2606", cx + 2, cy + 2, star ? 0xFFD24A : sh ? 0xFFFFFF : 0x6A7C88, false); if (sh) tip = Component.translatable("screen.exoarmors.dock.favorite." + (star ? "off" : "on")); zones.add(0, new Zone(cx + 1, cy + 1, 11, 11, () -> act(Net.DockAction.FAVORITE, at))); }
@@ -91,7 +91,9 @@ public class DockScreen extends AbstractContainerScreen<DockMenu> {
         boolean idle = d.mode == 0, have = t != null, worn = Suit.wearing(minecraft.player);
         button(g, x, y + 42, 152, "screen.exoarmors.dock." + (worn ? "undress" : "wear"), idle && !low && !d.crate && (worn || have), true, mx, my, () -> act(Net.DockAction.WEAR, 0));
         button(g, x, y + 60, 152, "screen.exoarmors.dock." + (d.crate ? "unpack" : "pack"), idle && (d.crate || !low && have), false, mx, my, () -> act(Net.DockAction.PACK, 0));
-        Boolean core = core(); if (core != null && (core || t == SuitType.MK4)) button(g, x, y + 96, 152, "screen.exoarmors.dock.core." + (core != null && !core ? "load" : "store"), idle && !d.crate, false, mx, my, () -> act(Net.DockAction.CORE, 0));
+        boolean bag = t == SuitType.MK25 || minecraft.player.getInventory().items.stream().anyMatch(s -> s.is(Reg.SUITCASE.get())); Boolean core = core(); boolean both = bag && core != null && (core || t == SuitType.MK4);
+        if (bag) button(g, both ? x + 77 : x, y + 96, both ? 75 : 152, "screen.exoarmors.dock.case." + (t == SuitType.MK25 ? "take" : "store") + (both ? ".short" : ""), idle && !d.crate, false, mx, my, () -> act(Net.DockAction.CASE, 0));
+        if (core != null && (core || t == SuitType.MK4)) button(g, x, y + 96, both ? 75 : 152, "screen.exoarmors.dock.core." + (core != null && !core ? "load" : "store") + (both ? ".short" : ""), idle && !d.crate, false, mx, my, () -> act(Net.DockAction.CORE, 0));
         button(g, x, y + 78, 152, "screen.exoarmors.dock.deposit", idle, false, mx, my, () -> act(Net.DockAction.DEPOSIT, 0));
         toggle(g, x, y + 117, "screen.exoarmors.dock.display", d.display, mx, my, () -> act(Net.DockAction.DISPLAY, 0));
         boolean linked = Research.of(minecraft.player).docks.contains(GlobalPos.of(minecraft.level.dimension(), menu.pos));

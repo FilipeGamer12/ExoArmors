@@ -44,7 +44,7 @@ final class NanoDockModel {
         part(ps, buf, root.getChild("platform"), l, power);
         float slide = DockModel.ease(d.door * 1.6f - .6f) * 7.4f, sink = DockModel.ease(d.door * 2.2f) * .9f;
         for (int s = 0; s < 2; s++) { ps.pushPose(); if (s == 1) ps.mulPose(Axis.YP.rotationDegrees(180)); ps.translate(-slide / 16, sink / 16, 0); part(ps, buf, root.getChild("door"), l, power); ps.popPose(); }
-        for (int i = 0; i < 2; i++) { ps.pushPose(); ps.translate(ax(i) / 16, 0, AZ / 16); ModelPart h = root.getChild("hatch"), h2 = h.getChild("hatch2"); float o1 = DockModel.ease(open * 2.2f), o2 = DockModel.ease(open * 1.6f - .6f); h.resetPose(); h2.resetPose(); h.y = o1 * .9f; h.x = -o2 * 4.6f; h2.x = o2 * 9.2f; h2.y = 0; part(ps, buf, h, l, false); ps.popPose(); }
+        for (int i = 0; i < 2; i++) { ps.pushPose(); ps.translate(ax(i) / 16, 0, AZ / 16); ModelPart h = root.getChild("hatch"), h2 = h.getChild("hatch2"); float wide = d.bag && i != 0 ? 0 : open, o1 = DockModel.ease(wide * 2.2f), o2 = DockModel.ease(wide * 1.6f - .6f); h.resetPose(); h2.resetPose(); h.y = o1 * .9f; h.x = -o2 * 4.6f; h2.x = o2 * 9.2f; h2.y = 0; part(ps, buf, h, l, false); ps.popPose(); }
         for (int i = 0; i < 4; i++) { // mini portas: as duas metades afundam e correm
             float x = i % 2 == 0 ? -NEST : NEST, zz = i < 2 ? -NEST : NEST, o1 = DockModel.ease(nest * 2.4f), o2 = DockModel.ease(nest * 1.6f - .6f);
             for (int s = 0; s < 2; s++) { ps.pushPose(); ps.translate(x / 16, o1 * .7f / 16, zz / 16); if (s == 1) ps.mulPose(Axis.YP.rotationDegrees(180)); ps.translate(-o2 * 2.8f / 16, 0, 0); part(ps, buf, root.getChild("mini"), l, power); ps.popPose(); }
@@ -65,7 +65,8 @@ final class NanoDockModel {
         }
 
         float[][] grip = new float[2][]; boolean[] hold = new boolean[2], weld = new boolean[2];
-        if (moves && !d.bots) for (Bit b : BITS) {
+        if (moves && d.bag) { grip[0] = CaseFx.dock(d, ps, buf, t, l, ax(0), AZ, 1); hold[0] = grip[0] != null && grip[0][3] > 0; }
+        if (moves && !d.bots && !d.bag) for (Bit b : BITS) {
             if ((d.moving & 1 << b.slot) == 0) continue; ItemStack s = d.cur(b.slot); float u = dress ? (t - b.on + z.carry()) / z.carry() : 1 - (t - b.off - DockBlockEntity.HANDOVER) / z.stow(); float[] o = offset(b, Mth.clamp(u, 0, 1));
             if (u > 0 && s.getItem() instanceof ExoArmorItem) { ps.pushPose(); ps.scale(K, K, K); ps.translate(o[0] / 16, (o[1] - 24) / 16, o[2] / 16); ExoSuitModel m = ExoSuitModel.get(Suit.type(s)); m.neutral(); m.drawOnly(ps, buf, l, b.part, Paint.of(s), ExoSuitLayer.glow(s, clock)); ps.popPose(); }
             float tail = u >= 1 ? (u - 1) * (dress ? z.carry() : z.stow()) : 0; if (!(u > (dress ? -.1f : 0) && u < 1 || tail > 0 && tail < (dress ? 2 : 5))) continue;
@@ -78,7 +79,7 @@ final class NanoDockModel {
             ps.pushPose(); ps.translate(p[0] / 16, p[1] / 16, p[2] / 16); org.joml.Vector3f dir = ps.last().pose().transformDirection(new org.joml.Vector3f(-p[0], 0, -p[2]).normalize());
             for (int k = 0; k < 4; k++) ShieldFx.trail(ps, buf, new Vec3(dir.x, dir.y + Mth.sin(clock * 1.7f + k * 2) * .16, dir.z).scale(.6), .06f + .05f * k, c, .9f); ps.popPose();
         }
-        if (rise > 0) for (int i = 0; i < 2; i++) DockModel.arm(ps, buf, root, TEX, GLOW, l, i, ax(i), AZ, rise, grip[i], hold[i], weld[i], clock, d.arms, dt * 2);
+        if (rise > 0) for (int i = 0; i < (moves && d.bag ? 1 : 2); i++) DockModel.arm(ps, buf, root, TEX, GLOW, l, i, ax(i), AZ, rise, grip[i], hold[i], weld[i], clock, d.arms, dt * 2);
         if (nest > 0) { // jatos dos quatro cantos ate o corpo
             if (takes) absorb(d, ps, buf, t, end, clock, nest);
             Paint c = paints && d.paint != null ? d.paint : Paint.of(d.face(d.selected)); if (moves && level.getNearestPlayer(d.stand().x, d.stand().y, d.stand().z, 1.5, false) instanceof net.minecraft.world.entity.player.Player w && Suit.core(w) == SuitType.MK4) c = Paint.of(w.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST));
@@ -86,7 +87,7 @@ final class NanoDockModel {
             if (!takes) for (int i = 0; i < 4; i++) { float x = i % 2 == 0 ? -NEST : NEST, zz = i < 2 ? -NEST : NEST, y = moves ? Mth.lerp(dress ? k : 1 - k, -.15f, -1.75f) : -1 + .7f * Mth.sin(clock * .12f + i * 1.6f); NanoFx.stream(ps, buf, new Vec3(x / 16, .15, zz / 16), new Vec3(Math.signum(x) * .2, y, Math.signum(zz) * .14), flow, clock, c.light(), i * 20, d.mode == DockBlockEntity.UNDRESS); ShieldFx.glowWell(ps, buf, x, zz, 2.9f, 2.9f, 13, MINT, .45f * nest); }
         }
         if (power) {
-            if (open > .05f) for (int i = 0; i < 2; i++) ShieldFx.glowWell(ps, buf, ax(i), AZ, 4.8f, 4.8f, 13, MINT, .3f * open); float w = d.door * (1 - .75f * DockModel.ease(d.lift)); if (w > .05f) ShieldFx.glowWell(ps, buf, 0, 0, 6.8f, 6.8f, 20, MINT, .4f * w);
+            if (open > .05f) for (int i = 0; i < (moves && d.bag ? 1 : 2); i++) ShieldFx.glowWell(ps, buf, ax(i), AZ, 4.8f, 4.8f, 13, MINT, .3f * open); float w = d.door * (1 - .75f * DockModel.ease(d.lift)); if (w > .05f) ShieldFx.glowWell(ps, buf, 0, 0, 6.8f, 6.8f, 20, MINT, .4f * w);
             halo(ps, buf, clock, d.mode != 0 ? 1 : d.lift > 0 ? .55f : .3f, d.mode != 0 ? t / Math.max(1, end) : -1);
         }
         ps.popPose();

@@ -66,8 +66,8 @@ public final class DevTest {
         if (PART.length() < 2 || PART.compareTo("60") < 0) at(1, () -> { ExoConfig.NEED_STATION.set(false); ExoConfig.JERVIS_SERVER.set(false); ExoConfig.MK4_SERVER.set(false); }); // provas de antes da 1.2
         server(60, p -> {
             var rm = p.server.getRecipeManager();
-            check("montagens carregadas: " + rm.getAllRecipesFor(Reg.ASSEMBLY.get()).size(), rm.getAllRecipesFor(Reg.ASSEMBLY.get()).stream().filter(h -> h.id().getNamespace().equals("exoarmors")).count() == 64 + (ModList.get().isLoaded("ad_astra") ? 1 : 0) + (ModList.get().isLoaded("avaritia") ? 1 : 0));
-            check("pesquisas", p.registryAccess().registryOrThrow(ResearchNode.KEY).keySet().stream().filter(k -> k.getNamespace().equals("exoarmors")).count() == (ModList.get().isLoaded("avaritia") ? 25 : 24));
+            check("montagens carregadas: " + rm.getAllRecipesFor(Reg.ASSEMBLY.get()).size(), rm.getAllRecipesFor(Reg.ASSEMBLY.get()).stream().filter(h -> h.id().getNamespace().equals("exoarmors")).count() == 65 + (ModList.get().isLoaded("ad_astra") ? 1 : 0) + (ModList.get().isLoaded("avaritia") ? 1 : 0));
+            check("pesquisas", p.registryAccess().registryOrThrow(ResearchNode.KEY).keySet().stream().filter(k -> k.getNamespace().equals("exoarmors")).count() == (ModList.get().isLoaded("avaritia") ? 26 : 25));
             for (String[] m : new String[][]{{"create", "create_plate"}, {"create", "create_servo"}, {"ae2", "ae2_circuit"}, {"ae2", "ae2_nano_link"}, {"refinedstorage", "rs_circuit"}, {"mekanism", "mek_circuit"}, {"mekanism", "mek_scale"}, {"mekanism", "mek_cell"}})
                 check("receita " + m[1] + " (" + (ModList.get().isLoaded(m[0]) ? "mod presente" : "mod ausente") + ")", rm.byKey(ExoArmors.id("compat/" + m[1])).isPresent() == ModList.get().isLoaded(m[0]));
         });
@@ -240,7 +240,7 @@ public final class DevTest {
             check("quebrar a borda remove tudo: sobraram " + n + ", itens " + drops.stream().map(q -> q.getItem().toString()).toList(), n == 0 && drops.stream().filter(q -> q.getItem().is(Reg.DOCK.get().asItem())).count() == 1 && drops.stream().filter(q -> Suit.type(q.getItem()) == SuitType.MK3).count() == 3);
             ResourceKey_.nether(p);
         });
-        server(60, p -> SuitServer.input(p, Net.Key.CALL, true)); server(140, p -> check("chamada entre dimensoes", Suit.full(p)));
+        at(1, () -> ExoConfig.CALL_SURFACE.set(false)); server(60, p -> SuitServer.input(p, Net.Key.CALL, true)); server(140, p -> check("chamada entre dimensoes, com a regra da superficie desligada", Suit.full(p)));
         }
         if (PART.equals("5")) {
         BlockPos RACK = new BlockPos(-5, -60, 6);
@@ -348,6 +348,7 @@ public final class DevTest {
         if (PART.equals("74")) DevNew.ponder(8, 10); if (PART.equals("75")) DevNew.ponder(10, 12);
         if (PART.equals("34")) DevNew.ponder(6, 7);
         if (PART.equals("35")) DevNew.ponder(7, 8);
+        if (PART.equals("90")) DevCase.scene(); if (PART.equals("94")) DevCase.docks(); if (PART.equals("96")) DevCase.reach(); if (PART.equals("105")) DevCase.recipes(); if (PART.equals("103") || PART.equals("104")) DevCase.stands(); if (PART.equals("102")) DevCase.size(); if (PART.equals("101")) DevCase.route(); if (PART.equals("100")) DevCase.hollow(); if (PART.equals("99")) DevCase.under(); if (PART.equals("98")) DevCase.screens(); if (PART.equals("97") || PART.equals("92")) DevCase.eyes(); if (PART.equals("91") || PART.equals("95")) { DevCase.recipe(); DevCase.rules(PART.equals("91")); } if (PART.equals("93")) DevNew.ponder(12, 13);
         at(20, () -> { ExoArmors.LOG.info("[DEVTEST] FIM"); mc.stop(); });
     }
     private static final class ResourceKey_ { static void nether(ServerPlayer p) { ServerLevel n = p.server.getLevel(Level.NETHER); for (BlockPos b : BlockPos.betweenClosed(-3, 99, -3, 3, 99, 3)) n.setBlockAndUpdate(b, Blocks.STONE.defaultBlockState()); for (BlockPos b : BlockPos.betweenClosed(-3, 100, -3, 3, 104, 3)) n.setBlockAndUpdate(b, Blocks.AIR.defaultBlockState()); p.teleportTo(n, .5, 100, .5, 0, 0); } }

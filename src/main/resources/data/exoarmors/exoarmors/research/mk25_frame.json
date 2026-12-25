@@ -1,0 +1,26 @@
+{
+ "icon": "exoarmors:suitcase",
+ "x": 5,
+ "y": -2,
+ "parents": [
+  "exoarmors:mk2_frame"
+ ],
+ "cost": [
+  {
+   "tier": 2,
+   "amount": 60
+  }
+ ],
+ "items": [
+  {
+   "item": "exoarmors:servo_motor",
+   "count": 4
+  },
+  {
+   "item": "exoarmors:ion_circuit",
+   "count": 2
+  }
+ ],
+ "energy": 50000,
+ "features": []
+}

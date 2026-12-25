@@ -20,7 +20,7 @@ import net.minecraft.world.phys.AABB;
 public final class BenchModel implements BlockEntityRenderer<BenchBlockEntity> {
     private static final RenderType ART = RenderType.text(ExoArmors.id("textures/gui/blueprint.png"));
     /** Ordem dos desenhos em blueprint.png (tools/blueprint.py). */
-    private static final List<String> NODES = List.of("foundations", "mk1_frame", "mk1_piston", "mk1_overpressure", "ion_theory", "mk2_frame", "mk2_afterburner", "mk2_optics", "mk2_excavation", "swarm_theory", "mk3_frame", "mk3_recall", "mk3_drones", "mk3_shield", "module_field", "module_tactical", "module_sealed", "ai_theory", "nano_theory", "mk4_frame", "mk4_fission", "mk4_fusion", "mk4_shift", "mk4_king", "mk4_godus");
+    private static final List<String> NODES = List.of("foundations", "mk1_frame", "mk1_piston", "mk1_overpressure", "ion_theory", "mk2_frame", "mk2_afterburner", "mk2_optics", "mk2_excavation", "swarm_theory", "mk3_frame", "mk3_recall", "mk3_drones", "mk3_shield", "module_field", "module_tactical", "module_sealed", "ai_theory", "nano_theory", "mk4_frame", "mk4_fission", "mk4_fusion", "mk4_shift", "mk4_king", "mk4_godus", "mk25_frame");
     private static final int[] COLORS = {0xE8D27A, 0xFF9E3C, 0x54E8FF, 0xC07CFF, 0x3CFFB4};
 
     @Override public void render(BenchBlockEntity b, float pt, PoseStack ps, MultiBufferSource buf, int light, int overlay) {

@@ -43,7 +43,7 @@ public final class JervisAlerts {
         if (!low) { m.said.remove(key); return false; } Integer t = m.said.get(key); if (t != null && p.tickCount - t < wait && t <= p.tickCount) return false; m.said.put(key, p.tickCount); return true;
     }
     private static Component t(String k, Object... a) { return Component.translatable("jervis.exoarmors." + k, a); }
-    private static void say(ServerPlayer p, int tone, String k, Object... a) { JervisServer.say(p, tone, t(k, a)); }
+    static void say(ServerPlayer p, int tone, String k, Object... a) { JervisServer.say(p, tone, t(k, a)); }
 
     static void tick(ServerPlayer p, SuitState s) {
         int on = Research.of(p).jervis.alerts; Memory m = MIND.computeIfAbsent(p, k -> new Memory()); if (!p.level().dimension().location().equals(m.level)) { m.level = p.level().dimension().location(); m.ores.clear(); m.rain = p.level().isRaining(); m.thunder = p.level().isThundering(); }
@@ -105,8 +105,11 @@ public final class JervisAlerts {
     private static boolean equip(ServerPlayer p, SuitState s) {
         if (wears(p) || s.has(SuitState.DOCKED) || p.isCreative() || p.isSpectator()) return false; if (p.tickCount - s.called < 200 && s.called > 0 && s.called <= p.tickCount) return false; s.called = p.tickCount;
         if (NanoServer.cores(p).stream().anyMatch(h -> NanoStore.of(h.stack()).count() > 0 && NanoCoreItem.energy(h.stack(), false) > 0) && NanoServer.deploy(p, true)) { say(p, 2, "help.core"); Awards.give(p, "lifesaver"); return true; }
-        if (SuitServer.summon(p)) { say(p, 2, "help.summon"); Awards.give(p, "lifesaver"); return true; } return false;
+        if (CaseServer.rescue(p)) { say(p, 2, "help.case"); Awards.give(p, "lifesaver"); return true; } // ela ja esta com o jogador: chega antes das docas
+        if (SuitServer.summon(p)) { say(p, 2, "help.summon"); Awards.give(p, "lifesaver"); return true; } String no = SuitServer.blocked(p); if (no != null) say(p, 2, "help." + no); return false;
     }
+    /** O Jervis pode agir por conta propria para salvar este jogador? */
+    static boolean saves(ServerPlayer p) { return (Research.of(p).jervis.alerts & RESCUE) != 0 && JervisServer.on(p); }
     /** Queda que mataria: a armadura chega antes do chao. */
     static void falling(ServerPlayer p) { if ((Research.of(p).jervis.alerts & RESCUE) == 0 || wears(p) || p.isCreative()) return; HitResult h = p.level().clip(new ClipContext(p.position(), p.position().add(0, -40, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, p)); if (h.getType() != HitResult.Type.MISS && near(p) && p.getHealth() <= p.fallDistance + (p.getY() - h.getLocation().y) - 3) equip(p, Suit.state(p)); }
     @SubscribeEvent static void hurt(LivingDamageEvent.Post e) {

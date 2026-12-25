@@ -46,7 +46,7 @@ public final class NanoServer {
         return null;
     }
     private static boolean fits(ServerPlayer p, NanoStore s) { for (int i = 0; i < 4; i++) if (Suit.at(p, Suit.SLOTS[i]) == SuitType.MK4 && !s.peek(i).isEmpty()) return false; return true; }
-    private static boolean worn(Player p) { for (EquipmentSlot s : Suit.SLOTS) if (Suit.at(p, s) == SuitType.MK4) return true; return false; }
+    static boolean worn(Player p) { for (EquipmentSlot s : Suit.SLOTS) if (Suit.at(p, s) == SuitType.MK4) return true; return false; }
 
     /** Ha um nucleo com a armadura dentro. */
     public static boolean ready(ServerPlayer p) { return !worn(p) && find(p, true) != null; }
@@ -55,7 +55,7 @@ public final class NanoServer {
     static boolean star(ItemStack core, boolean on) { NanoStore s = NanoStore.of(core); boolean any = false; for (int i = 0; i < 4; i++) if (!s.peek(i).isEmpty() && SuitServer.favorite(s.peek(i)) != on) { ItemStack q = s.piece(i); if (on) q.set(Reg.FAVORITE.get(), true); else q.remove(Reg.FAVORITE.get()); s = s.with(i, q, s.stash(i)); any = true; } if (any) s.put(core); return any; }
     /** Os nanobos saem do nucleo e cobrem o corpo. O que o jogador vestia fica guardado no nucleo. */
     public static boolean deploy(ServerPlayer p, boolean rescue) {
-        if (worn(p)) return false; Held h = find(p, true); if (h == null) { SuitServer.tell(p, "core_empty"); return false; }
+        if (worn(p)) return false; Held h = find(p, true); if (h == null) { SuitServer.tell(p, "core_empty"); return false; } CaseServer.fold(p, true); if (Suit.state(p).has(SuitState.DOCKED)) return false; h = find(p, true);
         ItemStack core = h.stack.copy(); NanoStore s = NanoStore.of(core);
         for (int i = 0; i < 4; i++) { ItemStack mine = s.piece(i); if (mine.isEmpty()) continue; ItemStack old = p.getItemBySlot(Suit.SLOTS[i]).copy(); s = s.with(i, ItemStack.EMPTY, old); p.setItemSlot(Suit.SLOTS[i], mine); }
         s.put(core); h.set.accept(core); Suit.state(p).toolIdle = 0;

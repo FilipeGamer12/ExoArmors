@@ -211,14 +211,14 @@ public class BenchScreen extends AbstractContainerScreen<BenchMenu> {
         g.disableScissor(); queue(g, x, y + LIST + 5, mx, my, c);
         var h = recipes.stream().filter(q -> q.id().equals(recipe)).findFirst().orElse(null);
         if (h == null) return;
-        AssemblyRecipe r = h.value(); int rx = x + 118;
-        g.fill(rx, y, rx + 156, y + 104, 0xFF090D12); g.renderOutline(rx - 1, y - 1, 158, 106, Ui.LINE);
-        for (int i = 0; i < 5; i++) g.fill(rx + 30 + i * 6, y + 92 + i, rx + 126 - i * 6, y + 93 + i, 0xFF000000 | Ui.mul(c, .5f - i * .08f)); // plataforma
-        preview(g, r.result(), rx + 78, y + 50, pt);
-        g.drawString(font, font.plainSubstrByWidth(r.result().getHoverName().getString(), 154), rx + 2, y + 109, c, false);
+        AssemblyRecipe r = h.value(); int rx = x + 118, up = Math.max(0, (r.ingredients().size() - 1) / 4 - 1) * 18, box = 104 - up; // com tres linhas de ingredientes, a previa cede espaco
+        g.fill(rx, y, rx + 156, y + box, 0xFF090D12); g.renderOutline(rx - 1, y - 1, 158, box + 2, Ui.LINE);
+        for (int i = 0; i < 5; i++) g.fill(rx + 30 + i * 6, y + box - 12 + i, rx + 126 - i * 6, y + box - 11 + i, 0xFF000000 | Ui.mul(c, .5f - i * .08f)); // plataforma
+        preview(g, r.result(), rx + 78, y + box / 2 - 2, box / 104f, pt);
+        g.drawString(font, font.plainSubstrByWidth(r.result().getHoverName().getString(), 154), rx + 2, y + box + 5, c, false);
         boolean un = open(r);
         List<Assembler.Job> plan = un ? plan(h) : null; Set<Item> made = new HashSet<>(); if (plan != null) plan.forEach(j -> made.add(j.out().getItem()));
-        for (int i = 0; i < r.ingredients().size(); i++) { boolean auto = Arrays.stream(r.ingredients().get(i).ingredient().getItems()).anyMatch(q -> made.contains(q.getItem())); ingredient(g, r.ingredients().get(i), rx + 2 + i % 4 * 39, y + 121 + i / 4 * 18, mx, my, auto); }
+        for (int i = 0; i < r.ingredients().size(); i++) { boolean auto = Arrays.stream(r.ingredients().get(i).ingredient().getItems()).anyMatch(q -> made.contains(q.getItem())); ingredient(g, r.ingredients().get(i), rx + 2 + i % 4 * 39, y + box + 17 + i / 4 * 18, mx, my, auto); }
         Map<Item, Integer> ask = un && plan == null && !menu.craftable.isEmpty() && ExoConfig.get(ExoConfig.BENCH_ASKS) ? Assembler.missing(r, 1, menu.supply, recipes.stream().map(RecipeHolder::value).toList(), this::open, ExoConfig.get(ExoConfig.BENCH_AUTO_PARTS), menu.craftable) : null; boolean net = ask != null && !ask.isEmpty();
         long fe = r.energy(); int time = r.time(); if (plan != null) { fe = 0; time = 0; for (var j : plan) { fe += j.energy(); time += j.time(); } }
         g.drawString(font, Hud.fmt(fe) + " FE   " + time / 20 + "s", rx + 2, y + 160, Ui.DIM, false);
@@ -229,7 +229,7 @@ public class BenchScreen extends AbstractContainerScreen<BenchMenu> {
         suitBtn = null;
         if (armor) { button(g, rx, y + 184, 90, Component.translatable("screen.exoarmors.suit"), un && room && (r.station() == 0 || (menu.data.get(8) & (r.station() == 1 ? 4 : 8)) != 0), mx, my, 0x8696A6); suitBtn = btn; btn = null; if (hover(mx, my, rx, y + 184, 90, 16)) hint = List.of(Component.translatable("screen.exoarmors.suit.tip")); }
         int need = r.station(), flags = menu.data.get(8); boolean fab = need == 0 || (flags & (need == 1 ? 4 : 8)) != 0; if (un && !fab) { g.fill(rx + 2, y + 170, rx + 156, y + 181, 0xF20C1016); g.drawString(font, font.plainSubstrByWidth(Component.translatable("screen.exoarmors.station." + need).getString(), 154), rx + 2, y + 171, Ui.BAD, false); }
-        else if (fab && need > 0 && hover(mx, my, rx, y, 156, 104)) hint = List.of(Component.translatable("screen.exoarmors.station.ok"));
+        else if (fab && need > 0 && hover(mx, my, rx, y, 156, box)) hint = List.of(Component.translatable("screen.exoarmors.station.ok"));
         if (un) un = fab;
         button(g, rx + 94, y + 184, 62, Component.translatable(net ? "screen.exoarmors.build.ask" : "screen.exoarmors.build"), un && room && (plan != null || net || minecraft.player.isCreative()), mx, my, c);
         if (!armor && hover(mx, my, rx + 94, y + 184, 62, 16)) hint = List.of(Component.translatable("screen.exoarmors.build.tip"));
@@ -256,10 +256,10 @@ public class BenchScreen extends AbstractContainerScreen<BenchMenu> {
         if (menu.queue.isEmpty()) g.drawCenteredString(font, Component.translatable("screen.exoarmors.queue"), x + 56, y + 19, 0x55606C);
     }
 
-    private void preview(GuiGraphics g, ItemStack s, int x, int y, float pt) {
+    private void preview(GuiGraphics g, ItemStack s, int x, int y, float size, float pt) {
         float a = (System.currentTimeMillis() % 12000) / 12000f * 360;
         PoseStack ps = g.pose();
-        ps.pushPose(); ps.translate(x, y, 150);
+        ps.pushPose(); ps.translate(x, y, 150); ps.scale(size, size, size);
         if (s.getItem() instanceof ExoArmorItem e) {
             int slot = DockBlockEntity.slot(e.getEquipmentSlot());
             float k = new float[]{112, 82, 98, 120}[slot], c = new float[]{-.26f, .32f, .98f, 1.28f}[slot];

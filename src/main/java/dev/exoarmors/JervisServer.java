@@ -247,7 +247,7 @@ public final class JervisServer {
             if (need < had) { s.grow(had - need); refilled += had - need; }
         }
         for (int i = 0; i < 36; i++) {
-            ItemStack s = inv.getItem(i); if (!j.slot(i) || !j.may(s) || s.is(Reg.NANO_CORE.get()) || s.is(Reg.NANO_TOOL.get()) || s.getItem() instanceof CellItem || s.is(Reg.FUEL_ROD.get())) continue;
+            ItemStack s = inv.getItem(i); if (!j.slot(i) || !j.may(s) || s.is(Reg.NANO_CORE.get()) || s.is(Reg.NANO_TOOL.get()) || s.is(Reg.SUITCASE.get()) || s.getItem() instanceof CellItem || s.is(Reg.FUEL_ROD.get())) continue;
             int n = s.getCount(); if (net != null) { s = net.insert(s); toNet += n - s.getCount(); n = s.getCount(); }
             for (Box b : boxes) { if (s.isEmpty()) break; if (!b.has(s)) continue; s = ItemHandlerHelper.insertItemStacked(b.items, s, false); if (s.getCount() < n) used.add(b.at); toBox += n - s.getCount(); n = s.getCount(); }
             inv.setItem(i, s);

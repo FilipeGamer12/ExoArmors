@@ -24,7 +24,7 @@ final class DevAddon {
     static void run() {
         server(5, p -> {
             F = SuitType.of(ResourceLocation.parse("exofalcao:falcon")); REACH = SuitModule.of("exofalcao:reach"); FIX = SuitModule.of("exofalcao:self_repair");
-            check("armadura e modulos do addon registrados", F != null && F.base == SuitType.MK2 && REACH != null && FIX != null && SuitType.values().size() == 5 && SuitModule.values().size() == 29);
+            check("armadura e modulos do addon registrados", F != null && F.base == SuitType.MK2 && REACH != null && FIX != null && SuitType.values().size() == 6 && SuitModule.values().size() == 29);
             check("configuracao propria: voo " + F.config().flightSpeed.get() + ", " + F.config().capacity.get() + " FE", F.config().flightSpeed.get() == 1.75 && F.config().capacity.get() == 650_000 && F.config().chargeRate.get() == 4000); check("arquivo de configuracao", java.nio.file.Files.exists(net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get().resolve("exofalcao-exoarmors.toml")));
             var tree = p.registryAccess().registryOrThrow(ResearchNode.KEY); check("pesquisa na arvore", tree.containsKey(F.research)); long n = p.server.getRecipeManager().getAllRecipesFor(Reg.ASSEMBLY.get()).stream().filter(h -> h.id().getNamespace().equals("exofalcao")).count(); check("montagens do addon: " + n, n == 7);
             Research.of(p).unlocked.addAll(tree.keySet()); Net.syncData(p); p.serverLevel().setDayTime(6000); p.serverLevel().getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, p.server); p.getAbilities().invulnerable = true;

@@ -54,7 +54,7 @@ public final class DockModel implements BlockEntityRenderer<DockBlockEntity> {
         long now = SuitAnim.now(level); pt = SuitAnim.part(level, pt);
         float t = d.mode == 0 ? 0 : now - d.begun + pt, clock = now % 24000 + pt;
         boolean moves = d.mode == DockBlockEntity.DRESS || d.mode == DockBlockEntity.UNDRESS, paints = d.mode == DockBlockEntity.PAINT;
-        float end = d.mode == DockBlockEntity.DRESS ? DockBlockEntity.DRESS_END : paints ? DockBlockEntity.PAINT_END : DockBlockEntity.UNDRESS_END, from = paints ? 34 : 0;
+        float end = d.mode == DockBlockEntity.DRESS ? d.times().dress() : paints ? DockBlockEntity.PAINT_END : d.times().undress(), from = paints ? 34 : 0;
         float open = moves || paints ? ease((t - from) / 14) * ease((end - t) / 14) : 0, rise = moves || paints ? ease((t - from - 9) / 14) * ease((end - 9 - t) / 14) : 0;
         float dt = d.lastTime < 0 ? 0 : Mth.clamp(clock - d.lastTime, 0, 3); d.lastTime = clock;
         lift(d, level, now, dt);
@@ -71,7 +71,7 @@ public final class DockModel implements BlockEntityRenderer<DockBlockEntity> {
         for (int i = 0; i < 4; i++) { // alcapoes dos cantos, no mesmo movimento
             ps.pushPose(); ps.translate(cx(i) / 16, 0, cz(i) / 16);
             ModelPart h = root.getChild("hatch"), h2 = h.getChild("hatch2");
-            float o1 = ease(open * 2.2f), o2 = ease(open * 1.6f - .6f);
+            float wide = d.bag && i != 0 ? 0 : open, o1 = ease(wide * 2.2f), o2 = ease(wide * 1.6f - .6f);
             h.resetPose(); h2.resetPose(); h.y = o1 * 1.1f; h.x = -o2 * 4.7f; h2.x = o2 * 9.4f; h2.y = 0;
             part(ps, buf, h, l, false); ps.popPose();
         }
@@ -96,7 +96,8 @@ public final class DockModel implements BlockEntityRenderer<DockBlockEntity> {
         }
 
         float[][] grip = new float[4][]; boolean[] hold = new boolean[4], weld = new boolean[4];
-        if (moves) for (Bit b : BITS) {
+        if (moves && d.bag) { grip[0] = CaseFx.dock(d, ps, buf, t, l, cx(0), cz(0), -1); hold[0] = grip[0] != null && grip[0][3] > 0; }
+        if (moves && !d.bag) for (Bit b : BITS) {
             if ((d.moving & 1 << b.slot) == 0) continue;
             boolean dress = d.mode == DockBlockEntity.DRESS;
             float u = carry(d, b.slot, t);
@@ -124,9 +125,9 @@ public final class DockModel implements BlockEntityRenderer<DockBlockEntity> {
             for (int k = 0; k < 3; k++) ShieldFx.trail(ps, buf, new net.minecraft.world.phys.Vec3(dir.x, dir.y + Mth.sin(clock * 1.7f + k * 2) * .12, dir.z).scale(.55), .06f + .05f * k, c, .85f);
             ps.popPose();
         }
-        if (rise > 0) for (int i = 0; i < 4; i++) arm(ps, buf, root, TEX, GLOW, l, i, cx(i), cz(i), rise, grip[i], hold[i], weld[i], clock, d.arms, dt);
+        if (rise > 0) for (int i = 0; i < (moves && d.bag ? 1 : 4); i++) arm(ps, buf, root, TEX, GLOW, l, i, cx(i), cz(i), rise, grip[i], hold[i], weld[i], clock, d.arms, dt);
         if (power) {
-            if (open > .05f) for (int i = 0; i < 4; i++) ShieldFx.glowWell(ps, buf, cx(i), cz(i), 4.8f, 4.8f, 15, TEAL, .34f * open);
+            if (open > .05f) for (int i = 0; i < (moves && d.bag ? 1 : 4); i++) ShieldFx.glowWell(ps, buf, cx(i), cz(i), 4.8f, 4.8f, 15, TEAL, .34f * open);
             float w = d.door * (1 - .75f * ease(d.lift)); if (w > .05f) ShieldFx.glowWell(ps, buf, 0, 0, 6.8f, 6.8f, 20, TEAL, .4f * w);
         }
         ps.popPose();

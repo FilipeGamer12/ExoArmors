@@ -67,9 +67,10 @@ public final class ClientEvents {
         bus.addListener(Meshes::lots); bus.addListener(ThermalFx::shaders); bus.addListener((ModelEvent.ModifyBakingResult e) -> e.getModels().replaceAll(Covers::wrap));
         bus.addListener((RegisterColorHandlersEvent.Block e) -> Covers.colors(e)); bus.addListener((RegisterColorHandlersEvent.Item e) -> Covers.colors(e));
         bus.addListener((net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent e) -> e.registerItem(new net.neoforged.neoforge.client.extensions.common.IClientItemExtensions() { @Override public BlockEntityWithoutLevelRenderer getCustomRenderer() { return NanoToolRenderer.get(); } }, Reg.NANO_TOOL.get()));
+        bus.addListener((net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent e) -> e.registerItem(new net.neoforged.neoforge.client.extensions.common.IClientItemExtensions() { @Override public BlockEntityWithoutLevelRenderer getCustomRenderer() { return CaseFx.Item.get(); } }, Reg.SUITCASE.get()));
         bus.addListener((RegisterMenuScreensEvent e) -> { e.register(Reg.BENCH_MENU.get(), BenchScreen::new); e.register(Reg.GENERATOR_MENU.get(), GeneratorScreen::new); e.register(Reg.REACTOR_MENU.get(), ReactorScreen::new); e.register(Reg.DOCK_MENU.get(), DockScreen::new); e.register(Reg.CRATE_MENU.get(), CrateScreen::new); });
         bus.addListener((RegisterGuiLayersEvent e) -> e.registerBelow(VanillaGuiLayers.CHAT, ExoArmors.id("hud"), Hud::render));
-        bus.addListener((EntityRenderersEvent.RegisterLayerDefinitions e) -> { for (SuitType t : SuitType.values()) e.registerLayerDefinition(ExoSuitModel.layer(t), () -> ExoSuitModel.build(t)); e.registerLayerDefinition(DockModel.LAYER, () -> ExoSuitModel.build("dock", new ArrayList<>())); e.registerLayerDefinition(DockModel.NANO, () -> ExoSuitModel.build("nano_dock", new ArrayList<>())); e.registerLayerDefinition(ServerModel.LAYER, () -> ExoSuitModel.build("server", new ArrayList<>())); e.registerLayerDefinition(FabModel.ONE, () -> ExoSuitModel.build("fab1", new ArrayList<>())); e.registerLayerDefinition(FabModel.TWO, () -> ExoSuitModel.build("fab2", new ArrayList<>())); e.registerLayerDefinition(RackModel.FRAME, () -> ExoSuitModel.build("rack", new ArrayList<>())); e.registerLayerDefinition(RackModel.OPEN, () -> ExoSuitModel.build("mk1_open", new ArrayList<>())); });
+        bus.addListener((EntityRenderersEvent.RegisterLayerDefinitions e) -> { for (SuitType t : SuitType.values()) e.registerLayerDefinition(ExoSuitModel.layer(t), () -> ExoSuitModel.build(t)); e.registerLayerDefinition(DockModel.LAYER, () -> ExoSuitModel.build("dock", new ArrayList<>())); e.registerLayerDefinition(DockModel.NANO, () -> ExoSuitModel.build("nano_dock", new ArrayList<>())); e.registerLayerDefinition(CaseFx.LAYER, () -> ExoSuitModel.build("case", new ArrayList<>())); e.registerLayerDefinition(ServerModel.LAYER, () -> ExoSuitModel.build("server", new ArrayList<>())); e.registerLayerDefinition(FabModel.ONE, () -> ExoSuitModel.build("fab1", new ArrayList<>())); e.registerLayerDefinition(FabModel.TWO, () -> ExoSuitModel.build("fab2", new ArrayList<>())); e.registerLayerDefinition(RackModel.FRAME, () -> ExoSuitModel.build("rack", new ArrayList<>())); e.registerLayerDefinition(RackModel.OPEN, () -> ExoSuitModel.build("mk1_open", new ArrayList<>())); });
         bus.addListener((EntityRenderersEvent.RegisterRenderers e) -> {
             e.registerEntityRenderer(Reg.BOLT.get(), Renderers.Bolt::new);
             e.registerEntityRenderer(Reg.PIECE.get(), Renderers.Piece::new); e.registerEntityRenderer(Reg.OPEN_SUIT.get(), Renderers.OpenSuit::new);
@@ -110,7 +111,7 @@ public final class ClientEvents {
 
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static void layers(EntityRenderersEvent.AddLayers e) {
-        Meshes.reset(); ExoSuitModel.bake(e.getEntityModels());
+        Meshes.reset(); ExoSuitModel.bake(e.getEntityModels()); CaseFx.bake(e.getEntityModels());
         for (PlayerSkin.Model s : e.getSkins()) if (e.getSkin(s) instanceof LivingEntityRenderer r) r.addLayer(new ExoSuitLayer(r));
         for (EntityType<?> t : e.getEntityTypes())
             if (t != EntityType.PLAYER && e.getRenderer(t) instanceof LivingEntityRenderer r && r.getModel() instanceof HumanoidModel) r.addLayer(new ExoSuitLayer(r));
@@ -125,6 +126,7 @@ public final class ClientEvents {
         else if (f.kind() == 3) { a.hit(f.to()); if (e == Minecraft.getInstance().player) Hud.blow((float) f.from().x); }
         else if (f.kind() == 4) { a.shatter = a.shatterO = 1; a.shield = a.shieldO = 0; if (e == Minecraft.getInstance().player) a.shake = .7f; }
         else if (f.kind() == 5) { float k = (float) f.from().x; a.land(k); a.shake = Math.max(a.shake, .5f + k * 1.6f); CRACKS.add(new Crack(f.to(), .9f + k * 1.5f, e.getRandom().nextFloat() * 6.28f, level.getGameTime())); if (CRACKS.size() > 24) CRACKS.remove(0); }
+        else if (f.kind() == 6 || f.kind() == 7) CaseFx.begin((LivingEntity) e, a, f.from(), (int) f.to().x, (float) f.to().y, f.kind() == 7);
         else if (f.kind() == 1) a.slam = 1;
         else if (f.to().x > 0) a.kickR = 1; else a.kickL = 1;
     }
@@ -138,10 +140,10 @@ public final class ClientEvents {
 
     // ------------------------------------------------------------------ tick e voo
     private static void tick(ClientTickEvent.Post e) {
-        Minecraft mc = Minecraft.getInstance();
+        CaseFx.dress(); Minecraft mc = Minecraft.getInstance();
         LocalPlayer p = mc.player;
         if (p == null || mc.level == null || mc.isPaused()) return;
-        for (Entity x : mc.level.entitiesForRendering()) if (x instanceof LivingEntity l && (Suit.wearing(l) || x instanceof Player)) { SuitAnim.of(x).tick(l); trail(l); }
+        for (Entity x : mc.level.entitiesForRendering()) if (x instanceof LivingEntity l && (Suit.wearing(l) || x instanceof Player || CaseFx.active(x))) { SuitAnim.of(x).tick(l); trail(l); }
         Covers.tick(mc, p); Hud.tick(mc, p); SuitSounds.tick(mc); ThermalFx.tick(mc, p);
         SuitState s = Suit.state(p);
         docked(mc, p, s);
@@ -192,7 +194,7 @@ public final class ClientEvents {
         SuitType h = Suit.at(p, EquipmentSlot.HEAD);
         if (t != null) {
             l.add(Net.Key.PRIMARY);
-            if (t.secondary != null || !SuitType.like(t, SuitType.MK3) || dev.exoarmors.data.Research.feature(p, dev.exoarmors.data.Research.DRONES)) l.add(Net.Key.SECONDARY);
+            if (t != SuitType.MK25 && (t.secondary != null || !SuitType.like(t, SuitType.MK3) || dev.exoarmors.data.Research.feature(p, dev.exoarmors.data.Research.DRONES))) l.add(Net.Key.SECONDARY);
             if (SuitType.like(t, SuitType.MK3)) l.add(Net.Key.BEAM);
             if (Suit.canFly(p)) l.add(Net.Key.FLIGHT);
             if (dev.exoarmors.data.Research.feature(p, dev.exoarmors.data.Research.MINING)) l.add(Net.Key.MINING);
@@ -243,11 +245,11 @@ public final class ClientEvents {
         Minecraft mc = Minecraft.getInstance(); if (mc.player == null || mc.screen != null) return;
         List<RadialScreen.Entry> l = new ArrayList<>();
         for (Net.DockEntry e : d.docks()) {
-            SuitType t = e.suit(); if (t == null) continue; boolean core = e.bay() == SuitServer.CORE, worn = e.bay() == SuitServer.WORN;
+            SuitType t = e.suit(); if (t == null) continue; boolean core = e.bay() == SuitServer.CORE, bag = e.bay() == SuitServer.CASE, worn = e.bay() == SuitServer.WORN;
             boolean here = e.pos().dimension() == mc.level.dimension();
             String where = here ? (int) Math.sqrt(e.pos().pos().distToCenterSqr(mc.player.position())) + " m" : e.pos().dimension().location().getPath();
             if (!e.name().isEmpty()) where = e.name() + ", " + where; String at = where;
-            l.add(new RadialScreen.Entry(worn ? net.minecraft.network.chat.Component.translatable("screen.exoarmors.wheel.worn", t.title()) : e.favorite() ? net.minecraft.network.chat.Component.literal("\u2605 ").append(t.title()) : t.title(), net.minecraft.network.chat.Component.translatable("screen.exoarmors.wheel.info", e.percent(), e.pieces(), core || worn ? net.minecraft.network.chat.Component.translatable("screen.exoarmors.wheel." + (core ? "core" : "on")) : at), e.paint().light(), false,
+            l.add(new RadialScreen.Entry(worn ? net.minecraft.network.chat.Component.translatable("screen.exoarmors.wheel.worn", t.title()) : e.favorite() ? net.minecraft.network.chat.Component.literal("\u2605 ").append(t.title()) : t.title(), net.minecraft.network.chat.Component.translatable("screen.exoarmors.wheel.info", e.percent(), e.pieces(), core || worn || bag ? net.minecraft.network.chat.Component.translatable("screen.exoarmors.wheel." + (bag ? "case" : core ? "core" : "on")) : at), e.paint().light(), false,
                     (g, x, y, hot) -> SuitPreview.draw(g, t, e.paint(), x, y, hot ? 23 : 19, hot ? (System.currentTimeMillis() % 4000) / 4000f * 360 : 20)));
         }
         mc.setScreen(new RadialScreen(net.minecraft.network.chat.Component.translatable("screen.exoarmors.wheel"), l, CALL, true, i -> PacketDistributor.sendToServer(new Net.CallFrom(d.docks().get(i).pos(), d.docks().get(i).bay()))));
@@ -255,7 +257,7 @@ public final class ClientEvents {
 
     // ------------------------------------------------------------------ doca e movimento
     private static void docked(Minecraft mc, LocalPlayer p, SuitState s) {
-        if (s.has(SuitState.DOCKED)) {
+        if (s.has(SuitState.DOCKED) && !s.has(SuitState.FOLDING)) { // a cena da maleta fica na camera que o jogador estiver usando
             Float front = SuitAnim.facing(p, s);
             if (!staged && front != null) { // enquadra uma vez; dali em diante o mouse gira a camera em volta do jogador
                 staged = true; stageYaw = front;
@@ -290,7 +292,7 @@ public final class ClientEvents {
     }
     private static boolean held(KeyMapping k) { return k.getKey().getType() == InputConstants.Type.KEYSYM && k.getKey().getValue() > 0 && InputConstants.isKeyDown(Minecraft.getInstance().getWindow().getWindow(), k.getKey().getValue()); }
     private static void shake(ViewportEvent.ComputeCameraAngles e) {
-        var p = Minecraft.getInstance().player; if (p == null || !ExoConfig.get(ExoConfig.CAMERA_SHAKE)) return;
+        CaseFx.gaze(e); var p = Minecraft.getInstance().player; if (p == null || !ExoConfig.get(ExoConfig.CAMERA_SHAKE)) return;
         SuitAnim a = SuitAnim.of(p); float t = p.tickCount + (float) e.getPartialTick(), k = a.shake * 2.6f + a.charge * a.charge * .45f;
         float land = a.landing((float) e.getPartialTick()); if (land > 0) e.setPitch(Math.min(90, e.getPitch() + land * (6 + 9 * a.landForce) * a.bow((float) e.getPartialTick())));
         float roll = SuitAnim.l((float) e.getPartialTick(), a.bankO, a.bank) * a.wings; if (Minecraft.getInstance().options.getCameraType().isFirstPerson() && Math.abs(roll) > .05f) e.setRoll(e.getRoll() + roll * .2f);
@@ -324,12 +326,13 @@ public final class ClientEvents {
     // ------------------------------------------------------------------ poses
     public static void pose(Player p, HumanoidModel<?> m, float age, float pitch) {
         if (LEANED.remove(m)) m.body.z = m.head.z = 0; // o jogo nao zera estes dois
+        float at = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false); SuitAnim now = SuitAnim.of(p); if (now.foldAge >= 0 && (now.foldMode == dev.exoarmors.CaseServer.GROUND || now.foldMode == dev.exoarmors.CaseServer.DOCK) && CaseFx.pose(now, m, at)) return;
         if (Suit.state(p).has(SuitState.DOCKED)) { // parado e reto enquanto os bracos trabalham
             boolean walk = Suit.state(p).has(SuitState.RACK); // na doca MK1 as pernas continuam andando
             for (ModelPart q : walk ? new ModelPart[]{m.head, m.body, m.rightArm, m.leftArm} : new ModelPart[]{m.head, m.body, m.rightArm, m.leftArm, m.rightLeg, m.leftLeg}) q.xRot = q.yRot = q.zRot = 0;
             m.hat.copyFrom(m.head); return;
         }
-        if (Suit.core(p) == null) return;
+        if (Suit.core(p) == null) { if (now.foldAge >= 0) { CaseFx.pose(now, m, at); m.hat.copyFrom(m.head); } return; }
         SuitAnim a = SuitAnim.of(p); if (!Float.isNaN(a.steerYaw)) m.head.yRot = Mth.clamp(m.head.yRot, -1.25f, 1.25f); // olhando para tras no piloto automatico o pescoco tem limite
         float pt = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
         float w = SuitAnim.l(pt, a.wingsO, a.wings), b = SuitAnim.l(pt, a.boostO, a.boost), f = SuitAnim.l(pt, a.fireO, a.fire), s = SuitAnim.l(pt, a.slamO, a.slam);
@@ -358,8 +361,9 @@ public final class ClientEvents {
             m.rightArm.y += 1.6f * d; turn(m.rightArm, d, -.16f, 0, .1f); turn(m.leftArm, d, 1.25f, 0, -.72f);
             turn(m.rightLeg, d, .86f, .06f, .07f); turn(m.leftLeg, d, -1.42f, -.12f, -.05f);
         }
-        m.hat.copyFrom(m.head);
+        CaseFx.pose(a, m, pt); m.hat.copyFrom(m.head);
     }
+    static void leaned(HumanoidModel<?> m) { LEANED.add(m); }
     private static final Set<HumanoidModel<?>> LEANED = Collections.newSetFromMap(new WeakHashMap<>());
     private static void turn(ModelPart q, float k, float x, float y, float z) { q.xRot = Mth.lerp(k, q.xRot, x); q.yRot = Mth.lerp(k, q.yRot, y); q.zRot = Mth.lerp(k, q.zRot, z); }
     /** Inclinacao do corpo em impulso: 90 graus deitado ao voar na horizontal. */
@@ -386,13 +390,18 @@ public final class ClientEvents {
     private static void tiltPost(RenderPlayerEvent.Post e) { if (TILTED.remove(e.getEntity())) e.getPoseStack().popPose(); }
 
     // A armadura substitui o corpo: as partes cobertas somem para permitir juntas finas.
-    private static void hidePre(RenderLivingEvent.Pre<?, ?> e) { NanoToolRenderer.holder = e.getEntity(); hide(e.getEntity(), e.getRenderer().getModel(), false); }
-    private static void hidePost(RenderLivingEvent.Post<?, ?> e) { NanoToolRenderer.holder = null; if (!(e.getEntity() instanceof Player)) hide(e.getEntity(), e.getRenderer().getModel(), true); }
+    private static void hidePre(RenderLivingEvent.Pre<?, ?> e) { NanoToolRenderer.holder = e.getEntity(); CaseFx.strip(e.getEntity(), e.getPartialTick()); hide(e.getEntity(), e.getRenderer().getModel(), false); }
+    private static void hidePost(RenderLivingEvent.Post<?, ?> e) { NanoToolRenderer.holder = null; CaseFx.dress(); if (!(e.getEntity() instanceof Player)) hide(e.getEntity(), e.getRenderer().getModel(), true); }
     private static void hide(LivingEntity e, EntityModel<?> model, boolean v) {
         if (!(model instanceof HumanoidModel<?> m)) return;
-        PlayerModel<?> q = model instanceof PlayerModel<?> x ? x : null;
+        PlayerModel<?> q = model instanceof PlayerModel<?> x ? x : null; if (!v && CaseFx.inside) { set(false, m.head, m.hat, m.body); if (q != null) set(false, q.jacket); } // o tronco taparia a vista
         if (Suit.at(e, EquipmentSlot.HEAD) != null && (v || SuitAnim.sealed(e, 0))) set(v, m.head, m.hat);
         if (Suit.core(e) != null && (v || SuitAnim.sealed(e, 1))) { set(v, m.body, m.rightArm, m.leftArm); if (q != null) set(v, q.jacket, q.rightSleeve, q.leftSleeve); }
+        if (v && CaseFx.active(e)) set(true, m.head, m.hat, m.body, m.rightLeg, m.leftLeg); // o modelo do suporte e um so para todos
+        SuitAnim a = SuitAnim.of(e); if (!v && a.foldAge >= 0 && (a.foldOff || Suit.core(e) == SuitType.MK25)) { // cada membro some quando a casca dele fecha, sem esperar a peca inteira
+            float t = CaseFx.progress(a, Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false)); if (CaseFx.shut(a, t, "head")) set(false, m.head, m.hat); if (CaseFx.shut(a, t, "chest")) { set(false, m.body); if (q != null) set(false, q.jacket); } if (CaseFx.shut(a, t, "right_gauntlet")) { set(false, m.rightArm); if (q != null) set(false, q.rightSleeve); } if (CaseFx.shut(a, t, "left_gauntlet")) { set(false, m.leftArm); if (q != null) set(false, q.leftSleeve); }
+            if (CaseFx.shut(a, t, "right_thigh", "right_boot")) { set(false, m.rightLeg); if (q != null) set(false, q.rightPants); } if (CaseFx.shut(a, t, "left_thigh", "left_boot")) { set(false, m.leftLeg); if (q != null) set(false, q.leftPants); } if (a.foldOff) return;
+        }
         if (Suit.at(e, EquipmentSlot.LEGS) != null && Suit.at(e, EquipmentSlot.FEET) != null && (v || SuitAnim.sealed(e, 2) && SuitAnim.sealed(e, 3))) { set(v, m.rightLeg, m.leftLeg); if (q != null) set(v, q.rightPants, q.leftPants); }
     }
     private static void set(boolean v, ModelPart... p) { for (ModelPart m : p) m.visible = v; }
@@ -439,6 +448,7 @@ public final class ClientEvents {
             Vec3 eye = e.getCamera().getPosition(); var out = Minecraft.getInstance().renderBuffers().bufferSource(); out.endLastBatch(); Meshes.flush(out); Energy.solid();
             if (!ports.isEmpty()) CouplerModel.render(new PoseStack(), out, Minecraft.getInstance().level, ports, eye);
             Pulses.render(new PoseStack(), out, Minecraft.getInstance().level, eye, e.getPartialTick().getGameTimeDeltaPartialTick(false));
+            CaseFx.render(out, Minecraft.getInstance(), eye, e.getPartialTick().getGameTimeDeltaPartialTick(false));
             FlightFx.render(out, Minecraft.getInstance(), eye, e.getPartialTick().getGameTimeDeltaPartialTick(false));
             if (!CRACKS.isEmpty()) cracks(out, eye, e.getPartialTick().getGameTimeDeltaPartialTick(false));
         }

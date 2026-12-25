@@ -6,8 +6,16 @@ from PIL import Image
 S = 4  # pixels de textura por unidade de modelo
 
 class Mat:
-    def __init__(self, rgb, noise=6, bevel=26, rough=0, glow=None, panels=0, zone=0):
-        self.panels = panels; self.zone = zone; self.rgb, self.noise, self.bevel, self.rough, self.glow = rgb, noise, bevel, rough, glow
+    def __init__(self, rgb, noise=6, bevel=26, rough=0, glow=None, panels=0, zone=0, scales=None):
+        self.scales = scales; self.panels = panels; self.zone = zone; self.rgb, self.noise, self.bevel, self.rough, self.glow = rgb, noise, bevel, rough, glow
+
+def scales(w, h, dark, light, pw=11, ph=8):
+    """Escamas de metal sobrepostas como telhas: cada fileira cobre a de baixo com a ponta redonda e faz sombra nela."""
+    k = 4; yy, xx = np.mgrid[0:h*k, 0:w*k]/k+.5/k; xx = xx-w/2; own = np.full(yy.shape, -1); val = np.zeros(yy.shape)
+    for r in range(int(h/ph)+1, -3, -1): # de baixo para cima: a ultima desenhada e a de cima
+        c = np.round((xx-(pw/2 if r % 2 else 0))/pw); dx = (xx-(pw/2 if r % 2 else 0)-c*pw)/(pw/2); dy = yy-r*ph; end = ph*.75+(ph*1.0)*np.sqrt(np.clip(1-dx*dx, 0, 1)); m = (dy >= 0) & (dy <= end); near = (dy > end) & (dy <= end+1.7); val[near] *= .35 # sombra na de baixo
+        v = np.clip(dy/(ph*1.75), 0, 1); e = end-dy; shine = np.exp(-(((dx+.32)/.34)**2+((v-.66)/.2)**2)); q = .16+.34*v-.10*dx+.42*shine+.26*(e < 1.3)*(dx < .55)-.12*(np.abs(dx) > .9); q = q*(1+.13*np.sin(r*2.3+c*4.1)); val[m] = q[m]
+    val = val.reshape(h, k, w, k).mean((1, 3)); return np.array(dark)[None, None]*(1-val[..., None])+np.array(light)[None, None]*val[..., None]
 
 class Part:
     def __init__(self, model, name, parent, pivot, rot):
@@ -110,6 +118,21 @@ class Model:
             self.layers['c'] = Image.fromarray(np.clip(C, 0, 255).astype(np.uint8), 'RGBA')
         self.img = Image.fromarray(np.clip(base, 0, 255).astype(np.uint8), 'RGBA')
         self.glow = Image.fromarray(np.clip(glow, 0, 255).astype(np.uint8), 'RGBA')
+
+    def scale(self, k=3):
+        """Refaz em k vezes a resolucao os materiais de escamas; o resto da folha so e ampliado, sem mudar um pixel."""
+        up = lambda i: i.resize((i.width*k, i.height*k), Image.NEAREST); base = self.img; self.img, self.glow = up(base), up(self.glow); self.layers = {n: up(i) if n in ('base', 'c') else i for n, i in self.layers.items()} # as camadas de cor nao tem escamas
+        for p in self.parts.values():
+            for c in p.cubes:
+                m = self.mats[c['mat']]
+                if not m.scales: continue
+                u, v = c['uv']; w, h, d = c['s']; q = S*k
+                for face, (fx, fy, fw, fh) in dict(top=(u+d, v, w, d), bottom=(u+d+w, v, w, d), west=(u, v+d, d, h), north=(u+d, v+d, w, h), east=(u+d+w, v+d, d, h), south=(u+d+w+d, v+d, w, h)).items():
+                    x0, y0, x1, y1 = int(math.floor(fx*q)), int(math.floor(fy*q)), int(math.ceil((fx+fw)*q)), int(math.ceil((fy+fh)*q))
+                    if x1 <= x0 or y1 <= y0: continue
+                    t = scales(x1-x0, y1-y0, *m.scales); t = t*{'top': 1.1, 'bottom': .7}.get(face, 1); im = Image.fromarray(np.clip(np.dstack([t, np.full(t.shape[:2], 255.)]), 0, 255).astype(np.uint8), 'RGBA'); self.img.paste(im, (x0, y0))
+                    if self.layers:
+                        self.layers['base'].paste(im, (x0, y0)); g = np.clip(204*(t.mean(-1)/max(1, np.median(t.mean(-1))))**.8, 34, 255); self.layers['c'].paste(Image.fromarray(np.dstack([g, g, g, np.full(g.shape, 255.)]).astype(np.uint8), 'RGBA'), (x0, y0))
 
     def face(self, m, w, h, face, deco, rng, nrng):
         t = np.zeros((h, w, 4), np.float32); t[..., 3] = 255
@@ -255,6 +278,7 @@ class Model:
     def export(self, res):
         self.settle()
         self.pack(); self.paint()
+        if any(m.scales for m in self.mats.values()): self.scale()
         out = dict(texture=self.size, parts=[dict(name=p.name, parent=p.parent, pivot=p.pivot,
               rot=[math.radians(a) for a in p.rot],
               cubes=[dict(o=[round(v, 3) for v in c['o']], s=[round(v, 3) for v in c['s']], uv=c['uv']) for c in p.cubes]) for p in self.parts.values()])
@@ -294,7 +318,7 @@ class Model:
         allp = np.concatenate([q[0] for q in quads]); lo, hi = allp.min(0), allp.max(0)
         k = zoom or size*.92/max(hi[0]-lo[0], hi[1]-lo[1]); c = center if center is not None else (lo+hi)/2
         out = np.zeros((size, size, 4), np.float32); zb = np.full((size, size), 1e9)
-        L = np.array([-.35, -.75, -.6]); L /= np.linalg.norm(L); T = self.size*S
+        L = np.array([-.35, -.75, -.6]); L /= np.linalg.norm(L); T = tex.shape[0]; Q = T/self.size
         for P, (u, v, w, h), nrm in quads:
             o = (P[0]-c)*k+size/2; e1 = (P[1]-P[0])*k; e2 = (P[3]-P[0])*k
             det = e1[0]*e2[1]-e1[1]*e2[0]
@@ -305,7 +329,7 @@ class Model:
             s = (dx*e2[1]-dy*e2[0])/det; t = (dy*e1[0]-dx*e1[1])/det
             z = o[2]+s*e1[2]+t*e2[2]; m = (s >= 0) & (s <= 1) & (t >= 0) & (t <= 1) & (z < zb[y0:y1, x0:x1])
             if not m.any(): continue
-            tx = np.clip(((u+s*w)*S).astype(int), 0, T-1); ty = np.clip(((v+t*h)*S).astype(int), 0, T-1)
+            tx = np.clip(((u+s*w)*Q).astype(int), 0, T-1); ty = np.clip(((v+t*h)*Q).astype(int), 0, T-1)
             li = .5+.6*max(0, float(nrm@L)); col = tex[ty, tx].copy(); col[..., :3] *= li
             ga = gl[ty, tx]; gm = ga[..., 3] > 0; col[gm] = ga[gm]
             out[y0:y1, x0:x1][m] = col[m]; zb[y0:y1, x0:x1][m] = z[m]

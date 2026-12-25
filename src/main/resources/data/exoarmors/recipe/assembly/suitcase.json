@@ -1,0 +1,66 @@
+{
+ "type": "exoarmors:assembly",
+ "ingredients": [
+  {
+   "item": "exoarmors:reinforced_plate",
+   "count": 14
+  },
+  {
+   "item": "exoarmors:ceramic_plate",
+   "count": 8
+  },
+  {
+   "item": "exoarmors:ion_cell",
+   "count": 4
+  },
+  {
+   "item": "exoarmors:ion_thruster",
+   "count": 2
+  },
+  {
+   "item": "exoarmors:servo_motor",
+   "count": 8
+  },
+  {
+   "item": "exoarmors:ion_circuit",
+   "count": 3
+  },
+  {
+   "tag": "c:glass_blocks",
+   "count": 1
+  },
+  {
+   "tag": "c:gems/diamond",
+   "count": 2
+  },
+  {
+   "choose": [
+    {
+     "mod": "create",
+     "items": [
+      {
+       "item": "create:precision_mechanism",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "items": [
+      {
+       "item": "minecraft:chain",
+       "count": 4
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "result": {
+  "id": "exoarmors:suitcase",
+  "count": 1
+ },
+ "energy": 90000,
+ "time": 480,
+ "order": 17,
+ "research": "exoarmors:mk25_frame"
+}

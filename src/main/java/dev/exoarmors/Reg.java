@@ -61,6 +61,8 @@ public final class Reg {
     public static final Supplier<DataComponentType<Integer>> CHARGER = COMPONENTS.registerComponentType("charger", b -> b.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
     public static final Supplier<DataComponentType<Integer>> ROD_LEFT = COMPONENTS.registerComponentType("rod_left", b -> b.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
     public static final Supplier<DataComponentType<NanoStore>> NANO_STORE = COMPONENTS.registerComponentType("nano_store", b -> b.persistent(NanoStore.CODEC).networkSynchronized(NanoStore.STREAM));
+    /** No peitoral da MK2.5 vestida: a maleta de onde ela saiu. */
+    public static final Supplier<DataComponentType<net.minecraft.world.item.component.ItemContainerContents>> CASE = COMPONENTS.registerComponentType("case", b -> b.persistent(net.minecraft.world.item.component.ItemContainerContents.CODEC).networkSynchronized(net.minecraft.world.item.component.ItemContainerContents.STREAM_CODEC));
     public static final Supplier<DataComponentType<Integer>> NANO_KIND = COMPONENTS.registerComponentType("nano_kind", b -> b.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
     public static final Supplier<DataComponentType<Long>> READY_AT = COMPONENTS.registerComponentType("ready_at", b -> b.persistent(Codec.LONG).networkSynchronized(ByteBufCodecs.VAR_LONG));
     public static final Supplier<DataComponentType<net.minecraft.core.GlobalPos>> SHIFT_POINT = COMPONENTS.registerComponentType("shift_point", b -> b.persistent(net.minecraft.core.GlobalPos.CODEC).networkSynchronized(net.minecraft.core.GlobalPos.STREAM_CODEC));
@@ -69,6 +71,9 @@ public final class Reg {
             () -> AttachmentType.builder(() -> new PlayerData()).serialize(PlayerData.CODEC).copyOnDeath().build());
     public static final Supplier<AttachmentType<SuitState>> SUIT_STATE = ATTACH.register("suit_state",
             () -> AttachmentType.builder(() -> new SuitState()).serialize(Codec.INT.xmap(SuitState::new, s -> s.flags)).build());
+
+    /** Portais que o jogador ja atravessou, para o Jervis trazer a MK3 por eles. */
+    public static final Supplier<AttachmentType<List<Route.Passage>>> PASSAGES = ATTACH.register("passages", () -> AttachmentType.<List<Route.Passage>>builder(() -> List.of()).serialize(Route.Passage.CODEC.listOf()).copyOnDeath().build());
 
     // ---- Sons (sintetizados por tools/gen_sounds.py) ----
     public static final Supplier<SoundEvent> LASER_ION = sound("laser_ion"), LASER_PLASMA = sound("laser_plasma"), BEAM_CHARGE = sound("beam_charge"), BEAM_READY = sound("beam_ready"), BEAM_FIRE = sound("beam_fire"),
@@ -87,6 +92,7 @@ public final class Reg {
     private static DeferredItem<dev.exoarmors.item.CellItem> cell(String n, int size, int rate) { var i = ITEMS.registerItem(n, p -> new dev.exoarmors.item.CellItem(size, rate, p.stacksTo(1))); PARTS.add(i); return i; }
     public static final DeferredItem<Item> COMMUNICATOR = own("communicator", p -> new dev.exoarmors.item.CommunicatorItem(p.stacksTo(1).rarity(Rarity.RARE)));
     public static final DeferredItem<dev.exoarmors.item.NanoCoreItem> NANO_CORE = ITEMS.registerItem("nano_core", p -> new dev.exoarmors.item.NanoCoreItem(p.stacksTo(1).rarity(Rarity.EPIC).fireResistant()));
+    public static final DeferredItem<dev.exoarmors.item.SuitcaseItem> SUITCASE = ITEMS.registerItem("suitcase", p -> new dev.exoarmors.item.SuitcaseItem(p.stacksTo(1).rarity(Rarity.RARE)));
     public static final DeferredItem<dev.exoarmors.item.NanoToolItem> NANO_TOOL = ITEMS.registerItem("nano_tool", p -> new dev.exoarmors.item.NanoToolItem(p.stacksTo(1).fireResistant()));
     public static final DeferredItem<Item> COUPLER = ITEMS.registerItem("net_coupler", dev.exoarmors.item.CouplerItem::new);
     public static final DeferredItem<dev.exoarmors.item.WrenchItem> WRENCH = ITEMS.registerItem("exo_wrench", p -> new dev.exoarmors.item.WrenchItem(p.stacksTo(1)));
@@ -171,9 +177,9 @@ public final class Reg {
                     out.accept(BENCH.get()); out.accept(SERVER.get()); out.accept(FAB.get()); out.accept(RACK.get()); out.accept(DOCK.get()); out.accept(NANO_DOCK.get()); out.accept(CABLE.get()); out.accept(FACADE.get()); out.accept(GENERATOR.get());
                     PARTS.forEach(i -> out.accept(i.get()));
                     MODULE.forEach((m, i) -> { if (m.available()) out.accept(i.get()); });
-                    out.accept(NANO_CORE.get()); out.accept(dev.exoarmors.item.NanoCoreItem.charged()); out.accept(COOLANT_CELL.get().full()); out.accept(FUEL_CELL.get().full());
+                    out.accept(SUITCASE.get()); out.accept(dev.exoarmors.item.SuitcaseItem.charged()); out.accept(NANO_CORE.get()); out.accept(dev.exoarmors.item.NanoCoreItem.charged()); out.accept(COOLANT_CELL.get().full()); out.accept(FUEL_CELL.get().full());
                     for (var a : armor()) {
-                        if (a.get().suit == SuitType.MK4) continue; // so existe dentro do nucleo
+                        if (a.get().suit == SuitType.MK4 || a.get().suit == SuitType.MK25) continue; // so existem dentro do nucleo e da maleta
                         out.accept(a.get());
                         ItemStack s = new ItemStack(a.get()); s.set(ENERGY.get(), a.get().capacity()); out.accept(s);
                     }

@@ -3,6 +3,6 @@
   "package": "dev.exoarmors.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": ["ArmorSlotMixin", "EnchantmentHelperMixin", "PlayerStepMixin"],
-  "client": ["ModelPartAccess", "CapeLayerMixin", "HumanoidModelMixin", "CameraMixin"],
+  "client": ["ModelPartAccess", "LayersAccess", "CapeLayerMixin", "HumanoidModelMixin", "CameraMixin"],
   "injectors": { "defaultRequire": 1 }
 }

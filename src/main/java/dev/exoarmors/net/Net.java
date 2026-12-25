@@ -121,7 +121,7 @@ public final class Net {
         public Type<PaintApply> type() { return TYPE; }
     }
     public record DockAction(int action, int arg) implements CustomPacketPayload {
-        public static final int SELECT = 0, WEAR = 1, PACK = 2, DISPLAY = 3, DEPOSIT = 4, LINK = 5, PRIVATE = 6, CORE = 7, FAVORITE = 8;
+        public static final int SELECT = 0, WEAR = 1, PACK = 2, DISPLAY = 3, DEPOSIT = 4, LINK = 5, PRIVATE = 6, CORE = 7, FAVORITE = 8, CASE = 9;
         public static final Type<DockAction> TYPE = Net.type("dock_action");
         static final StreamCodec<RegistryFriendlyByteBuf, DockAction> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, DockAction::action, ByteBufCodecs.VAR_INT, DockAction::arg, DockAction::new);
         public Type<DockAction> type() { return TYPE; }

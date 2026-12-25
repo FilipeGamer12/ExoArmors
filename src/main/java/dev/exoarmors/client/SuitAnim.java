@@ -30,6 +30,10 @@ public final class SuitAnim {
     /** Dobra do joelho em voo: solto ao pairar, esticado em impulso, recolhido na decolagem. */
     float knee(boolean right, float pt) { float w = l(pt, wingsO, wings) * (1 - l(pt, boostO, boost)), k = l(pt, launchO, launch), t = landAge < 0 ? 1 : 0; return t * w * ((right ? .28f : .62f) + Mth.sin((now + pt) * .07f + (right ? 0 : 1.7f)) * .07f + Mth.clamp(l(pt, fwdO, fwd) * .7f, -.15f, .4f) - Math.min(.3f, Math.max(0, l(pt, riseO, rise)) * .9f)) * (1 - k * .8f); }
     private int now;
+    /** Cena da maleta (CaseFx): tick (-1 parada), modo, guardando, onde e para onde o jogador olhava, e a pintura. */
+    public int foldAge = -1; public int foldMode; public boolean foldOff; float foldYaw; Vec3 foldAt = Vec3.ZERO; dev.exoarmors.data.Paint foldPaint;
+    /** O capacete da maleta ainda nao fechou. */
+    public boolean open() { return foldAge >= 0 && !foldOff && assemble[0] < 1; }
     /** MK4 saindo do corpo: quanto dela ainda aparece em cada peca, e com que pintura. */
     public final float[] ghost = new float[4], ghostO = new float[4]; public final dev.exoarmors.data.Paint[] ghostPaint = new dev.exoarmors.data.Paint[4];
     /** Pouso: ticks desde o impacto (-1 = nenhum) e forca de 0 a 1. */
@@ -44,9 +48,10 @@ public final class SuitAnim {
     private final SuitType[] last = new SuitType[4];
     private boolean first = true;
 
-    public static SuitAnim of(Entity e) { return ALL.computeIfAbsent(e, k -> new SuitAnim()); }
+    public static SuitAnim of(Entity e) { return ALL.computeIfAbsent(e, k -> { SuitAnim a = new SuitAnim(); if (!(k.level() instanceof net.minecraft.client.multiplayer.ClientLevel)) { Arrays.fill(a.assemble, 1); Arrays.fill(a.assembleO, 1); } return a; }); } // no mundo de demonstracao do Ponder ninguem anima: a armadura ja aparece pronta
 
     void tick(LivingEntity e) {
+        CaseFx.tick(e, this);
         SuitState s = e instanceof Player p ? Suit.state(p) : null;
         // na doca o corpo fica virado para a frente dela; o olhar (e a camera) continua livre
         Float face = s != null && s.has(SuitState.DOCKED) ? facing((Player) e, s) : null;
@@ -73,13 +78,16 @@ public final class SuitAnim {
             ghostO[i] = ghost[i]; if (ghost[i] > 0) ghost[i] = Math.max(0, ghost[i] - .055f);
             if (t != last[i]) { if (last[i] == SuitType.MK4 && !first && ghostPaint[i] != null) ghost[i] = ghostO[i] = 1; last[i] = t; if (!first && t != null) assemble[i] = assembleO[i] = t == SuitType.MK4 ? 0 : dock ? s.has(SuitState.RACK) ? 1 : DOCK_FIT : 0; }
             assemble[i] = first ? 1 : Math.min(1, assemble[i] + (t == SuitType.MK4 ? .046f : .036f)); if (t == SuitType.MK4) { ghostPaint[i] = dev.exoarmors.data.Paint.of(e.getItemBySlot(Suit.SLOTS[i])); ghost[i] = 0; }
-            if (dock && t != null && t != SuitType.MK4 && e.level().getBlockEntity(e.blockPosition()) instanceof dev.exoarmors.block.DockBlockEntity d && d.mode == dev.exoarmors.block.DockBlockEntity.UNDRESS) // afrouxa antes de os bracos levarem
+            if (dock && t != null && t != SuitType.MK4 && t != SuitType.MK25 && e.level().getBlockEntity(e.blockPosition()) instanceof dev.exoarmors.block.DockBlockEntity d && d.mode == dev.exoarmors.block.DockBlockEntity.UNDRESS) // afrouxa antes de os bracos levarem
                 assemble[i] = Mth.lerp(Mth.clamp((e.level().getGameTime() - d.begun - d.times().release()[i] + 12) / 10f, 0, 1), 1, DOCK_FIT);
         }
+        if (foldAge >= 0 && !foldOff) for (int i = 0; i < 4; i++) if (last[i] == SuitType.MK25) { assembleO[i] = CaseFx.slot(this, i, CaseFx.progress(this, 0)); assemble[i] = CaseFx.slot(this, i, CaseFx.progress(this, 1)); }
+        if (last[1] == SuitType.MK25) foldPaint = dev.exoarmors.data.Paint.of(e.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST));
         first = false;
     }
     /** Direcao da doca em que o jogador esta, ou null. */
     static Float facing(Player p, SuitState s) {
+        if (s.has(SuitState.FOLDING)) { SuitAnim a = of(p); return a.foldAge < 0 ? null : a.foldYaw; }
         if (s.has(SuitState.RACK)) { if (ClientEvents.rackOf(p) instanceof dev.exoarmors.block.RackBlockEntity r) return r.facing().toYRot(); for (var o : p.level().getEntitiesOfClass(dev.exoarmors.entity.OpenSuitEntity.class, p.getBoundingBox().inflate(1.5))) if (p.getUUID().equals(o.wearer())) return o.getYRot(); return null; }
         var b = p.level().getBlockState(p.blockPosition()); return b.getBlock() instanceof dev.exoarmors.block.DockBlock ? b.getValue(dev.exoarmors.block.MachineBlock.FACING).toYRot() : null;
     }

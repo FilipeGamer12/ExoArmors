@@ -29,9 +29,11 @@ public class CommunicatorItem extends Item implements Equipable {
         GlobalPos[] f = {of(p.getItemBySlot(EquipmentSlot.HEAD))}; CuriosBridge.each(p, CommunicatorItem::holds, (s, q) -> { if (f[0] == null) f[0] = of(s); });
         if (f[0] == null && Suit.at(p, EquipmentSlot.HEAD) != null) for (int i = 0; i < p.getInventory().getContainerSize() && f[0] == null; i++) f[0] = of(p.getInventory().getItem(i)); return f[0];
     }
-    private static GlobalPos of(ItemStack s) { return s.is(Reg.COMMUNICATOR.get()) ? s.get(Reg.SERVER_LINK.get()) : s.is(Reg.NANO_CORE.get()) ? of(dev.exoarmors.data.NanoStore.of(s).stash(0)) : null; }
+    private static GlobalPos of(ItemStack s) { return s.is(Reg.COMMUNICATOR.get()) ? s.get(Reg.SERVER_LINK.get()) : s.isEmpty() ? null : of(stashed(s)); }
+    /** O que o Nucleo Nano ou a maleta guardou da cabeca do jogador; nulo se nada. */
+    private static ItemStack stashed(ItemStack s) { ItemStack c = s.is(Reg.NANO_CORE.get()) ? s : s.has(Reg.CASE.get()) ? dev.exoarmors.CaseServer.kept(s) : ItemStack.EMPTY; return c.isEmpty() || !c.has(Reg.NANO_STORE.get()) ? ItemStack.EMPTY : dev.exoarmors.data.NanoStore.of(c).stash(0); }
     /** Ele mesmo, ou um Nucleo Nano que o guardou ao vestir a MK4. */
-    private static boolean holds(ItemStack s) { return s.is(Reg.COMMUNICATOR.get()) || s.is(Reg.NANO_CORE.get()) && dev.exoarmors.data.NanoStore.of(s).stash(0).is(Reg.COMMUNICATOR.get()); }
+    private static boolean holds(ItemStack s) { return s.is(Reg.COMMUNICATOR.get()) || stashed(s).is(Reg.COMMUNICATOR.get()); }
     private static boolean core(Player p) { boolean[] f = {false}; CuriosBridge.each(p, CommunicatorItem::holds, (s, q) -> f[0] = true); return f[0]; }
     public static boolean curio(Player p) { boolean[] f = {false}; CuriosBridge.each(p, s -> s.is(Reg.COMMUNICATOR.get()), (s, q) -> f[0] = true); return f[0]; }
     @Override public void appendHoverText(ItemStack s, TooltipContext c, List<Component> t, TooltipFlag f) { t.add(Component.translatable("tooltip.exoarmors.communicator").withStyle(ChatFormatting.GRAY)); t.add(Component.translatable("tooltip.exoarmors.communicator.key", Component.keybind("key.exoarmors.jervis")).withStyle(ChatFormatting.DARK_GRAY));

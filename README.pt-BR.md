@@ -12,7 +12,8 @@ Mod de armaduras motorizadas para **Minecraft 1.21.1 (NeoForge)**: quatro trajes
 |---|---|---|
 | **MK1 Ferrolho** | latão e vapor | lança-chamas, martelo-pistão, salto a vapor |
 | **MK2 Ranger** | traje de piloto | voo, disparos de íons, feixe carregado, scanner |
-| **MK3 Enxame** | grafite e neon | seis zangões que caçam sozinhos ou atacam quem você apontar, plasma teleguiado, feixe, escudo; vem voando quando você chama |
+| **MK2.5 Suitcase** | leve e frágil | uma MK2 que se dobra numa maleta: veste-se em qualquer lugar, sem doca, inclusive em cavernas e dimensões aonde a MK3 não chega; fecha-se em você se o Jervis notar que você vai morrer |
+| **MK3 Enxame** | grafite e neon | seis zangões que caçam sozinhos ou atacam quem você apontar, plasma teleguiado, feixe, escudo; vem voando quando você chama, acima da terra e na mesma dimensão; com o Jervis e a Navegação, também por entradas de cavernas e portais |
 | **MK4 Ultimate** | nanotecnologia | cabe num item da mochila ou do Curios; a mão vira ferramenta, reatores próprios, camuflagem, resgate automático e forma editável |
 
 Da MK2 em diante, as armaduras são montadas numa **Fábrica Exo** ligada à bancada, e o Jervis mora num **servidor**.

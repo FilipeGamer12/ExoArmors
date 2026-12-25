@@ -33,7 +33,18 @@ public class SuitPieceEntity extends Entity {
     private int delay, age, bay = -1; private Vec3 away;
     /** So a imagem da peca, que parte nesta direcao e some ao longe: a de verdade ja esta guardada. */
     public SuitPieceEntity leaving(Vec3 dir) { away = dir.normalize(); return this; }
-    @Override public boolean shouldBeSaved() { return away == null && super.shouldBeSaved(); }
+    /** Trecho a percorrer antes do destino: a peca segue o corredor em vez de atravessar a pedra. */
+    private final java.util.ArrayDeque<Vec3> trail = new java.util.ArrayDeque<>(); private boolean fade;
+    public SuitPieceEntity follow(java.util.List<Vec3> way) { trail.addAll(way); return this; }
+    /** So a imagem, que some no fim do trecho: a peca de verdade ja esta guardada. */
+    public SuitPieceEntity fade() { fade = true; return this; }
+    /** Um passo pelo trecho; falso quando ele acabou. */
+    private boolean travel() {
+        while (!trail.isEmpty() && position().distanceToSqr(trail.peek()) < .8) trail.poll(); if (trail.isEmpty()) return false; if (age <= delay) { setDeltaMovement(Vec3.ZERO); return true; }
+        double sp = Math.min(rush ? 1.6 : .85, .25 + (age - delay) * .05); Vec3 at = position(); while (sp > 0 && !trail.isEmpty()) { Vec3 to = trail.peek().subtract(at); double d = to.length(); if (d <= sp) { at = trail.poll(); sp -= d; } else { at = at.add(to.scale(sp / d)); sp = 0; } } // anda sobre o trecho, sem cortar esquinas
+        setDeltaMovement(at.subtract(position())); setPos(at); hasImpulse = true; return true;
+    }
+    @Override public boolean shouldBeSaved() { return away == null && !fade && super.shouldBeSaved(); }
 
     public SuitPieceEntity(EntityType<?> t, Level l) { super(t, l); noPhysics = true; setNoGravity(true); }
     public SuitPieceEntity(Level l, ItemStack s, UUID owner, BlockPos home, Vec3 at, int delay) {
@@ -53,6 +64,7 @@ public class SuitPieceEntity extends Entity {
         }
         age++;
         ServerLevel l = (ServerLevel) level();
+        if (fade) { if (!travel() || age > 400) discard(); return; }
         if (away != null) {
             if (age > delay + 55) { discard(); return; }
             setDeltaMovement(age <= delay ? getDeltaMovement().scale(.94) : getDeltaMovement().lerp(away.scale(Math.min(2.8, .3 + (age - delay) * .08)), .2));
@@ -64,9 +76,10 @@ public class SuitPieceEntity extends Entity {
         else if (p != null && p.isAlive() && p.level() == l) goal = p.position().add(0, height(), 0);
         else { all().forEach(this::drop); discard(); return; }
 
+        if (travel()) { if (age > 600) trail.clear(); return; }
         Vec3 to = goal.subtract(position());
         double d = to.length();
-        if (age > delay && (d < 1.1 || age > 300)) { if (home != null) store(l); else equip(p); return; }
+        if (age > delay && (d < 1.1 || age > 700)) { if (home != null) store(l); else equip(p); return; }
         if (age <= delay) setDeltaMovement(getDeltaMovement().scale(.94));
         else {
             double sp = Math.min(2.6, .25 + (age - delay) * .07) * Math.min(1, .35 + d / 6) * (rush ? 2 : 1);

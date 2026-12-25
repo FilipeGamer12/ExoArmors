@@ -22,7 +22,7 @@ final class FirstPerson {
     private static float ease(float v) { v = Mth.clamp(v, 0, 1); return v * v * (3 - 2 * v); }
 
     static void hand(RenderHandEvent e) {
-        LocalPlayer p = Minecraft.getInstance().player; SuitType t = p == null ? null : Suit.core(p); if (t == null || !ExoConfig.get(ExoConfig.FIRST_PERSON_ARM) || Suit.state(p).has(SuitState.DOCKED) || Ballistics.armed != null && Ballistics.armed.test(p)) return;
+        if (CaseFx.busy()) { e.setCanceled(true); return; } LocalPlayer p = Minecraft.getInstance().player; SuitType t = p == null ? null : Suit.core(p); if (t == null || !ExoConfig.get(ExoConfig.FIRST_PERSON_ARM) || Suit.state(p).has(SuitState.DOCKED) || Ballistics.armed != null && Ballistics.armed.test(p)) return;
         SuitAnim a = SuitAnim.of(p); float pt = e.getPartialTick(), age = p.tickCount + pt; Pose r = new Pose(), l = new Pose(); float glow = pose(t, a, pt, age, r, l); if (r.show < .02f && l.show < .02f) return;
         boolean main = e.getHand() == InteractionHand.MAIN_HAND, bare = p.getMainHandItem().isEmpty(), righty = p.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT; if (main && bare && (righty ? r : l).show > .05f) e.setCanceled(true); // o braco parado da lugar ao do ataque
         if (!main) return; // os dois saem juntos, uma vez por quadro

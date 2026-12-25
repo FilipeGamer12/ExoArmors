@@ -5,7 +5,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 import suits, nano
 W, H, T = 128, 192, 48 # celula das armaduras e das pesquisas
-NODES = 'foundations mk1_frame mk1_piston mk1_overpressure ion_theory mk2_frame mk2_afterburner mk2_optics mk2_excavation swarm_theory mk3_frame mk3_recall mk3_drones mk3_shield module_field module_tactical module_sealed ai_theory nano_theory mk4_frame mk4_fission mk4_fusion mk4_shift mk4_king mk4_godus'.split()
+NODES = 'foundations mk1_frame mk1_piston mk1_overpressure ion_theory mk2_frame mk2_afterburner mk2_optics mk2_excavation swarm_theory mk3_frame mk3_recall mk3_drones mk3_shield module_field module_tactical module_sealed ai_theory nano_theory mk4_frame mk4_fission mk4_fusion mk4_shift mk4_king mk4_godus mk25_frame'.split()
 
 def plan(m, pose):
     k = 5.4; im = np.asarray(m.render(420, 0, 0, pose=pose, zoom=k*2, center=np.array([0, 8, 0]))).astype(float)
@@ -47,6 +47,7 @@ def tech(n):
     elif n == 'mk4_fusion': O(5, 14, 43, 34); O(14, 19, 34, 29); O(20, 20, 28, 28, f=255); [L((24, 14 if k else 34), (24, 5 if k else 43)) for k in (0, 1)]
     elif n == 'mk4_shift': [A(6+i*5, 6+i*5, 42-i*5, 42-i*5, i*70, i*70+270) for i in range(3)]; O(21.5, 21.5, 26.5, 26.5, f=255)
     elif n == 'mk4_king': L((8, 36), (8, 14), (16, 24), (24, 9), (32, 24), (40, 14), (40, 36), (8, 36)); L((8, 41), (40, 41)); O(21, 26, 27, 32, f=255)
+    elif n == 'mk25_frame': R(6, 14, 42, 38); L((6, 25), (42, 25), c=G); L((18, 14), (18, 8), (30, 8), (30, 14)); R(12, 22, 16, 28, f=255); R(32, 22, 36, 28, f=255); L((24, 25), (24, 34), c=G)
     elif n == 'mk4_godus': L(*[(24+17*math.sin(a), 24+9*math.sin(a)*math.cos(a)*1.6) for a in [i*math.pi/32 for i in range(65)]]); [L((24+22*math.cos(a), 24+22*math.sin(a)), (24+18*math.cos(a), 24+18*math.sin(a)), c=G) for a in [i*math.pi/8 for i in range(16)]]
     else:
         R(11, 9, 37, 35); [(L((x, 35), (x, 41)), L((x, 9), (x, 4))) for x in (17, 24, 31)]

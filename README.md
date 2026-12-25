@@ -12,7 +12,8 @@ Powered armor mod for **Minecraft 1.21.1 (NeoForge)**: four suits with their own
 |---|---|---|
 | **MK1 Deadbolt** | brass and steam | flamethrower, piston hammer, steam jump |
 | **MK2 Ranger** | pilot suit | flight, ion shots, charged beam, scanner |
-| **MK3 Swarm** | graphite and neon | six drones that hunt on their own or attack whoever you point at, homing plasma, beam, shield; flies to you when called |
+| **MK2.5 Suitcase** | light and fragile | an MK2 that folds into a case: wear it anywhere, with no dock, including caves and other dimensions the MK3 cannot reach; closes around you if Jervis sees you are about to die |
+| **MK3 Swarm** | graphite and neon | six drones that hunt on their own or attack whoever you point at, homing plasma, beam, shield; flies to you when called, above ground and in the same dimension; with Jervis and Navigation, also through cave entrances and portals |
 | **MK4 Ultimate** | nanotechnology | fits in one item in your bag or in Curios; your hand turns into a tool, built-in reactors, cloak, automatic rescue and an editable shape |
 
 From the MK2 onward, suits are built in an **Exo Factory** connected to the bench, and Jervis lives in a **server**.

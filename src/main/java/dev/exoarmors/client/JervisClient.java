@@ -114,9 +114,9 @@ public final class JervisClient {
     private static boolean borrowed, landing; private static int dressing, stow, descent;
     /** Camera livre: ticks ate ela voltar para a frente, e o ultimo angulo que o piloto deixou. */
     private static int free, turn; private static float lookY, lookX; static float headingYaw, headingPitch;
-    /** MK4 pronta para voar dentro de um nucleo que o jogador carrega. */
+    /** Armadura pronta para voar dentro do Nucleo Nano ou da maleta que o jogador carrega. */
     static boolean stored(LocalPlayer p) {
-        if (Suit.wearing(p)) return false; boolean[] ok = {false}; java.util.function.Consumer<ItemStack> f = s -> { if (!s.is(Reg.NANO_CORE.get())) return; NanoStore n = NanoStore.of(s); ok[0] |= !n.peek(1).isEmpty() && !n.peek(3).isEmpty() && dev.exoarmors.item.NanoCoreItem.energy(s, false) > 0; };
+        if (Suit.wearing(p)) return false; boolean[] ok = {false}; java.util.function.Consumer<ItemStack> f = s -> { if (!s.is(Reg.NANO_CORE.get()) && !s.is(Reg.SUITCASE.get())) return; NanoStore n = NanoStore.of(s); ok[0] |= !n.peek(1).isEmpty() && !n.peek(3).isEmpty() && dev.exoarmors.item.NanoCoreItem.energy(s, false) > 0; };
         for (int i = 0; i < p.getInventory().getContainerSize(); i++) f.accept(p.getInventory().getItem(i)); dev.exoarmors.compat.CuriosBridge.each(p, s -> true, (s, q) -> f.accept(s)); return ok[0];
     }
     /** Ha armadura que voe, vestida ou no nucleo. */

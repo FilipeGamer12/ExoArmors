@@ -27,6 +27,7 @@ public class ExoSuitModel extends HumanoidModel<LivingEntity> {
     public final ResourceLocation texture, glow, layerA, layerB, layerC;
     private final Map<ModelPart, Float> rank = new HashMap<>();
     private final Map<String, ModelPart> parts = new HashMap<>();
+    private final Map<ModelPart, String> shellOf = new HashMap<>(); private final Map<ModelPart, Float> turn = new HashMap<>();
     private final Map<ModelPart, Integer> slotOf = new LinkedHashMap<>();
     private final ModelPart[][] groups;
 
@@ -81,8 +82,9 @@ public class ExoSuitModel extends HumanoidModel<LivingEntity> {
             if (e[1] == null) continue;
             String n = e[0]; int slot = -1;
             while (n != null && slot < 0) { for (int i = 0; i < 4; i++) if (List.of(roots[i]).contains(n)) slot = i; n = up.get(n); }
-            slotOf.put(parts.get(e[0]), slot);
+            slotOf.put(parts.get(e[0]), slot); n = e[0]; while (n != null && !SHELLS.contains(n) && !n.equals("head")) n = up.get(n); shellOf.put(parts.get(e[0]), n == null ? "" : n);
         }
+        for (String n : new HashSet<>(shellOf.values())) { var l = slotOf.keySet().stream().filter(k -> n.equals(shellOf.get(k)) && !SHELLS.contains(name.get(k))).toList(); for (int j = 0; j < l.size(); j++) turn.put(l.get(j), l.size() < 2 ? 0 : j / (float) (l.size() - 1)); }
         // ordem de encaixe dentro de cada peca, para as placas travarem uma a uma
         for (int i = 0; i < 4; i++) { int k = i; var l = slotOf.entrySet().stream().filter(e -> e.getValue() == k).map(Map.Entry::getKey).toList(); for (int j = 0; j < l.size(); j++) rank.put(l.get(j), l.size() < 2 ? 0 : j / (float) (l.size() - 1)); }
     }
@@ -90,14 +92,16 @@ public class ExoSuitModel extends HumanoidModel<LivingEntity> {
     private static final Set<String> SHELLS = Set.of("chest", "waist", "right_gauntlet", "left_gauntlet", "right_thigh", "left_thigh", "right_boot", "left_boot");
     private final Map<ModelPart, String> name = new HashMap<>();
     /** Enquanto monta, a casca fica maior que o corpo e o envolve; so no fim ela aperta ate o tamanho real. */
-    private static void wrap(ModelPart m, float t, String n) {
+    private void wrap(ModelPart m, float t, String n) {
         float tight = Mth.clamp((t - SuitAnim.SEALED) / (1 - SuitAnim.SEALED), 0, 1), far = 1 - Mth.clamp(t / .3f, 0, 1);
         boolean limb = !n.equals("head") && !n.equals("chest") && !n.equals("waist");
-        float k = 1 + (1 - tight * tight) * (limb ? .34f : .14f) + far * far * .3f;
+        float k = 1 + (1 - tight * tight) * (limb ? suit == SuitType.MK25 ? .2f : .34f : .14f) + far * far * .3f;
         float roll = Mth.clamp(t / .4f, 0, 1); // a casca desenrola pelo corpo em vez de surgir pronta
         m.xScale = m.zScale = k; m.yScale = Math.max(.02f, roll * roll * (3 - 2 * roll)) * (1 + (1 - tight) * .05f);
         if (n.endsWith("gauntlet")) m.x += (n.startsWith("right") ? 1 : -1) * (k - 1); // mantem centrado no braco
     }
+    /** Da maleta a casca cresce a partir das maos e das botas a partir do tornozelo; antes da vez dela, some. */
+    private static void unroll(ModelPart m, float t, String n) { if (t <= 0) { m.xScale = m.yScale = m.zScale = .001f; return; } float s = Math.min(1, m.yScale); if (n.endsWith("gauntlet")) m.y += (1 - s) * 10; else if (n.endsWith("boot")) m.y += (1 - s) * 7; else if (n.equals("waist")) m.y += (1 - s) * 10; }
     private ModelPart[] g(String... n) { return Arrays.stream(n).map(this::p).toArray(ModelPart[]::new); }
     /** Parte pelo nome; se o modelo de um addon nao tiver, uma vazia no lugar. */
     public ModelPart p(String n) { return parts.getOrDefault(n, VOID); }
@@ -111,25 +115,28 @@ public class ExoSuitModel extends HumanoidModel<LivingEntity> {
 
     /** Anima todas as subpecas. As seis partes principais ja copiaram a pose do corpo. */
     public void animate(SuitAnim a, float pt, float age) {
+        boolean fold = suit == SuitType.MK25 && a.foldAge >= 0; float clock = fold ? CaseFx.progress(a, pt) : 0;
         for (var e : slotOf.entrySet()) {
             ModelPart m = e.getKey();
             m.resetPose();
             m.xScale = m.yScale = m.zScale = 1;
-            float all = SuitAnim.l(pt, a.assembleO[e.getValue()], a.assemble[e.getValue()]);
+            float all = fold ? CaseFx.part(a, shellOf.get(m), clock) : SuitAnim.l(pt, a.assembleO[e.getValue()], a.assemble[e.getValue()]);
             boolean shell = SHELLS.contains(name.get(m));
-            float t = shell ? 1 : Mth.clamp((all / SuitAnim.SEALED - rank.get(m) * .55f) / .45f, 0, 1);
-            if (t < 1) { // cada placa vem de fora e trava no lugar, com leve ultrapassagem
+            float t = shell ? 1 : fold ? CaseFx.plate(a, shellOf.get(m), turn.getOrDefault(m, 0f), clock) : Mth.clamp((all / SuitAnim.SEALED - rank.get(m) * .55f) / .45f, 0, 1);
+            if (fold && t < 1) { // laminas que se desdobram no lugar, sem voar
+                if (t <= 0) { m.xScale = m.yScale = m.zScale = .001f; continue; } float k = 1 - t, o = k * k * (1 + 1.4f * t * Mth.sin(t * 6)); m.xScale = m.zScale = .55f + .45f * Math.min(1, t * 2); m.yScale = .3f + .7f * t; m.xRot += o * 1.1f * (m.z >= 0 ? 1 : -1); m.y -= o * ("head".equals(shellOf.get(m)) ? 1.5f : 4.5f);
+            } else if (t < 1) { // cada placa vem de fora e trava no lugar, com leve ultrapassagem
                 float k = 1 - t, o = k * k * (1 + 1.6f * t * Mth.sin(t * 6));
                 float len = Math.max(.6f, Mth.sqrt(m.x * m.x + m.y * m.y + m.z * m.z));
                 m.x += m.x / len * o * 8; m.z += (m.z >= 0 ? 1 : -1) * o * 7; m.y -= o * 1.5f;
                 m.zRot += o * 1.2f * Math.signum(m.x + .01f); m.xRot += o * .8f;
             }
-            if (all < 1 && shell) wrap(m, all, name.get(m));
+            if (all < 1 && shell) { wrap(m, all, name.get(m)); if (fold) unroll(m, all, name.get(m)); }
         }
-        if (SuitAnim.l(pt, a.assembleO[0], a.assemble[0]) < 1) wrap(head, SuitAnim.l(pt, a.assembleO[0], a.assemble[0]), "head"); else head.xScale = head.yScale = head.zScale = 1;
+        float top = fold ? CaseFx.part(a, "head", clock) : SuitAnim.l(pt, a.assembleO[0], a.assemble[0]); if (top < 1) { wrap(head, top, "head"); if (fold && top <= 0) head.xScale = head.yScale = head.zScale = .001f; } else head.xScale = head.yScale = head.zScale = 1;
         float wing = SuitAnim.l(pt, a.wingsO, a.wings), boost = SuitAnim.l(pt, a.boostO, a.boost), fire = SuitAnim.l(pt, a.fireO, a.fire);
         float slam = SuitAnim.l(pt, a.slamO, a.slam), kr = SuitAnim.l(pt, a.kickRO, a.kickR), kl = SuitAnim.l(pt, a.kickLO, a.kickL);
-        float head0 = SuitAnim.l(pt, a.assembleO[0], a.assemble[0]), kneel = a.landing(pt);
+        float head0 = top, kneel = a.landing(pt);
         if (kneel > 0) { knee(p("right_boot"), kneel * .72f); knee(p("left_boot"), kneel * 1.42f); } else if (wing > .01f && a != SuitAnim.IDLE) { knee(p("right_boot"), a.knee(true, pt)); knee(p("left_boot"), a.knee(false, pt)); }
         switch (suit.base.id) {
             case "mk1" -> {
@@ -187,7 +194,7 @@ public class ExoSuitModel extends HumanoidModel<LivingEntity> {
     public void draw(PoseStack ps, MultiBufferSource buf, int light, int slot, float glowPower, boolean foil, Paint paint) {
         hideAll();
         for (ModelPart m : groups[slot]) m.visible = true;
-        if (slot == 1 || slot == 2) body.visible = true;
+        if (slot == 1 || slot == 2) body.visible = !CaseFx.inside;
         if (slot >= 2) rightLeg.visible = leftLeg.visible = true;
         passes(ps, buf, light, glowPower, foil, paint);
     }

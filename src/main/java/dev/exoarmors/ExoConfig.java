@@ -24,10 +24,10 @@ public final class ExoConfig {
     public static final Map<SuitType, Suit> SUITS = new java.util.concurrent.ConcurrentHashMap<>();
     public static final IntValue THERMAL_COST, NIGHT_VISION_COST, MINE_COST, SHIELD_COST, STEAM_JUMP_COST, BEAM_CHARGE_TICKS, BEAM3_CHARGE, BEAM3_COST, BEAM3_COOLDOWN, BEAM_RANGE, BEAM_BLOCKS, MAX_DOCKS, DRONE_ORBIT, SHIELD_WINDOW, SHIELD_RESTORE;
     public static final DoubleValue DATA_MULTIPLIER, STEAM_JUMP_POWER, STEAM_JUMP_REACH, BEAM_DAMAGE, BEAM3_DAMAGE, BEAM_RADIUS, BEAM_HARDNESS, BENCH_RESERVE, PUNCH_ARMED, SHIELD_LIMIT;
-    public static final BooleanValue REQUIRE_RESEARCH, CROSS_DIMENSION_CALL, BENCH_USES_NEIGHBORS, ABILITIES_BREAK_BLOCKS, BEAM_BREAKS, FLAMES_IGNITE, MK1_DOCK_ONLY, MK2_DOCK_ONLY, DEATH_RETURN, BENCH_AUTO_PARTS, BENCH_ASKS, HERO_LANDING;
+    public static final BooleanValue REQUIRE_RESEARCH, CROSS_DIMENSION_CALL, CALL_SURFACE, BENCH_USES_NEIGHBORS, ABILITIES_BREAK_BLOCKS, BEAM_BREAKS, FLAMES_IGNITE, MK1_DOCK_ONLY, MK2_DOCK_ONLY, DEATH_RETURN, BENCH_AUTO_PARTS, BENCH_ASKS, HERO_LANDING;
     public static final BooleanValue BULLETPROOF; public static final ConfigValue<List<? extends String>> CALIBERS;
     public static final IntValue DATA_PER_ORE, DATA_PER_CRAFT, DATA_PER_KILL, DATA_PER_SCAN, DATA_FLIGHT_SECONDS, DATA_BLOCKS, BENCH_CAPACITY, DOCK_CAPACITY, DOCK_RATE, DOCK_USE_COST, CABLE_RATE, RACK_CAPACITY, RACK_RATE, RACK_USE_COST, GENERATOR_RATE, SCAN_RANGE;
-    public static final IntValue ROD_TICKS, SHIFT_FISSION, SHIFT_FUSION, RESCUE_WAIT, CLOAK_COST, REPAIR_COST, DOME_COST, NANO_DOCK_CAPACITY, ORE_RANGE, CHEST_RANGE, BUTLER_RANGE, GUARD_COST, CHARGER_RANGE, CHARGER_BLOCKS;
+    public static final IntValue ROD_TICKS, SHIFT_FISSION, SHIFT_FUSION, RESCUE_WAIT, CASE_CELL, CLOAK_COST, REPAIR_COST, DOME_COST, NANO_DOCK_CAPACITY, ORE_RANGE, CHEST_RANGE, BUTLER_RANGE, GUARD_COST, CHARGER_RANGE, CHARGER_BLOCKS;
     public static final DoubleValue GUARD_DAMAGE, DOME_RADIUS, DOME_LIMIT; public static final BooleanValue MELTDOWN, SHIFT_CROSS, SEE_CONTAINERS, NANO_TOOLS;
     public static final IntValue FAB_CAPACITY, FAB_COST, FAB_COST2; public static final IntValue[] BOOST_COST = new IntValue[3]; public static final ConfigValue<List<? extends String>> BOOST_1, BOOST_2; public static final BooleanValue BOOST_SCALES;
     public static final BooleanValue JERVIS_SERVER, NEED_STATION, MK4_SERVER, LIVE_CABLES; public static final IntValue JERVIS_RANGE, SERVER_COST, SERVER_CAPACITY;
@@ -55,6 +55,7 @@ public final class ExoConfig {
         STEAM_JUMP_POWER = b.comment("Impulso do salto a vapor para cima, em blocos por tick").defineInRange("steamJumpLift", 1.45, 0, 3.9);
         STEAM_JUMP_REACH = b.comment("Impulso do salto a vapor para a frente").defineInRange("steamJumpThrust", 2.8, 0, 3.9);
         ABILITIES_BREAK_BLOCKS = b.comment("Mineracao em area 3x3 permitida").define("areaMining", true);
+        CALL_SURFACE = b.comment("A MK3 so vem da doca, e so volta sozinha para ela, com o jogador na superficie e na mesma dimensao").define("mk3NeedsSurface", true);
         CROSS_DIMENSION_CALL = b.comment("Chamar a armadura de outra dimensao").define("crossDimensionCall", true);
         BEAM_CHARGE_TICKS = b.comment("Ticks para carregar o feixe da MK2 (20 = 1 segundo)").defineInRange("beamChargeTicks", 40, 1, 400);
         BEAM_DAMAGE = b.comment("Dano do feixe carregado da MK2").defineInRange("beamDamage", 60.0, 0, 100_000);
@@ -116,7 +117,8 @@ public final class ExoConfig {
         SHIFT_FISSION = b.comment("Ticks do Salto Espacial com reator de fissao").defineInRange("shiftTicksFission", 100, 1, 1200);
         SHIFT_FUSION = b.comment("Ticks do Salto Espacial com reator de fusao").defineInRange("shiftTicksFusion", 24, 1, 1200);
         SHIFT_CROSS = b.comment("O Salto Espacial atravessa dimensoes").define("shiftCrossDimension", true);
-        RESCUE_WAIT = b.comment("Ticks entre resgates automaticos do Nucleo Nano (0 = sem espera)").defineInRange("rescueCooldown", 6_000, 0, Integer.MAX_VALUE);
+        CASE_CELL = b.comment("FE que uma Celula Ionica poe na MK2.5 Suitcase").defineInRange("suitcaseCell", 150_000, 0, Integer.MAX_VALUE);
+        RESCUE_WAIT = b.comment("Ticks entre resgates automaticos do Nucleo Nano e da maleta (0 = sem espera)").defineInRange("rescueCooldown", 6_000, 0, Integer.MAX_VALUE);
         CLOAK_COST = b.comment("FE/t da camuflagem").defineInRange("cloakCost", 400, 0, Integer.MAX_VALUE);
         REPAIR_COST = b.comment("FE por ponto de casco refeito").defineInRange("repairCost", 1_000, 0, Integer.MAX_VALUE);
         DOME_RADIUS = b.comment("Raio da cupula de protecao").defineInRange("domeRadius", 5.0, 2, 16);
@@ -183,9 +185,9 @@ public final class ExoConfig {
             s.punch = b.comment("Dano somado ao soco enquanto a armadura tem energia").defineInRange("punchDamage", d.punch, 0, 10_000);
             s.primaryCost = b.defineInRange("primaryCost", d.primaryCost, 0, Integer.MAX_VALUE);
             s.primaryCooldown = b.comment("Ticks entre disparos").defineInRange("primaryCooldown", d.primaryCooldown, 1, 1200);
-            if (t.addon() || t == SuitType.MK1) s.secondaryDamage = b.defineInRange("secondaryDamage", d.secondaryDamage, 0, 10_000);
+            if (t.addon() && t != SuitType.MK25 || t == SuitType.MK1) s.secondaryDamage = b.defineInRange("secondaryDamage", d.secondaryDamage, 0, 10_000);
             if (t == SuitType.MK3) s.secondaryDamage = b.comment("Dano de cada zangao (um zumbi tem 20 de vida)").defineInRange("droneDamage", d.secondaryDamage, 0, 10_000);
-            if (t.addon() && t.base != SuitType.MK1) { // nas do mod o feixe fica em "abilities"
+            if (t.addon() && t.base != SuitType.MK1 && t != SuitType.MK25) { // nas do mod o feixe fica em "abilities"
                 s.beamDamage = b.defineInRange("beamDamage", d.beamDamage, 0, 100_000); s.beamTicks = b.defineInRange("beamChargeTicks", d.beamTicks, 1, 400);
                 s.beamCost = b.defineInRange("beamCost", d.beamCost, 0, Integer.MAX_VALUE); s.beamCooldown = b.defineInRange("beamCooldown", d.beamCooldown, 1, 12_000);
             }

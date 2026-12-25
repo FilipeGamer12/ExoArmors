@@ -20,7 +20,7 @@ public class ExoSuitLayer<T extends LivingEntity, M extends HumanoidModel<T>> ex
         for (int i = 0; i < 4; i++) {
             ItemStack s = e.getItemBySlot(Suit.SLOTS[i]);
             SuitType t = Suit.type(s);
-            if (t == null) continue;
+            if (t == null || i == 0 && CaseFx.inside) continue;
             ExoSuitModel m = ExoSuitModel.get(t);
             if (posed != t) {
                 getParentModel().copyPropertiesTo((HumanoidModel<T>) (HumanoidModel<?>) m);
@@ -32,7 +32,10 @@ public class ExoSuitLayer<T extends LivingEntity, M extends HumanoidModel<T>> ex
         if (e instanceof net.minecraft.world.entity.player.Player q && !e.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).is(Reg.COMMUNICATOR.get()) && Suit.at(e, net.minecraft.world.entity.EquipmentSlot.HEAD) == null && dev.exoarmors.item.CommunicatorItem.curio(q)) { // no Curios: o jogo so desenha o que esta na cabeca
             ps.pushPose(); getParentModel().head.translateAndRotate(ps); net.minecraft.client.renderer.entity.layers.CustomHeadLayer.translateToHead(ps, false); net.minecraft.client.Minecraft.getInstance().getItemRenderer().renderStatic(new ItemStack(Reg.COMMUNICATOR.get()), net.minecraft.world.item.ItemDisplayContext.HEAD, light, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, ps, buf, e.level(), 0); ps.popPose();
         }
-        SuitAnim a = SuitAnim.of(e); for (int i = 0; i < 4; i++) if (a.ghost[i] > 0 && ExoSuitModel.get(SuitType.MK4) instanceof NanoSuitModel m) { // nanobos recolhendo: a armadura ja nao esta no corpo
+        SuitAnim a = SuitAnim.of(e); if (a.foldAge >= 0 && a.foldOff && a.foldPaint != null) { // a MK2.5 voltando para a maleta: as pecas ja nao estao no corpo
+            ExoSuitModel m = ExoSuitModel.get(SuitType.MK25); getParentModel().copyPropertiesTo((HumanoidModel<T>) (HumanoidModel<?>) m); m.animate(a, pt, age); m.wound(0); float left = CaseFx.progress(a, pt); if (left < .76f) for (int i = CaseFx.inside ? 1 : 0; i < 4; i++) m.draw(ps, buf, light, i, 1 - left, false, a.foldPaint);
+        }
+        for (int i = 0; i < 4; i++) if (a.ghost[i] > 0 && ExoSuitModel.get(SuitType.MK4) instanceof NanoSuitModel m) { // nanobos recolhendo: a armadura ja nao esta no corpo
             if (posed != SuitType.MK4) { getParentModel().copyPropertiesTo((HumanoidModel<T>) (HumanoidModel<?>) m); m.animate(a, pt, age); posed = SuitType.MK4; }
             m.cover(i, SuitAnim.l(pt, a.ghostO[i], a.ghost[i]) * SuitAnim.SEALED); m.draw(ps, buf, light, i, 1, false, a.ghostPaint[i]);
         }

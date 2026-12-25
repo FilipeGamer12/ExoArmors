@@ -76,7 +76,7 @@ public final class Hud {
 
     // ------------------------------------------------------------------ coleta
     static void tick(Minecraft mc, LocalPlayer p) {
-        SuitType h = Suit.at(p, EquipmentSlot.HEAD); Neon.nano = h == SuitType.MK4 || h == null && Suit.core(p) == SuitType.MK4;
+        SuitType h = SuitAnim.of(p).open() ? null : Suit.at(p, EquipmentSlot.HEAD); Neon.nano = h == SuitType.MK4 || h == null && Suit.core(p) == SuitType.MK4;
         shield(p); if (flash > 0) flash--; POPS.removeIf(q -> ++q.age > 70);
         if (h != helmet) { helmet = h; boot = h != null && ExoConfig.get(ExoConfig.HUD_BOOT) ? 0 : 100; if (h != null) { if (SuitType.like(h, SuitType.MK1)) p.playSound(Reg.MK1_BOOT.get(), .25f, 1); else p.playSound(SoundEvents.BEACON_POWER_SELECT, .35f, 1.9f); }; }
         if (boot < 100) boot++;
@@ -170,7 +170,7 @@ public final class Hud {
         if (!laidOut) load();
         LocalPlayer p = mc.player;
         pops(g, mc, dt.getGameTimeDeltaPartialTick(false)); charge(g, p, dt.getGameTimeDeltaPartialTick(false));
-        if (Suit.state(p).has(SuitState.DOCKED)) return; // cena da doca sem HUD por cima
+        CaseFx.visor(g, dt.getGameTimeDeltaPartialTick(false)); if (Suit.state(p).has(SuitState.DOCKED)) return; // cena da doca sem HUD por cima
         if (mc.screen instanceof dev.exoarmors.client.screen.RadialScreen) return;
         if (helmet == null && JervisClient.on() && !(mc.screen != null && !(mc.screen instanceof net.minecraft.client.gui.screens.ChatScreen))) { JervisClient.overlay(g, mc, p, dt.getGameTimeDeltaPartialTick(false), 1); module(g, Module.JERVIS, mc, p, dt.getGameTimeDeltaPartialTick(false), 1); return; } // so o Comunicador, sem visor
         if (helmet == null || !mc.options.getCameraType().isFirstPerson() && mc.screen != null) return;

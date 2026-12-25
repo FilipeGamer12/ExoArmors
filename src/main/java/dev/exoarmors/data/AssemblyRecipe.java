@@ -19,7 +19,7 @@ import net.neoforged.neoforge.common.crafting.SizedIngredient;
 public record AssemblyRecipe(List<SizedIngredient> ingredients, ItemStack result, int energy, int time, int order,
                              Optional<ResourceLocation> research, int station) implements Recipe<RecipeInput> {
     /** Estacao que a montagem exige quando o json nao diz: 0 nenhuma, 1 qualquer uma, 2 so a MK2. */
-    private static int usual(ItemStack s) { return !(s.getItem() instanceof dev.exoarmors.item.ExoArmorItem a) || a.suit.tier < 2 ? 0 : a.suit.tier < 4 ? 1 : 2; }
+    private static int usual(ItemStack s) { return s.is(dev.exoarmors.Reg.SUITCASE.get()) ? 1 : !(s.getItem() instanceof dev.exoarmors.item.ExoArmorItem a) || a.suit.tier < 2 ? 0 : a.suit.tier < 4 ? 1 : 2; }
     public AssemblyRecipe { if (station < 0) station = usual(result); }
     @Override public boolean matches(RecipeInput in, Level l) { return false; }
     @Override public ItemStack assemble(RecipeInput in, HolderLookup.Provider r) { return result.copy(); }

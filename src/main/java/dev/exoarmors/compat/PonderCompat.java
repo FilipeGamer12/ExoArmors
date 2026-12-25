@@ -28,6 +28,7 @@ public final class PonderCompat implements PonderPlugin {
         h.forComponents(ExoArmors.id("suit_rack")).addStoryBoard("rack", PonderCompat::rack);
         h.forComponents(ExoArmors.id("suit_dock"), ExoArmors.id("dock_kit"), ExoArmors.id("suit_rack")).addStoryBoard("dock", PonderCompat::kit);
         h.forComponents(ExoArmors.id("suit_dock"), ExoArmors.id("dock_bay")).addStoryBoard("dock", PonderCompat::dock);
+        h.forComponents(ExoArmors.id("suitcase")).addStoryBoard("dock", PonderCompat::suitcase);
         h.forComponents(ExoArmors.id("nano_dock"), ExoArmors.id("nano_kit"), ExoArmors.id("suit_dock"), ExoArmors.id("nano_core")).addStoryBoard("nanodock", PonderCompat::nanodock);
         h.forComponents(ExoArmors.id("nano_dock"), ExoArmors.id("nano_core")).addStoryBoard("editor", PonderCompat::editor);
         h.forComponents(ExoArmors.id("net_coupler"), ExoArmors.id("exo_cable")).addStoryBoard("network", PonderCompat::network);
@@ -40,7 +41,7 @@ public final class PonderCompat implements PonderPlugin {
         ResourceLocation tag = ExoArmors.id("machines");
         h.registerTag(tag).addToIndex().item(Reg.BENCH.get(), true, false).title("ExoArmors").description("Suits, docks and power").register();
         var t = h.addToTag(tag);
-        for (String s : new String[]{"exo_bench", "steam_generator", "exo_cable", "net_coupler", "suit_rack", "dock_kit", "suit_dock", "nano_kit", "nano_dock", "fab_station", "fab_kit", "jervis_server", "range_booster", "communicator", "facade"}) t.add(ExoArmors.id(s));
+        for (String s : new String[]{"exo_bench", "steam_generator", "exo_cable", "net_coupler", "suit_rack", "dock_kit", "suit_dock", "nano_kit", "nano_dock", "fab_station", "fab_kit", "jervis_server", "range_booster", "communicator", "facade", "suitcase"}) t.add(ExoArmors.id(s));
     }
 
     // ---- auxiliares
@@ -125,6 +126,16 @@ public final class PonderCompat implements PonderPlugin {
         s.overlay().showControls(u.vector().topOf(c), Pointing.DOWN, 50).rightClick().whileSneaking(); s.idle(15); say(s, u.vector().topOf(c), 80);
         say(s, u.vector().centerOf(console).add(0, .6, 0), 70);
         s.markAsFinished();
+    }
+    private static void suitcase(SceneBuilder s, SceneBuildingUtil u) {
+        s.title("suitcase", ""); s.configureBasePlate(0, 0, 7); s.scaleSceneView(.85f); s.showBasePlate(); s.idle(10); BlockPos c = u.grid().at(3, 1, 3), console = c.west(); Vec3 at = u.vector().topOf(3, 0, 3); ItemStack bag = dev.exoarmors.item.SuitcaseItem.charged();
+        var stand = s.world().createEntity(l -> { var a = new net.minecraft.world.entity.decoration.ArmorStand(l, at.x, at.y, at.z); a.setYRot(180); a.yBodyRot = a.yBodyRotO = a.yHeadRot = a.yHeadRotO = a.yRotO = 180; a.setNoBasePlate(true); a.setShowArms(true); return a; }); s.idle(15);
+        click(s, at.add(0, 1.9, 0), bag); s.world().modifyEntity(stand, e -> { for (int i = 0; i < 4; i++) ((net.minecraft.world.entity.decoration.ArmorStand) e).setItemSlot(dev.exoarmors.Suit.SLOTS[i], charged(SuitType.MK25, i)); }); s.effects().emitParticles(at.add(0, 1, 0), s.effects().simpleParticleEmitter(ParticleTypes.ELECTRIC_SPARK, new Vec3(0, .05, 0)), 6, 8);
+        say(s, at.add(0, 1.4, 0), 80);
+        s.world().modifyEntity(stand, e -> { for (int i = 0; i < 4; i++) ((net.minecraft.world.entity.decoration.ArmorStand) e).setItemSlot(dev.exoarmors.Suit.SLOTS[i], ItemStack.EMPTY); ((net.minecraft.world.entity.decoration.ArmorStand) e).setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, bag); }); say(s, at.add(0, 1.2, 0), 70); s.world().modifyEntity(stand, net.minecraft.world.entity.Entity::discard); s.idle(5);
+        s.world().showSection(u.select().layersFrom(1), Direction.DOWN); s.world().modifyBlockEntity(c, DockBlockEntity.class, d -> { d.linked = true; d.energy.set(800_000); }); s.idle(15);
+        click(s, u.vector().topOf(c), bag); s.world().modifyBlockEntity(c, DockBlockEntity.class, d -> { for (int i = 0; i < 4; i++) d.items.setStackInSlot(i, charged(SuitType.MK25, i)); d.display = true; }); s.idle(30); sparks(s, u, c); say(s, u.vector().centerOf(3, 2, 3), 80);
+        say(s, u.vector().centerOf(console).add(0, .6, 0), 70); s.markAsFinished();
     }
     private static void nanodock(SceneBuilder s, SceneBuildingUtil u) {
         s.title("nanodock", ""); s.configureBasePlate(0, 0, 7); s.scaleSceneView(.85f); s.showBasePlate(); s.idle(10);
