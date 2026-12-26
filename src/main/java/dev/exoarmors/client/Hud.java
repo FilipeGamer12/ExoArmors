@@ -29,15 +29,16 @@ import java.lang.Math;
 /** HUD tatico modular. Cada modulo tem posicao propria e pode ser desligado na tela de edicao. */
 public final class Hud {
     public enum Module {
-        STATUS(118, 44, 0, 1, 152, 62), COMPASS(170, 24, .5f, 0, 196, 34), TARGET(132, 48, .5f, .16f, 154, 52), FLIGHT(70, 44, .94f, .42f, 84, 42), ABILITIES(112, 30, 1, 1, 148, 46), ALERTS(130, 12, .5f, .7f, 170, 14), RADAR(68, 78, 0, 0, 68, 78), REACTOR(110, 52, 1, .12f, 110, 52), JERVIS(196, 40, 0, .43f, 196, 40);
+        STATUS(118, 44, 0, 1, 152, 62), COMPASS(170, 24, .5f, 0, 196, 34), TARGET(132, 48, .5f, .16f, 154, 52), FLIGHT(70, 44, .94f, .42f, 84, 42), ABILITIES(112, 30, 1, 1, 148, 46), ALERTS(130, 12, .5f, .7f, 170, 14), RADAR(68, 78, 0, 0, 68, 78), REACTOR(110, 52, 1, .12f, 110, 52), JERVIS(196, 40, 0, .43f, 196, 40), AIR(81, 11, .62f, .8f, 81, 11);
         private final int w, h, nw, nh; final float dx, dy;
         public float x, y; public boolean on = true;
         /** nw e nh: tamanho na MK3. */
         Module(int w, int h, float dx, float dy, int nw, int nh) { this.w = w; this.h = h; this.nw = nw; this.nh = nh; this.dx = x = dx; this.dy = y = dy; }
         public int w() { return neon() ? nw : w; }
-        public int h() { return neon() ? nh : h; }
+        public int h() { return neon() ? nh + (this == STATUS && helmet == SuitType.MK36 ? 10 : 0) : h; }
         /** O radar so existe na MK3. */
         public boolean fits() { return this == REACTOR ? helmet == SuitType.MK4 : this == JERVIS ? helmet != null && helmet.tier >= 3 || JervisClient.on() : this != RADAR || neon(); }
+        boolean docked() { return this == AIR && Math.abs(x - dx) < 1e-3 && Math.abs(y - dy) < 1e-3; }
         public void reset() { x = dx; y = dy; on = true; }
         public Component title() { return Component.translatable("hud.exoarmors." + name().toLowerCase(Locale.ROOT)); }
     }
@@ -98,7 +99,7 @@ public final class Hud {
         double range = scanner ? ExoConfig.get(ExoConfig.SCAN_RANGE) : Math.max(5, p.blockInteractionRange());
         Vec3 eye = p.getEyePosition(), look = p.getLookAngle();
         HitResult b = p.pick(range, 1, false);
-        double max = b.getType() == HitResult.Type.MISS ? range : b.getLocation().distanceTo(eye);
+        double max = b.getType() == HitResult.Type.MISS ? range : dev.exoarmors.compat.Ships.hit(mc.level, b).distanceTo(eye);
         EntityHitResult eh = ProjectileUtil.getEntityHitResult(p, eye, eye.add(look.scale(max)), p.getBoundingBox().expandTowards(look.scale(max)).inflate(1), e -> !e.isSpectator() && e != p && !e.isPassengerOfSameVehicle(p) && (e instanceof LivingEntity || e.isPickable()), max * max);
         Entity ne = eh == null ? null : eh.getEntity();
         BlockPos nb = ne == null && b instanceof BlockHitResult bh && b.getType() == HitResult.Type.BLOCK ? bh.getBlockPos() : null;
@@ -169,7 +170,7 @@ public final class Hud {
         if (mc.player == null || mc.options.hideGui || mc.getDebugOverlay().showDebugScreen() || mc.screen instanceof dev.exoarmors.client.screen.HudScreen || !ExoConfig.get(ExoConfig.HUD_ENABLED)) return;
         if (!laidOut) load();
         LocalPlayer p = mc.player;
-        pops(g, mc, dt.getGameTimeDeltaPartialTick(false)); charge(g, p, dt.getGameTimeDeltaPartialTick(false));
+        ZipClient.overlay(g, mc); pops(g, mc, dt.getGameTimeDeltaPartialTick(false)); charge(g, p, dt.getGameTimeDeltaPartialTick(false));
         CaseFx.visor(g, dt.getGameTimeDeltaPartialTick(false)); if (Suit.state(p).has(SuitState.DOCKED)) return; // cena da doca sem HUD por cima
         if (mc.screen instanceof dev.exoarmors.client.screen.RadialScreen) return;
         if (helmet == null && JervisClient.on() && !(mc.screen != null && !(mc.screen instanceof net.minecraft.client.gui.screens.ChatScreen))) { JervisClient.overlay(g, mc, p, dt.getGameTimeDeltaPartialTick(false), 1); module(g, Module.JERVIS, mc, p, dt.getGameTimeDeltaPartialTick(false), 1); return; } // so o Comunicador, sem visor
@@ -182,16 +183,15 @@ public final class Hud {
             module(g, Module.STATUS, mc, p, pt, in * .6f); module(g, Module.ALERTS, mc, p, pt, in); return;
         }
         if (ExoConfig.get(ExoConfig.HUD_BRACKETS)) for (LivingEntity e : THREATS) if (e.isAlive()) bracket(g, mc, e, pt, in);
-        if (JervisClient.on()) JervisClient.overlay(g, mc, p, pt, in);
+        SpecialFx.overlay(g, mc, p, pt, in); if (JervisClient.on() || JervisClient.marked()) JervisClient.overlay(g, mc, p, pt, in);
         for (Module m : Module.values()) module(g, m, mc, p, pt, in);
     }
 
     public static void module(GuiGraphics g, Module m, Minecraft mc, LocalPlayer p, float pt, float a) {
         if (!m.on || !m.fits()) return;
         float k = ExoConfig.get(ExoConfig.HUD_SCALE).floatValue();
-        int pad = 6;
         g.pose().pushPose();
-        g.pose().translate(pad + m.x * (g.guiWidth() - pad * 2 - m.w() * k), top(m, g.guiWidth(), g.guiHeight()), 0);
+        g.pose().translate(left(m, g.guiWidth()), top(m, g.guiWidth(), g.guiHeight()), 0);
         g.pose().scale(k, k, 1);
         int c = accent(p);
         switch (m) {
@@ -200,24 +200,37 @@ public final class Hud {
             case TARGET -> target(g, mc, p, c, a, pt);
             case FLIGHT -> { if (helmet == null || Suit.state(p).has(SuitState.FLIGHT) || mc.screen instanceof dev.exoarmors.client.screen.HudScreen) flight(g, mc, p, c, a); }
             case ABILITIES -> abilities(g, p, c, a, pt);
+            case AIR -> { boolean demo = mc.screen instanceof dev.exoarmors.client.screen.HudScreen; if (demo || DeepClient.shows(p)) air(g, p, c, a, demo); }
             case ALERTS -> alerts(g, p, a);
             case RADAR -> radar(g, p, c, a, pt); case REACTOR -> reactor(g, p, c, a, mc.screen instanceof dev.exoarmors.client.screen.HudScreen); case JERVIS -> { g.pose().translate(0, 0, 60); JervisClient.talk(g, 196, a, mc.screen instanceof dev.exoarmors.client.screen.HudScreen); }
         }
         g.pose().popPose();
     }
 
+    private static float scale() { return ExoConfig.get(ExoConfig.HUD_SCALE).floatValue(); }
+    /** O ar mora em cima da barra de fome ate alguem arrasta-lo para outro lugar. */
+    public static float left(Module m, int gw) { return m.docked() ? gw / 2f + 91 - m.w() * scale() : 6 + m.x * (gw - 12 - m.w() * scale()); }
     /** Posicao vertical; sobe o modulo se ele fosse cobrir a hotbar ou as barras de vida e fome. */
     public static float top(Module m, int gw, int gh) {
-        float k = ExoConfig.get(ExoConfig.HUD_SCALE).floatValue(), x = 6 + m.x * (gw - 12 - m.w() * k), y = 6 + m.y * (gh - 12 - m.h() * k);
+        if (m.docked()) return gh - Minecraft.getInstance().gui.rightHeight + 9.5f - m.h() * scale(); // logo acima da fome, ou das bolhas quando elas voltam
+        float k = scale(), x = left(m, gw), y = 6 + m.y * (gh - 12 - m.h() * k);
         boolean over = x + m.w() * k > gw / 2f - 87 && x < gw / 2f + 87 && y + m.h() * k > gh - 52;
         return over ? gh - 54 - m.h() * k : y;
     }
 
+    /** Ar do capacete, na linguagem de cada armadura: manometro e nixies na MK1.5, painel na MK2, placa de neon da MK3 em diante. */
+    private static void air(GuiGraphics g, LocalPlayer p, int c, float a, boolean demo) {
+        SuitState s = Suit.state(p); int max = demo ? 1200 : s.airMax, left = demo ? 840 : max - s.air; float k = max < 0 ? 1 : Mth.clamp(left / (float) max, 0, 1), o = fade(a), beat = k < .25f ? .55f + .45f * Mth.sin(p.tickCount * (k < .1f ? .8f : .4f)) : 1; String n = tr("air"), t = max < 0 ? "\u221E" : Air.clock(left);
+        if (steam()) { // plaquinha com um manometro e os segundos em nixies
+            Steam.frame(g, Steam.PLATE, 5, 0, 76, 11, o); Steam.gauge(g, 0, -2, 15, k, o); small(g, n, 18, 3, Steam.CREAM, a); if (max > 0 && left < 2000) { Steam.nixie(g, 53, 1, 9, (left + 19) / 20, 2, o * beat); small(g, "s", 73, 3, Steam.AMBER, a); } else right(g, t, 76, 3, Steam.AMBER, a * beat); return; }
+        if (neon()) { int c2 = Neon.second(c), col = k < .1f ? Neon.BAD : k < .25f ? Neon.WARN : c2; Neon.plate(g, 0, 0, 81, 11, 3, c, c2, o); small(g, n, 5, 3, c, a); Neon.bar(g, 17, 3, 36, 5, k, 9, col, o * beat); right(g, t, 77, 3, col, a * beat); return; }
+        int col = k < .1f ? 0xFF4E3C : k < .25f ? 0xFFC23C : c; g.fill(0, 0, 81, 11, alpha(0x070A10, a * .5f)); g.fill(0, 0, 5, 1, alpha(c, a)); g.fill(0, 0, 1, 5, alpha(c, a)); g.fill(76, 10, 81, 11, alpha(c, a)); g.fill(80, 6, 81, 11, alpha(c, a)); small(g, n, 4, 3, c, a); bar(g, 17, 4, 36, 3, k, col, a * beat); right(g, t, 77, 3, k < .25f ? col : 0xEAF2F8, a * beat);
+    }
     /** Manometro com a carga, tres valvulas com a porcentagem e uma lampada por peca. */
     private static void gauges(GuiGraphics g, LocalPlayer p, float a) {
         float f = fade(a), t = p.tickCount * .9f, shake = shownEnergy > 0 ? Mth.sin(t) * .005f + (Suit.state(p).has(SuitState.FIRING) ? Mth.sin(t * 2.7f) * .03f : 0) : 0;
         Steam.frame(g, Steam.PLATE, 16, 3, 102, 41, f); Steam.gauge(g, 0, 0, 44, shownEnergy + shake, f);
-        SuitType t0 = Suit.core(p) != null ? Suit.core(p) : helmet; text(g, t0.title().getString(), 47, 8, Steam.CREAM, a);
+        SuitType t0 = Suit.core(p) != null ? Suit.core(p) : helmet; { String nm = t0.title().getString(); float k = Math.min(1, 68f / Minecraft.getInstance().font.width(nm)); g.pose().pushPose(); g.pose().translate(47, 8 + (1 - k) * 4, 0); g.pose().scale(k, k, 1); text(g, nm, 0, 0, Steam.CREAM, a); g.pose().popPose(); }
         Steam.nixie(g, 46, 18, 14, Math.round(shownEnergy * 100), 3, f); text(g, "%", 75, 21, Steam.AMBER, a);
         String fe = fmt(Suit.energy(p)) + " FE"; small(g, fe, 111 - Minecraft.getInstance().font.width(fe) * sm(), 34, Steam.CREAM, a * .9f);
         for (int i = 0; i < 4; i++) { ItemStack s = p.getItemBySlot(Suit.SLOTS[i]); float h = Suit.type(s) == null ? -1 : 1 - s.getDamageValue() / (float) Math.max(1, s.getMaxDamage()); Steam.bulb(g, 44 + i * 8, 32, 10, h < 0 ? 0 : h > .5f ? 1 : h > .2f ? 2 : p.tickCount / 6 % 2 == 0 ? 3 : 0, f); }
@@ -252,7 +265,7 @@ public final class Hud {
 
     /** MK3: carga com consumo e tempo restante, casco por peca e escudo. */
     private static void vitals(GuiGraphics g, LocalPlayer p, int c, float a) {
-        int c2 = Neon.second(c); SuitState s = Suit.state(p); SuitType t = Suit.core(p) != null ? Suit.core(p) : helmet; panel(g, 0, 0, 152, 62, c, a);
+        int c2 = Neon.second(c); SuitState s = Suit.state(p); SuitType t = Suit.core(p) != null ? Suit.core(p) : helmet; panel(g, 0, 0, 152, Module.STATUS.h(), c, a);
         head(g, t.title().getString(), 8, 5, c, a);
         String mode = s.has(SuitState.MINING) ? tr(s.has(SuitState.AREA) ? "mine_area" : "mine_on") : ""; right(g, mode, 140, 7, c2, a);
         int ec = shownEnergy < .15f ? Neon.BAD : shownEnergy < .3f ? Neon.WARN : c; String pc = Math.round(shownEnergy * 100) + "%";
@@ -265,6 +278,7 @@ public final class Hud {
             Neon.bar(g, x, 38, 26, 3, f, 5, col, fade(a)); String n = exo ? Math.round(f * 100) + "%" : "--"; small(g, n, x + 12 - width(n) / 2, 43, exo ? Neon.TEXT : Neon.DIM, a);
         }
         boolean on = s.has(SuitState.SHIELD) || s.has(SuitState.DOME), broken = s.has(SuitState.BROKEN); float left = broken ? 0 : shieldLeft(p); int sc = broken ? Neon.BAD : on ? left < .4f ? Neon.WARN : c2 : Neon.DIM;
+        if (Suit.core(p) == SuitType.MK36 && helmet == SuitType.MK36) { int n = SpecialFx.home(p); fit(g, tr("bees"), 8, 63, 26, Neon.DIM, a); Neon.bar(g, 36, 63, 74, 4, n / (float) Hive.BEES, Hive.BEES, c2, fade(a)); right(g, n + "/" + Hive.BEES, 144, 62, Neon.TEXT, a); }
         fit(g, tr(s.has(SuitState.DOME) ? "dome" : "shield"), 8, 53, 26, Neon.DIM, a); Neon.bar(g, 36, 53, 74, 4, broken ? 1 - Mth.clamp(back() * 20f / ExoConfig.get(ExoConfig.SHIELD_RESTORE), 0, 1) : on ? left : 0, 12, sc, fade(a));
         right(g, broken ? back() + "s" : on ? Math.round(left * 100) + "%" : tr("off"), 144, 52, sc, a);
     }
@@ -298,8 +312,8 @@ public final class Hud {
             int x = 85 + Math.round(o * 1.32f); float f = a * (1 - Math.abs(o) / 70);
             if (d % 45 == 0) { String s = n[d / 45]; text(g, s, x - mc.font.width(s) / 2, 2, d == 0 ? c : 0xDDE6EE, f); } else g.fill(x, 5, x + 1, 9, alpha(0x9AA8B6, f * .7f));
         }
-        for (GlobalPos dock : Research.of(p).docks) if (dock.dimension() == p.level().dimension()) { // direcao das docas vinculadas
-            float to = (float) Math.toDegrees(Math.atan2(dock.pos().getX() + .5 - p.getX(), -(dock.pos().getZ() + .5 - p.getZ()))), o = Mth.clamp(Mth.wrapDegrees(to - yaw), -62, 62);
+        for (GlobalPos dock : Research.of(p).docks) if (dock.dimension() == p.level().dimension() && !dev.exoarmors.compat.Ships.away(p.level(), dock.pos())) { // direcao das docas vinculadas
+            Vec3 at = dev.exoarmors.compat.Ships.real(p.level(), dock.pos()); float to = (float) Math.toDegrees(Math.atan2(at.x - p.getX(), -(at.z - p.getZ()))), o = Mth.clamp(Mth.wrapDegrees(to - yaw), -62, 62);
             int x = 85 + Math.round(o * 1.32f); g.fill(x - 1, 11, x + 2, 14, alpha(0xFFFFFF, a));
         }
         g.fill(8, 12, 162, 13, alpha(c, a * .35f)); g.fill(84, 11, 87, 14, alpha(c, a));
@@ -317,7 +331,7 @@ public final class Hud {
             if (d % 45 == 0) { String s = n[d / 45]; text(g, s, x - mc.font.width(s) / 2, 3, d == 0 ? c2 : Neon.TEXT, f); } else g.fill(x, 5, x + 1, 9, alpha(c, f * .8f));
         }
         for (LivingEntity e : BLIPS) if (e instanceof Enemy && e.isAlive()) { float o = Mth.wrapDegrees(bearing(p, e.getX(), e.getZ()) - yaw); if (Math.abs(o) < 64) { int x = mid + Math.round(o * 1.42f); g.fill(x, 11, x + 1, 13, alpha(Neon.BAD, a)); g.fill(x - 1, 9, x + 2, 11, alpha(Neon.BAD, a)); } }
-        for (GlobalPos dock : Research.of(p).docks) if (dock.dimension() == p.level().dimension()) { int x = mid + Math.round(Mth.clamp(Mth.wrapDegrees(bearing(p, dock.pos().getX() + .5, dock.pos().getZ() + .5) - yaw), -64, 64) * 1.42f); g.fill(x - 1, 15, x + 2, 16, alpha(0xFFFFFF, a)); g.fill(x, 14, x + 1, 17, alpha(0xFFFFFF, a)); }
+        for (GlobalPos dock : Research.of(p).docks) if (dock.dimension() == p.level().dimension() && !dev.exoarmors.compat.Ships.away(p.level(), dock.pos())) { Vec3 at = dev.exoarmors.compat.Ships.real(p.level(), dock.pos()); int x = mid + Math.round(Mth.clamp(Mth.wrapDegrees(bearing(p, at.x, at.z) - yaw), -64, 64) * 1.42f); g.fill(x - 1, 15, x + 2, 16, alpha(0xFFFFFF, a)); g.fill(x, 14, x + 1, 17, alpha(0xFFFFFF, a)); }
         String s = String.format(Locale.ROOT, "%03d°", (int) yaw); small(g, s, mid - width(s) / 2, 17, mix(c, 0xFFFFFF, .4f), a);
         if (ExoConfig.get(ExoConfig.HUD_CLOCK)) { long d = (mc.level.getDayTime() + 6000) % 24000; right(g, String.format(Locale.ROOT, "%02d:%02d", d / 1000, d % 1000 * 60 / 1000), mid - 16, 17, Neon.DIM, a); }
         small(g, p.getBlockX() + "  " + p.getBlockY() + "  " + p.getBlockZ(), mid + 16, 17, Neon.DIM, a);
@@ -349,8 +363,8 @@ public final class Hud {
             ResourceLocation id = BuiltInRegistries.BLOCK.getKey(st.getBlock());
             Net.ScanReply r = scan != null && scan.pos().equals(block) ? scan : null;
             boolean rich = r != null && (r.energyMax() > 0 || r.slots() > 0 || !r.fluid().isEmpty());
-            if (!rich && block.distToCenterSqr(p.position()) > 400) return; // paisagem distante nao polui a tela
-            int age = grown(st); boolean near = block.distToCenterSqr(p.position()) < 49, bare = near && !p.isCreative() && st.requiresCorrectToolForDrops() && !p.hasCorrectToolForDrops(st) && !Suit.state(p).has(SuitState.MINING);
+            double gap = dev.exoarmors.compat.Ships.distanceSqr(mc.level, block, p.position()); if (!rich && gap > 400) return; // paisagem distante nao polui a tela
+            int age = grown(st); boolean near = gap < 49, bare = near && !p.isCreative() && st.requiresCorrectToolForDrops() && !Mole.worn(p) && !p.hasCorrectToolForDrops(st) && !Suit.state(p).has(SuitState.MINING);
             int rows = (age >= 0 ? 1 : 0) + (bare ? 1 : 0) + (r == null ? 0 : (r.energyMax() > 0 ? 1 : 0) + (r.slots() > 0 ? 1 : 0) + (r.fluid().isEmpty() ? 0 : 1)), y = 24;
             panel(g, 0, 0, W, 25 + rows * 9, c, a * (rich ? 1 : .7f));
             ItemStack icon = st.getBlock().getCloneItemStack(mc.level, block, st);
@@ -396,7 +410,7 @@ public final class Hud {
 
     static int flash; // destaca o nome logo apos trocar de habilidade
     static void icon(GuiGraphics g, int i, int x, int y, int size, int rgb, float a) {
-        g.flush(); RenderSystem.enableBlend(); RenderSystem.setShaderColor((rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f, a);
+        if (i >= 100) { NanoIcons.draw(g, i - 100, x, y, size, rgb, a); return; } g.flush(); RenderSystem.enableBlend(); RenderSystem.setShaderColor((rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f, a);
         g.blit(ICONS, x, y, size, size, i * 12, 0, 12, 12, 204, 12); RenderSystem.setShaderColor(1, 1, 1, 1);
     }
     private static void abilities(GuiGraphics g, LocalPlayer p, int c, float a, float pt) {
@@ -427,7 +441,7 @@ public final class Hud {
     }
 
     /** Item cuja espera vale para a habilidade. */
-    private static Item wait(SuitType t, Net.Key k) { return t == null ? null : k == Net.Key.BEAM ? SuitServer.beamKey(t) : k == Net.Key.SECONDARY ? Reg.SUITS.get(t).get(ArmorItem.Type.CHESTPLATE).get() : null; }
+    private static Item wait(SuitType t, Net.Key k) { return t == null ? null : k == Net.Key.BEAM ? SuitServer.beamKey(t) : k == Net.Key.SECONDARY ? Reg.SUITS.get(t).get(ArmorItem.Type.CHESTPLATE).get() : k == Net.Key.ZIPLINE || k == Net.Key.HARPOON ? Reg.SUITS.get(t).get(ArmorItem.Type.LEGGINGS).get() : null; }
     private static float ready(LocalPlayer p, SuitType t, Net.Key k, float pt) { Item i = wait(t, k); return i == null ? 1 : 1 - p.getCooldowns().getCooldownPercent(i, pt); }
     /** MK3: habilidade escolhida, zangoes voltando ao encaixe, recarga do feixe e o que esta ligado. */
     private static void arsenal(GuiGraphics g, LocalPlayer p, List<Net.Key> can, Net.Key k, SuitType t, int c, float a, float pt) {
@@ -436,7 +450,7 @@ public final class Hud {
         String nm = Component.translatable(ClientEvents.keyId(k, t)).getString(); float w = Math.min(1, 100f / font.width(nm)); g.pose().pushPose(); g.pose().translate(36, 7 + (1 - w) * 4, 0); g.pose().scale(w, w, 1); Neon.title(g, nm, 0, 0, flash > 0 ? 0xFFFFFF : c, o); g.pose().popPose();
         fit(g, "[" + ClientEvents.USE.getTranslatedKeyMessage().getString() + "] " + tr("use") + "   [" + ClientEvents.MENU.getTranslatedKeyMessage().getString() + "] " + tr("menu"), 36, 20, 102, Neon.TEXT, a * .85f);
         int x = 8;
-        if (can.contains(Net.Key.SECONDARY)) { float d = ready(p, t, Net.Key.SECONDARY, pt); icon(g, ClientEvents.icon(Net.Key.SECONDARY), x, 33, 8, Neon.DIM, o); for (int i = 0; i < 6; i++) { float f = Mth.clamp(d * 6 - i, 0, 1); Neon.slash(g, x + 11 + i * 7, 34, 4, 6, f >= 1 ? c2 : c, fade(a * (f >= 1 ? 1 : .15f + .4f * f))); } x += 62; }
+        if (can.contains(Net.Key.SECONDARY) && t != SuitType.MK36) { float d = ready(p, t, Net.Key.SECONDARY, pt); icon(g, ClientEvents.icon(Net.Key.SECONDARY), x, 33, 8, Neon.DIM, o); for (int i = 0; i < 6; i++) { float f = Mth.clamp(d * 6 - i, 0, 1); Neon.slash(g, x + 11 + i * 7, 34, 4, 6, f >= 1 ? c2 : c, fade(a * (f >= 1 ? 1 : .15f + .4f * f))); } x += 62; }
         if (can.contains(Net.Key.BEAM)) { float d = ready(p, t, Net.Key.BEAM, pt); icon(g, ClientEvents.icon(Net.Key.BEAM), x, 33, 8, Neon.DIM, o); Neon.bar(g, x + 11, 34, 58, 6, d, 9, d >= 1 ? c2 : c, o); }
         if (t != null && ExoConfig.of(t).callable.get() && Research.feature(p, Research.RECALL) && !Research.of(p).docks.isEmpty()) small(g, "[" + ClientEvents.CALL.getTranslatedKeyMessage().getString() + "] " + tr("return"), 2, -9, Neon.DIM, a);
         int q = 148; for (Net.Key i : new Net.Key[]{Net.Key.SHIELD, Net.Key.DOME, Net.Key.CLOAK, Net.Key.THERMAL, Net.Key.NIGHT_VISION, Net.Key.MINING, Net.Key.FLIGHT}) if (i != k && ClientEvents.active(p, i)) { q -= 13; Neon.plate(g, q, -14, 12, 12, 3, c2, c2, o); icon(g, ClientEvents.icon(i), q + 2, -12, 8, 0xFFFFFF, o); }
@@ -504,7 +518,7 @@ public final class Hud {
         Reactor r = Reactor.of(q); int k = Reactor.size(p), c2 = Neon.second(c), rows = fis ? 3 : fus ? 1 : 0, h = (rows > 0 ? 15 + rows * 9 : 5) + (jump ? 10 : 0); boolean hot = r.heat() > Reactor.HOT * .6; float left = ReactorGrid.left(q, fis); Neon.plate(g, 0, 0, 110, h, hot || r.lock() > 0 ? Neon.BAD : c, fade(a)); int y = 5;
         if (rows > 0) { head(g, tr(fis ? "reactor.fission" : "reactor.fusion"), 7, 4, r.lock() > 0 ? Neon.BAD : c, a); boolean run = left > 0 && r.lock() == 0 && !r.has(Reactor.OFF); String s = r.lock() > 0 ? tr("reactor.scram", r.lock() / 20) : run ? shownEnergy > .999f ? tr("idle") : "+" + fmt(r.out()) + " FE/t" : tr(r.has(Reactor.OFF) ? "off" : "reactor.empty"); right(g, s, 103, 6, r.lock() > 0 || !run ? Neon.BAD : c2, a); y = 16; }
         if (fis) { row(g, tr("reactor.fuel"), left, y, 0x9BE84A, a, false); row(g, tr("reactor.coolant"), r.coolant() / (float) (Reactor.COOLANT * k), y + 9, 0x4AA8FF, a, false); row(g, tr("reactor.heat"), r.heat() / (float) Reactor.HOT, y + 18, hot ? Neon.BAD : 0xFFB04A, a, true); y += 28; } else if (fus) { row(g, tr("reactor.water"), left, y, 0x4AA8FF, a, false); y += 10; }
-        if (jump) { String s = to == null ? tr("shift.none") : to.dimension() != p.level().dimension() ? to.dimension().location().getPath() : (int) Math.sqrt(to.pos().distToCenterSqr(p.position())) + " m"; small(g, tr("shift"), 7, y, Neon.DIM, a); right(g, s, 103, y, c2, a); }
+        if (jump) { String s = to == null ? tr("shift.none") : to.dimension() != p.level().dimension() ? to.dimension().location().getPath() : dev.exoarmors.compat.Ships.away(p.level(), to.pos()) ? tr("shift.ship") : (int) Math.sqrt(dev.exoarmors.compat.Ships.distanceSqr(p.level(), to.pos(), p.position())) + " m"; small(g, tr("shift"), 7, y, Neon.DIM, a); right(g, s, 103, y, c2, a); }
     }
     private static void row(GuiGraphics g, String n, float v, int y, int c, float a, boolean heat) { fit(g, n, 7, y, 30, Neon.DIM, a); Neon.bar(g, 39, y, 42, 5, v, 8, !heat && v < .15f ? Neon.BAD : c, fade(a)); right(g, Math.round(v * 100) + "%", 103, y, !heat && v < .15f ? Neon.BAD : Neon.TEXT, a); }
     /** Retangulo de uma caixa do mundo na tela, ou nulo se estiver atras da camera. */
@@ -538,7 +552,7 @@ public final class Hud {
         }
         if (neon()) { // placa que se abre, seis zangoes entrando em linha e os sistemas respondendo
             int c2 = Neon.second(c); float o = fade(out), w = 196 * (1 - (1 - k) * (1 - k)); if (w > 12) Neon.plate(g, cx - w / 2, cy + 14, w, 50, c, o); if (k < .45f) return;
-            String nm = "EXOARMORS // " + helmet.title().getString(); Neon.title(g, nm.substring(0, (int) (nm.length() * Mth.clamp((k - .4f) / .4f, 0, 1))), cx - 88, cy + 19, c, o); String[] l = {"link", "swarm", "shield"};
+            String nm = "EXOARMORS // " + helmet.title().getString(); Neon.title(g, nm.substring(0, (int) (nm.length() * Mth.clamp((k - .4f) / .4f, 0, 1))), cx - 88, cy + 19, c, o); String[] l = {"link", "swarm", helmet == SuitType.MK36 ? "hive" : "shield"};
             for (int i = 0; i < 3; i++) if (t > 11 + i * 5) { small(g, tr("boot." + l[i]), cx - 88, cy + 33 + i * 9, Neon.TEXT, out); small(g, "OK", cx - 40, cy + 33 + i * 9, c2, out); }
             for (int i = 0; i < 6; i++) { float q = Mth.clamp((t - 10 - i * 2) / 5, 0, 1); Neon.slash(g, cx - 10 + i * 15, cy + 34 - (1 - q) * 10, 9, 10, c2, o * q); } Neon.bar(g, cx - 12, cy + 51, 98, 6, Mth.lerp(k, 0, shownEnergy), 18, c, o); return;
         }

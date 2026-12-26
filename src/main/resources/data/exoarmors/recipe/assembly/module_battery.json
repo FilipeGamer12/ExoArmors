@@ -6,8 +6,25 @@
    "count": 1
   },
   {
-   "item": "minecraft:redstone_block",
-   "count": 2
+   "choose": [
+    {
+     "mod": "powah",
+     "items": [
+      {
+       "item": "powah:battery_basic",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "items": [
+      {
+       "item": "minecraft:redstone_block",
+       "count": 2
+      }
+     ]
+    }
+   ]
   },
   {
    "tag": "c:ingots/copper",
@@ -20,6 +37,6 @@
  },
  "energy": 6000,
  "time": 100,
- "order": 40,
+ "order": 52,
  "research": "exoarmors:module_field"
 }

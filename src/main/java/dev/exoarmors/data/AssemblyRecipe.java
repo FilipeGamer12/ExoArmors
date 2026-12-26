@@ -21,6 +21,9 @@ public record AssemblyRecipe(List<SizedIngredient> ingredients, ItemStack result
     /** Estacao que a montagem exige quando o json nao diz: 0 nenhuma, 1 qualquer uma, 2 so a MK2. */
     private static int usual(ItemStack s) { return s.is(dev.exoarmors.Reg.SUITCASE.get()) ? 1 : !(s.getItem() instanceof dev.exoarmors.item.ExoArmorItem a) || a.suit.tier < 2 ? 0 : a.suit.tier < 4 ? 1 : 2; }
     public AssemblyRecipe { if (station < 0) station = usual(result); }
+    /** Montagens que valem neste mundo, na ordem da tela: as das armaduras desligadas ficam de fora. */
+    public static List<RecipeHolder<AssemblyRecipe>> all(Level l) { return l.getRecipeManager().getAllRecipesFor(Reg.ASSEMBLY.get()).stream().filter(h -> h.value().allowed()).sorted(Comparator.<RecipeHolder<AssemblyRecipe>>comparingInt(h -> h.value().order()).thenComparing(h -> h.id().toString())).toList(); }
+    private boolean allowed() { dev.exoarmors.SuitType t = dev.exoarmors.SuitType.of(result); return t == null || t.enabled(); }
     @Override public boolean matches(RecipeInput in, Level l) { return false; }
     @Override public ItemStack assemble(RecipeInput in, HolderLookup.Provider r) { return result.copy(); }
     @Override public boolean canCraftInDimensions(int w, int h) { return true; }
@@ -51,7 +54,7 @@ public record AssemblyRecipe(List<SizedIngredient> ingredients, ItemStack result
             }
             @Override public <T> DataResult<T> encode(List<SizedIngredient> l, DynamicOps<T> o, T p) { return l.size() == 1 ? SizedIngredient.FLAT_CODEC.encode(l.get(0), o, p) : DataResult.error(() -> "lista"); }
         };
-        private static final Codec<List<SizedIngredient>> ADAPTIVE = ENTRY.listOf(1, 9).comapFlatMap(l -> { List<SizedIngredient> r = l.stream().flatMap(List::stream).toList(); return r.isEmpty() || r.size() > 9 ? DataResult.error(() -> "de 1 a 9 ingredientes") : DataResult.success(r); }, l -> l.stream().map(List::of).toList());
+        public static final Codec<List<SizedIngredient>> ADAPTIVE = ENTRY.listOf(1, 9).comapFlatMap(l -> { List<SizedIngredient> r = l.stream().flatMap(List::stream).toList(); return r.isEmpty() || r.size() > 9 ? DataResult.error(() -> "de 1 a 9 ingredientes") : DataResult.success(r); }, l -> l.stream().map(List::of).toList());
         static final MapCodec<AssemblyRecipe> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
                 ADAPTIVE.fieldOf("ingredients").forGetter(AssemblyRecipe::ingredients),
                 ItemStack.STRICT_CODEC.fieldOf("result").forGetter(AssemblyRecipe::result),

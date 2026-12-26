@@ -21,7 +21,7 @@ public final class ServerData extends SavedData {
         if (!ExoConfig.get(ExoConfig.JERVIS_SERVER)) return JervisFn.ALL; int m = 0; double r = ExoConfig.get(ExoConfig.JERVIS_RANGE);
         for (var e : get(p.server).all.entrySet()) {
             Entry s = e.getValue(); if (only != null && !only.equals(e.getKey()) || !s.on || !JervisFn.CORE.in(s.fns) || (m | s.fns) == m || !s.owner.serves(p)) continue; boolean here = e.getKey().dimension() == p.level().dimension();
-            if (dev.exoarmors.data.Signal.covers(s.boost, p.level().dimension()) || here && e.getKey().pos().distToCenterSqr(p.position()) <= r * r) m |= s.fns;
+            if (dev.exoarmors.data.Signal.covers(s.boost, p.level().dimension()) || here && dev.exoarmors.compat.Ships.distanceSqr(p.level(), e.getKey().pos(), p.position()) <= r * r) m |= s.fns;
         }
         return m;
     }

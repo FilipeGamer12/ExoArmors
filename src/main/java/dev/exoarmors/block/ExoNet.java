@@ -139,9 +139,9 @@ public final class ExoNet {
     static void pulse(ServerLevel l, BlockPos from, BlockPos to, float power, ItemStack item) {
         if (!ExoConfig.get(ExoConfig.LIVE_CABLES)) return; Trip t = new Trip(from.immutable(), to.immutable()); long now = l.getGameTime(); var last = LAST.computeIfAbsent(l, k -> new HashMap<>());
         if (item.isEmpty()) { Long w = last.get(t); if (w != null && now - w < 40 && now >= w) return; if (last.size() > 1024) last.clear(); last.put(t, now); }
-        if (l.getNearestPlayer(from.getX(), from.getY(), from.getZ(), 48, false) == null && l.getNearestPlayer(to.getX(), to.getY(), to.getZ(), 48, false) == null) return;
+        net.minecraft.world.phys.Vec3 a = dev.exoarmors.compat.Ships.real(l, from), b = dev.exoarmors.compat.Ships.real(l, to); if (l.getNearestPlayer(a.x, a.y, a.z, 48, false) == null && l.getNearestPlayer(b.x, b.y, b.z, 48, false) == null) return;
         var all = ROUTES.computeIfAbsent(l, k -> new HashMap<>()); Route r = all.get(t); if (r == null || r.version != version) { if (all.size() > 1024) all.clear(); all.put(t, r = new Route(version, route(l, t.from, t.to))); } if (r.path.size() < 3) return;
-        net.neoforged.neoforge.network.PacketDistributor.sendToPlayersNear(l, null, (from.getX() + to.getX()) / 2.0, (from.getY() + to.getY()) / 2.0, (from.getZ() + to.getZ()) / 2.0, 48 + Math.sqrt(from.distSqr(to)) / 2, new dev.exoarmors.net.Net.Pulse(r.path, power, item));
+        net.neoforged.neoforge.network.PacketDistributor.sendToPlayersNear(l, null, (a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2, 48 + Math.sqrt(from.distSqr(to)) / 2, new dev.exoarmors.net.Net.Pulse(r.path, power, item));
     }
     /** O bloco principal da maquina a que esta celula pertence; nulo se nao e uma maquina. */
     private static BlockPos home(BlockGetter l, BlockPos p) {

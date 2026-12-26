@@ -14,8 +14,29 @@
    "count": 2
   },
   {
-   "item": "exoarmors:ion_cell",
-   "count": 2
+   "choose": [
+    {
+     "mod": "powah",
+     "items": [
+      {
+       "item": "exoarmors:ion_cell",
+       "count": 1
+      },
+      {
+       "item": "powah:crystal_niotic",
+       "count": 2
+      }
+     ]
+    },
+    {
+     "items": [
+      {
+       "item": "exoarmors:ion_cell",
+       "count": 2
+      }
+     ]
+    }
+   ]
   }
  ],
  "result": {
@@ -24,6 +45,6 @@
  },
  "energy": 150000,
  "time": 400,
- "order": 25,
+ "order": 33,
  "research": "exoarmors:mk3_frame"
 }

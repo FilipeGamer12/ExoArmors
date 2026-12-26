@@ -30,6 +30,8 @@ public final class SuitAnim {
     /** Dobra do joelho em voo: solto ao pairar, esticado em impulso, recolhido na decolagem. */
     float knee(boolean right, float pt) { float w = l(pt, wingsO, wings) * (1 - l(pt, boostO, boost)), k = l(pt, launchO, launch), t = landAge < 0 ? 1 : 0; return t * w * ((right ? .28f : .62f) + Mth.sin((now + pt) * .07f + (right ? 0 : 1.7f)) * .07f + Mth.clamp(l(pt, fwdO, fwd) * .7f, -.15f, .4f) - Math.min(.3f, Math.max(0, l(pt, riseO, rise)) * .9f)) * (1 - k * .8f); }
     private int now;
+    /** Especialistas: broca, turbina ou bico trabalhando, quanto ja giraram, garra na parede, passo da escalada, arpao fora e abelhas na colmeia. */
+    public float dig, digO, spin, spinO, climb, climbO, reach, hold, holdO; public boolean harpoon, lamp = true; /** DeepSea: helices no mundo, para onde sopram, e quando foram desenhadas. */ public final Vec3[] prop = {Vec3.ZERO, Vec3.ZERO}, wash = {Vec3.ZERO, Vec3.ZERO}; public long propAt = -10; public final float[] bee = {1, 1, 1, 1}, beeO = {1, 1, 1, 1};
     /** Cena da maleta (CaseFx): tick (-1 parada), modo, guardando, onde e para onde o jogador olhava, e a pintura. */
     public int foldAge = -1; public int foldMode; public boolean foldOff; float foldYaw; Vec3 foldAt = Vec3.ZERO; dev.exoarmors.data.Paint foldPaint;
     /** O capacete da maleta ainda nao fechou. */
@@ -60,7 +62,7 @@ public final class SuitAnim {
         if (landAge >= 0 && ++landAge > LAND) landAge = -1;
         boolean fly = s != null && s.has(SuitState.FLIGHT) && !e.onGround(), dock = s != null && s.has(SuitState.DOCKED), chg = s != null && s.has(SuitState.CHARGING);
         wingsO = wings; boostO = boost; fireO = fire; slamO = slam; kickRO = kickR; kickLO = kickL; dronesO = drones; shieldO = shield; chargeO = charge; shatterO = shatter; shatter = Math.max(0, shatter - .055f);
-        now = e.tickCount; soar(e, fly); if (e instanceof Player q) FlightFx.tick(q, this, fly);
+        now = e.tickCount; SpecialFx.tick(e, this); soar(e, fly); if (e instanceof Player q) FlightFx.tick(q, this, fly);
         wings = Mth.lerp(.22f, wings, fly ? 1 : 0);
         boost = Mth.lerp(.18f, boost, fly && s.has(SuitState.BOOST) ? 1 : 0);
         if (landAge >= 0) { boost *= .35f; wings = Math.max(wings, landing(0) * .9f); } // asas e placas seguem abertas no impacto
@@ -78,7 +80,7 @@ public final class SuitAnim {
             ghostO[i] = ghost[i]; if (ghost[i] > 0) ghost[i] = Math.max(0, ghost[i] - .055f);
             if (t != last[i]) { if (last[i] == SuitType.MK4 && !first && ghostPaint[i] != null) ghost[i] = ghostO[i] = 1; last[i] = t; if (!first && t != null) assemble[i] = assembleO[i] = t == SuitType.MK4 ? 0 : dock ? s.has(SuitState.RACK) ? 1 : DOCK_FIT : 0; }
             assemble[i] = first ? 1 : Math.min(1, assemble[i] + (t == SuitType.MK4 ? .046f : .036f)); if (t == SuitType.MK4) { ghostPaint[i] = dev.exoarmors.data.Paint.of(e.getItemBySlot(Suit.SLOTS[i])); ghost[i] = 0; }
-            if (dock && t != null && t != SuitType.MK4 && t != SuitType.MK25 && e.level().getBlockEntity(e.blockPosition()) instanceof dev.exoarmors.block.DockBlockEntity d && d.mode == dev.exoarmors.block.DockBlockEntity.UNDRESS) // afrouxa antes de os bracos levarem
+            if (dock && t != null && t != SuitType.MK4 && t != SuitType.MK25 && e.level().getBlockEntity(dev.exoarmors.compat.Ships.block(e)) instanceof dev.exoarmors.block.DockBlockEntity d && d.mode == dev.exoarmors.block.DockBlockEntity.UNDRESS) // afrouxa antes de os bracos levarem
                 assemble[i] = Mth.lerp(Mth.clamp((e.level().getGameTime() - d.begun - d.times().release()[i] + 12) / 10f, 0, 1), 1, DOCK_FIT);
         }
         if (foldAge >= 0 && !foldOff) for (int i = 0; i < 4; i++) if (last[i] == SuitType.MK25) { assembleO[i] = CaseFx.slot(this, i, CaseFx.progress(this, 0)); assemble[i] = CaseFx.slot(this, i, CaseFx.progress(this, 1)); }
@@ -88,8 +90,8 @@ public final class SuitAnim {
     /** Direcao da doca em que o jogador esta, ou null. */
     static Float facing(Player p, SuitState s) {
         if (s.has(SuitState.FOLDING)) { SuitAnim a = of(p); return a.foldAge < 0 ? null : a.foldYaw; }
-        if (s.has(SuitState.RACK)) { if (ClientEvents.rackOf(p) instanceof dev.exoarmors.block.RackBlockEntity r) return r.facing().toYRot(); for (var o : p.level().getEntitiesOfClass(dev.exoarmors.entity.OpenSuitEntity.class, p.getBoundingBox().inflate(1.5))) if (p.getUUID().equals(o.wearer())) return o.getYRot(); return null; }
-        var b = p.level().getBlockState(p.blockPosition()); return b.getBlock() instanceof dev.exoarmors.block.DockBlock ? b.getValue(dev.exoarmors.block.MachineBlock.FACING).toYRot() : null;
+        if (s.has(SuitState.RACK)) { if (ClientEvents.rackOf(p) instanceof dev.exoarmors.block.RackBlockEntity r) return dev.exoarmors.compat.Ships.yaw(p.level(), r.getBlockPos(), r.facing().toYRot()); for (var o : p.level().getEntitiesOfClass(dev.exoarmors.entity.OpenSuitEntity.class, p.getBoundingBox().inflate(1.5))) if (p.getUUID().equals(o.wearer())) return o.facing(); return null; }
+        var q = dev.exoarmors.compat.Ships.block(p); var b = p.level().getBlockState(q); return b.getBlock() instanceof dev.exoarmors.block.DockBlock ? dev.exoarmors.compat.Ships.yaw(p.level(), q, b.getValue(dev.exoarmors.block.MachineBlock.FACING).toYRot()) : null;
     }
     static final int LAND = 44;
     /** O impacto prende a armadura no lugar por um instante. */

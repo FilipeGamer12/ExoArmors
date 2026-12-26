@@ -50,10 +50,10 @@ public final class EnergyTips {
         switch (a.getType()) {
             case HELMET -> { if (!one) l.add(t("vision", n(ExoConfig.get(ExoConfig.NIGHT_VISION_COST) * x))); if (k.tier >= 3) l.add(t("thermal", n(ExoConfig.get(ExoConfig.THERMAL_COST) * x))); }
             case CHESTPLATE -> {
-                l.add(t("shot", Component.translatable(ClientEvents.keyId(dev.exoarmors.net.Net.Key.PRIMARY, k)), n(ExoConfig.get(c.primaryCost) * x))); if (k != SuitType.MK25) l.add(t("shot", Component.translatable(ClientEvents.keyId(dev.exoarmors.net.Net.Key.SECONDARY, k)), n(ExoConfig.get(c.secondaryCost) * x)));
-                if (three) { l.add(t("shot", Component.translatable(ClientEvents.keyId(dev.exoarmors.net.Net.Key.BEAM, k)), n(ExoConfig.get(k.addon() && c.beamCost != null ? c.beamCost : ExoConfig.BEAM3_COST) * x))); l.add(t("shield", n(ExoConfig.get(ExoConfig.SHIELD_COST) * x))); } l.add(t("hit", n(ExoConfig.get(c.energyPerDamage) * x))); l.add(t("mine", n(ExoConfig.get(ExoConfig.MINE_COST) * x)));
+                l.add(t("shot", Component.translatable(ClientEvents.keyId(dev.exoarmors.net.Net.Key.PRIMARY, k)), n(ExoConfig.get(c.primaryCost) * x))); if (k != SuitType.MK25 && k != SuitType.MK36) l.add(t("shot", Component.translatable(ClientEvents.keyId(dev.exoarmors.net.Net.Key.SECONDARY, k)), n(ExoConfig.get(c.secondaryCost) * x)));
+                if (three && k != SuitType.MK36) { l.add(t("shot", Component.translatable(ClientEvents.keyId(dev.exoarmors.net.Net.Key.BEAM, k)), n(ExoConfig.get(k.addon() && c.beamCost != null ? c.beamCost : ExoConfig.BEAM3_COST) * x))); l.add(t("shield", n(ExoConfig.get(ExoConfig.SHIELD_COST) * x))); } if (k == SuitType.MK36) l.add(t("shield", n(ExoConfig.get(ExoConfig.SHIELD_COST) * x / (1 + ExoConfig.get(ExoConfig.WORKER_SHIELD))))); l.add(t("hit", n(ExoConfig.get(c.energyPerDamage) * x))); l.add(t("mine", n(ExoConfig.get(ExoConfig.MINE_COST) * x)));
             }
-            case BOOTS -> { if (one) l.add(t("jump", n(ExoConfig.get(ExoConfig.STEAM_JUMP_COST) * x))); else if (c.hoverCost != null) l.add(t("fly", n(c.hoverCost), n(c.boostCost))); l.add(t("fall", n(30 * x))); }
+            case BOOTS -> { if (k == SuitType.MK15) { l.add(t("fall", n(30 * x))); break; } if (one) l.add(t("jump", n(ExoConfig.get(ExoConfig.STEAM_JUMP_COST) * x))); else if (c.hoverCost != null) l.add(t("fly", n(c.hoverCost), n(c.boostCost))); l.add(t("fall", n(30 * x))); }
             default -> {}
         }
         l.add(t("shared"));

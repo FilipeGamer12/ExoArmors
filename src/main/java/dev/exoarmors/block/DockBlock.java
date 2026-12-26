@@ -80,6 +80,7 @@ public class DockBlock extends MachineBlock {
         if (e instanceof ServerPlayer sp) link(sp, p, false);
     }
     @Override protected void onRemove(BlockState s, Level l, BlockPos p, BlockState n, boolean moved) {
+        if (moved && !s.is(n.getBlock())) { super.onRemove(s, l, p, n, true); Moved.lift(l, p); Moved.orphans(l, p, 0); return; }
         if (!s.is(n.getBlock()) && l.getBlockEntity(p) instanceof DockBlockEntity d && d.bays > DockBlockEntity.START) popResource(l, p, new ItemStack(Reg.BAY.get(), (d.bays - DockBlockEntity.START) / 2));
         super.onRemove(s, l, p, n, moved);
         if (!(n.getBlock() instanceof DockBlock) && l instanceof net.minecraft.server.level.ServerLevel sl) { GlobalPos g = GlobalPos.of(l.dimension(), p.immutable()); for (ServerPlayer q : sl.getServer().getPlayerList().getPlayers()) if (Research.of(q).docks.remove(g)) Net.syncData(q); } // quem esta fora do jogo limpa a lista ao usa-la
@@ -95,7 +96,7 @@ public class DockBlock extends MachineBlock {
         PlayerData d = Research.of(p);
         if (p.level().getBlockEntity(pos) instanceof DockBlockEntity k && !d.docks.contains(GlobalPos.of(p.level().dimension(), pos)) && !k.owner.check(p)) return;
         GlobalPos g = GlobalPos.of(p.level().dimension(), pos.immutable());
-        String msg;
+        String msg; if (d.docks.size() >= ExoConfig.get(ExoConfig.MAX_DOCKS)) d.docks.removeIf(q -> !q.equals(g) && Moved.lifted(p.server, q)); // so entao as que viajam perdem a vez
         if (d.docks.contains(g)) { if (!toggle) return; d.docks.remove(g); msg = "dock_unlinked"; }
         else if (d.docks.size() >= ExoConfig.get(ExoConfig.MAX_DOCKS)) msg = "fail.dock_limit";
         else { d.docks.add(g); msg = "dock_linked"; }

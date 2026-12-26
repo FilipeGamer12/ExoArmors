@@ -1,0 +1,31 @@
+{
+  "icon": "exoarmors:nano_core",
+  "x": 11,
+  "y": 0,
+  "parents": [
+    "exoarmors:nano_theory"
+  ],
+  "cost": [
+    {
+      "tier": 3,
+      "amount": 600
+    }
+  ],
+  "items": [
+    {
+      "item": "exoarmors:nano_brain",
+      "count": 1
+    },
+    {
+      "item": "minecraft:nether_star",
+      "count": 1
+    },
+    {
+      "item": "minecraft:dragon_egg",
+      "count": 1
+    }
+  ],
+  "energy": 500000,
+  "features": [],
+  "server": true
+}

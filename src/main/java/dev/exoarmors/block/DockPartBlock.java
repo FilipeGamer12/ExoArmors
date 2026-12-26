@@ -45,9 +45,10 @@ public class DockPartBlock extends Block implements EntityBlock {
         if (!l.isClientSide && l.getBlockState(c).getBlock() instanceof DockBlock d && d.nano == nano) l.destroyBlock(c, !pl.isCreative(), pl);
         return super.playerWillDestroy(l, p, s, pl);
     }
+    @Override protected void tick(BlockState s, net.minecraft.server.level.ServerLevel l, BlockPos p, net.minecraft.util.RandomSource r) { Moved.orphan(s, l, p); }
     @Override protected void onRemove(BlockState s, Level l, BlockPos p, BlockState n, boolean moved) {
         BlockPos c = center(s, p);
-        if (!s.is(n.getBlock()) && !l.isClientSide && l.getBlockState(c).getBlock() instanceof DockBlock d && d.nano == nano) l.destroyBlock(c, true); // explosoes etc.
+        if (!moved && !s.is(n.getBlock()) && !l.isClientSide && l.getBlockState(c).getBlock() instanceof DockBlock d && d.nano == nano) l.destroyBlock(c, true); // explosoes etc.
         super.onRemove(s, l, p, n, moved);
     }
 }

@@ -36,7 +36,7 @@ final class DevNew {
     private static void unlock(ServerPlayer p) { Research.of(p).unlocked.addAll(p.registryAccess().registryOrThrow(ResearchNode.KEY).keySet()); Net.syncData(p); }
     private static boolean done(ServerPlayer p, String id) { var x = p.server.getAdvancements().get(ExoArmors.id(id)); return x != null && p.getAdvancements().getOrStartProgress(x).isDone(); }
     /** Instala direto na peca vestida, sem passar pela doca. */
-    private static void fit(ServerPlayer p, SuitModule m, int level) { for (int i = 0; i < 4; i++) if (m.fits(i)) { ItemStack s = p.getItemBySlot(Suit.SLOTS[i]); s.set(Reg.MODULES.get(), Modules.of(s).with(m, level)); if (m != SuitModule.BATTERY) return; } }
+    static void fit(ServerPlayer p, SuitModule m, int level) { for (int i = 0; i < 4; i++) if (m.fits(i)) { ItemStack s = p.getItemBySlot(Suit.SLOTS[i]); s.set(Reg.MODULES.get(), Modules.of(s).with(m, level)); if (m != SuitModule.BATTERY) return; } }
     private static void hit(ServerPlayer p, float d) { p.getAbilities().invulnerable = false; Suit.state(p).blowAt = -100; p.invulnerableTime = 0; p.hurt(p.damageSources().generic(), d); p.getAbilities().invulnerable = true; }
     private static void rackAt(ServerPlayer p, BlockPos q) { for (int i = 0; i < 3; i++) p.level().setBlockAndUpdate(q.above(i), Reg.RACK.get().defaultBlockState().setValue(RackBlock.PART, i)); int i = 0; for (ArmorItem.Type y : new ArmorItem.Type[]{ArmorItem.Type.HELMET, ArmorItem.Type.CHESTPLATE, ArmorItem.Type.LEGGINGS, ArmorItem.Type.BOOTS}) rack(p, q).items.setStackInSlot(i++, full(SuitType.MK1, y)); rack(p, q).energy.set(50_000); }
 

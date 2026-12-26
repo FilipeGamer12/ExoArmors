@@ -41,7 +41,7 @@ public final class JervisClient {
         JervisFn f = FN.get(k); if (f != null && !JervisServer.can(Minecraft.getInstance().player, f)) { l.add(new RadialScreen.Entry(t("menu." + k), t("fn.locked", f.title()), 0x6A7078, false, NanoIcons.radial(ICON.get(k), 0x6A7078))); go.add(() -> say(List.of(t("fn.locked", f.title())), 2)); return; }
         l.add(new RadialScreen.Entry(t("menu." + k), t("menu." + k + ".info"), GOLD, active, NanoIcons.radial(ICON.get(k), GOLD))); go.add(r); }
     public static Component name(Net.Place q) { return q.kind() >= 4 || q.kind() == 0 && !q.name().matches("\\d+") ? Component.literal(q.name()) : t("place." + q.kind(), q.name()); }
-    public static double far(Net.Place q) { var mc = Minecraft.getInstance(); return q.pos().dimension() != mc.level.dimension() ? 1e9 : Math.sqrt(q.pos().pos().distToCenterSqr(mc.player.position())); }
+    public static double far(Net.Place q) { var mc = Minecraft.getInstance(); return q.pos().dimension() != mc.level.dimension() ? 1e9 : q.spot(mc.level).distanceTo(mc.player.position()); }
     public static String metres(double d) { return d >= 1000 ? String.format(Locale.ROOT, "%.1f km", d / 1000) : (int) d + " m"; }
     public static Net.Place goal() { return goal; }
     public static void end() { stop(null); goal = null; }
@@ -82,6 +82,7 @@ public final class JervisClient {
     private static final Map<Integer, Marks> BLIPS = new HashMap<>();
     static void blips(Net.Blips b) { if (b.all().isEmpty() || b.ticks() <= 0) BLIPS.remove(b.kind()); else BLIPS.put(b.kind(), new Marks(b.all(), net.minecraft.Util.getMillis() + b.ticks() * 50L + 400)); }
     private static boolean has(int k) { Marks s = BLIPS.get(k); return s != null && s.until > net.minecraft.Util.getMillis(); }
+    static boolean marked() { return !BLIPS.isEmpty(); }
     static void overlay(GuiGraphics g, Minecraft mc, LocalPlayer p, float pt, float a) {
         long now = net.minecraft.Util.getMillis(); BLIPS.values().removeIf(s -> s.until < now); Vec3 look = p.getViewVector(pt), eye = p.getEyePosition(pt); Net.Blip aimed = null; double best = .9965;
         for (Marks s : BLIPS.values()) for (Net.Blip b : s.all) { double q = b.pos().getCenter().subtract(eye).normalize().dot(look); if (q > best) { best = q; aimed = b; } }
@@ -92,9 +93,9 @@ public final class JervisClient {
             if (b == aimed && !b.icon().isEmpty()) { g.renderItem(b.icon(), (int) cx - 8, (int) (cy - h) - 19); }
         }
         if (goal != null && goal.kind() == 0 && !Research.of(p).docks.contains(goal.pos())) { goal = null; stop("pilot.stop"); } // a doca deixou de existir
-        if (goal == null) return; if (goal.pos().dimension() != mc.level.dimension()) return; Vec3 to = goal.pos().pos().getBottomCenter(); double far = to.distanceTo(p.getPosition(pt));
+        if (goal == null) return; if (goal.pos().dimension() != mc.level.dimension()) return; Vec3 to = goal.spot(mc.level); double far = to.distanceTo(p.getPosition(pt));
         if (far < 3.5 && !reached && !flying) { reached = true; say(List.of(t("nav.done", name(goal))), 1); goal = null; return; }
-        float[] r = Hud.rect(new AABB(goal.pos().pos()).inflate(.1), g); String s = name(goal).getString() + "  " + (far >= 1000 ? String.format(Locale.ROOT, "%.1f km", far / 1000) : (int) far + " m"); float x, y; boolean out = r == null || (r[0] + r[2]) / 2 < 12 || (r[0] + r[2]) / 2 > g.guiWidth() - 12 || (r[1] + r[3]) / 2 < 40 || (r[1] + r[3]) / 2 > g.guiHeight() - 60;
+        float[] r = Hud.rect(new AABB(to.x - .6, to.y - .1, to.z - .6, to.x + .6, to.y + 1.1, to.z + .6), g); String s = name(goal).getString() + "  " + (far >= 1000 ? String.format(Locale.ROOT, "%.1f km", far / 1000) : (int) far + " m"); float x, y; boolean out = r == null || (r[0] + r[2]) / 2 < 12 || (r[0] + r[2]) / 2 > g.guiWidth() - 12 || (r[1] + r[3]) / 2 < 40 || (r[1] + r[3]) / 2 > g.guiHeight() - 60;
         if (out) { float yaw = Mth.wrapDegrees((float) Math.toDegrees(Math.atan2(-(to.x - p.getX()), to.z - p.getZ())) - p.getViewYRot(pt)); double an = Math.toRadians(yaw); x = g.guiWidth() / 2f + (float) Math.sin(an) * g.guiWidth() * .36f; y = g.guiHeight() / 2f - (float) Math.cos(an) * g.guiHeight() * .28f; } else { x = (r[0] + r[2]) / 2; y = (r[1] + r[3]) / 2; }
         NanoIcons.place(g, goal, x - 8, y - 9, 16, a); g.drawCenteredString(mc.font, s, (int) x, (int) y + 9, Hud.shade(ShieldFx.mixWhite(goal.color(), .2f), a));
     }
@@ -130,7 +131,7 @@ public final class JervisClient {
         if (free > 0) free--; else { p.setYRot(p.getYRot() + Mth.wrapDegrees(yaw - p.getYRot()) * (turn > 0 ? .24f : .16f)); p.setXRot(Mth.lerp(turn > 0 ? .2f : .1f, p.getXRot(), pitch)); } lookY = p.getYRot(); lookX = p.getXRot();
     }
     /** Ainda no chao, vestindo ou decolando: ja olha para onde vai. */
-    private static void ahead(LocalPlayer p) { if (goal == null) return; Vec3 d = goal.pos().pos().getBottomCenter().subtract(p.position()); if (d.horizontalDistance() < 1) return; headingYaw = (float) Math.toDegrees(Math.atan2(-d.x, d.z)); turn = Math.max(turn, 10); look(p, headingYaw, 0); }
+    private static void ahead(LocalPlayer p) { if (goal == null) return; Vec3 d = goal.spot(p.level()).subtract(p.position()); if (d.horizontalDistance() < 1) return; headingYaw = (float) Math.toDegrees(Math.atan2(-d.x, d.z)); turn = Math.max(turn, 10); look(p, headingYaw, 0); }
     /** Velocidade para este tick, ou nulo se ele nao estiver no comando. */
     static Vec3 pilot(Minecraft mc, LocalPlayer p) {
         if (stow > 0 && --stow % 8 == 0) { if (Suit.core(p) == SuitType.MK4 && p.onGround()) ClientEvents.send(Net.Key.SUIT_OFF, true); else if (Suit.core(p) == null) stow = 0; } // chegou: devolve a armadura ao nucleo
@@ -141,17 +142,17 @@ public final class JervisClient {
         boolean jet = other == OtherFlight.JETPACK, keys = jet ? OtherFlight.touched(o) : o.keyUp.isDown() || o.keyDown.isDown() || o.keyLeft.isDown() || o.keyRight.isDown(); if (fleeing > 0) { if (fleeing > 1 || !keys) fleeing--; } // em fuga, so vale soltar e apertar de novo
         else if (mc.screen == null && (jet ? keys : o.keyUp.isDown() || o.keyDown.isDown() || o.keyLeft.isDown() || o.keyRight.isDown() || o.keyJump.isDown() || o.keyShift.isDown())) { stop("pilot.stop"); return null; }
         if (other == OtherFlight.WALK) {
-            if (p.getAbilities().flying) { p.getAbilities().flying = false; p.onUpdateAbilities(); } int r = Walker.tick(mc, p, goal.pos().pos()); headingYaw = Walker.heading; look(p, headingYaw, 8);
+            if (p.getAbilities().flying) { p.getAbilities().flying = false; p.onUpdateAbilities(); } int r = Walker.tick(mc, p, goal.pos().pos(), goal.spot(p.level())); headingYaw = Walker.heading; look(p, headingYaw, 8);
             if (r == Walker.ARRIVED) { stop("pilot.done"); goal = null; } else if (r == Walker.NEAREST) stop("walk.near"); else if (r == Walker.STUCK) stop("pilot.stuck"); return null;
         }
         if (landing) { // desce em linha reta ate tocar o chao
             if (p.onGround()) { landing = borrowed = false; p.getAbilities().flying = false; p.onUpdateAbilities(); goal = null; stop("pilot.stow"); stow = 48; return Vec3.ZERO; }
             if (p.isInWater() || ++descent > 200) { landing = borrowed = false; goal = null; stop("pilot.keep"); return Vec3.ZERO; } return new Vec3(0, -.38, 0);
         }
-        Vec3 end = goal.pos().pos().getBottomCenter().add(0, 1.2, 0), at = p.position().add(0, .9, 0); double flat = Math.hypot(end.x - at.x, end.z - at.z), far = end.distanceTo(at);
+        Vec3 end = goal.spot(p.level()).add(0, 1.2, 0), at = p.position().add(0, .9, 0); double flat = Math.hypot(end.x - at.x, end.z - at.z), far = end.distanceTo(at);
         if (borrowed && (far < 2.6 || flat < 1.5 && end.y < at.y && at.y - end.y < 5)) { landing = true; descent = 0; return new Vec3(0, -.3, 0); }
         if (jet && (far < 3.2 || flat < 2.2)) { stop("pilot.done"); goal = null; settle = true; return null; }
-        if (far < 2.6 || flat < 1.5 && end.y < at.y && at.y - end.y < 5) { boolean air = !p.level().getBlockState(BlockPos.containing(p.position().add(0, -4, 0))).blocksMotion(); stop("pilot.done"); goal = null; if (!air) { p.getAbilities().flying = false; p.onUpdateAbilities(); } return Vec3.ZERO; }
+        if (far < 2.6 || flat < 1.5 && end.y < at.y && at.y - end.y < 5) { boolean air = !p.level().getBlockState(BlockPos.containing(p.position().add(0, -4, 0))).blocksMotion(); for (int k = 1; air && k < 5; k++) air = dev.exoarmors.compat.Ships.at(p.level(), p.position().add(0, -k + .5, 0)) == null; /* o conves de um navio tambem e chao */ stop("pilot.done"); goal = null; if (!air) { p.getAbilities().flying = false; p.onUpdateAbilities(); } return Vec3.ZERO; }
         if (other == 0 && !Suit.state(p).has(SuitState.FLIGHT)) { if (warm++ % 10 == 0) ClientEvents.send(Net.Key.FLIGHT, true); if (warm > 60) stop("pilot.stop"); else ahead(p); return null; } if (!jet && !p.getAbilities().flying) { p.getAbilities().flying = true; if (other != 0) p.onUpdateAbilities(); }
         Level l = p.level(); Vec3 aim = end; boolean sky = !l.dimensionType().hasCeiling();
         if (sky && flat > 14) { // em viagem: por cima do que houver no caminho
@@ -173,7 +174,7 @@ public final class JervisClient {
     /** Quanto da para andar nessa direcao com o corpo inteiro. */
     private static double clear(Level l, LocalPlayer p, Vec3 at, Vec3 d, double max) {
         double m = max; Vec3 s = new Vec3(-d.z, 0, d.x); s = s.lengthSqr() < .01 ? new Vec3(1, 0, 0) : s.normalize();
-        for (Vec3 o : new Vec3[]{new Vec3(0, -.75, 0), new Vec3(0, .85, 0), s.scale(.42), s.scale(-.42)}) { Vec3 a = at.add(o); HitResult h = l.clip(new ClipContext(a, a.add(d.scale(max)), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, p)); if (h.getType() != HitResult.Type.MISS) m = Math.min(m, h.getLocation().distanceTo(a) - .35); } return Math.max(0, m);
+        for (Vec3 o : new Vec3[]{new Vec3(0, -.75, 0), new Vec3(0, .85, 0), s.scale(.42), s.scale(-.42)}) { Vec3 a = at.add(o); HitResult h = l.clip(new ClipContext(a, a.add(d.scale(max)), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, p)); if (h.getType() != HitResult.Type.MISS) m = Math.min(m, dev.exoarmors.compat.Ships.hit(l, h).distanceTo(a) - .35); } return Math.max(0, m);
     }
     private JervisClient() {}
 }

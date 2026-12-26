@@ -1,0 +1,37 @@
+{
+ "type": "exoarmors:assembly",
+ "ingredients": [
+  {
+   "item": "exoarmors:hexalloy_scale",
+   "count": 7
+  },
+  {
+   "item": "exoarmors:swarm_core",
+   "count": 1
+  },
+  {
+   "item": "exoarmors:swarm_circuit",
+   "count": 2
+  },
+  {
+   "item": "exoarmors:ion_cell",
+   "count": 4
+  },
+  {
+   "item": "exoarmors:ion_thruster",
+   "count": 2
+  },
+  {
+   "item": "minecraft:honeycomb_block",
+   "count": 4
+  }
+ ],
+ "result": {
+  "id": "exoarmors:mk36_chestplate",
+  "count": 1
+ },
+ "energy": 190000,
+ "time": 560,
+ "order": 38,
+ "research": "exoarmors:mk36_frame"
+}

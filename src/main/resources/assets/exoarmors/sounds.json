@@ -1,4 +1,159 @@
 {
+ "step_steam_wet": {
+  "subtitle": "subtitles.exoarmors.step_steam_wet",
+  "sounds": [
+   "exoarmors:step_steam_wet1",
+   "exoarmors:step_steam_wet2",
+   "exoarmors:step_steam_wet3"
+  ]
+ },
+ "step_servo_wet": {
+  "subtitle": "subtitles.exoarmors.step_servo_wet",
+  "sounds": [
+   "exoarmors:step_servo_wet1",
+   "exoarmors:step_servo_wet2",
+   "exoarmors:step_servo_wet3"
+  ]
+ },
+ "step_nano_wet": {
+  "subtitle": "subtitles.exoarmors.step_nano_wet",
+  "sounds": [
+   "exoarmors:step_nano_wet1",
+   "exoarmors:step_nano_wet2",
+   "exoarmors:step_nano_wet3"
+  ]
+ },
+ "vent": {
+  "subtitle": "subtitles.exoarmors.vent",
+  "sounds": [
+   "exoarmors:vent"
+  ]
+ },
+ "seismic": {
+  "subtitle": "subtitles.exoarmors.seismic",
+  "sounds": [
+   "exoarmors:seismic"
+  ]
+ },
+ "lamp": {
+  "subtitle": "subtitles.exoarmors.lamp",
+  "sounds": [
+   "exoarmors:lamp"
+  ]
+ },
+ "tick": {
+  "subtitle": "subtitles.exoarmors.tick",
+  "sounds": [
+   "exoarmors:tick"
+  ]
+ },
+ "air_low": {
+  "subtitle": "subtitles.exoarmors.air_low",
+  "sounds": [
+   "exoarmors:air_low"
+  ]
+ },
+ "harpoon_fire": {
+  "subtitle": "subtitles.exoarmors.harpoon_fire",
+  "sounds": [
+   "exoarmors:harpoon_fire"
+  ]
+ },
+ "harpoon_hit": {
+  "subtitle": "subtitles.exoarmors.harpoon_hit",
+  "sounds": [
+   "exoarmors:harpoon_hit"
+  ]
+ },
+ "zip_fire": {
+  "subtitle": "subtitles.exoarmors.zip_fire",
+  "sounds": [
+   "exoarmors:zip_fire"
+  ]
+ },
+ "zip_hook": {
+  "subtitle": "subtitles.exoarmors.zip_hook",
+  "sounds": [
+   "exoarmors:zip_hook"
+  ]
+ },
+ "zip_grab": {
+  "subtitle": "subtitles.exoarmors.zip_grab",
+  "sounds": [
+   "exoarmors:zip_grab"
+  ]
+ },
+ "zip_slide": {
+  "subtitle": "subtitles.exoarmors.zip_slide",
+  "sounds": [
+   "exoarmors:zip_slide"
+  ]
+ },
+ "zip_break": {
+  "subtitle": "subtitles.exoarmors.zip_break",
+  "sounds": [
+   "exoarmors:zip_break"
+  ]
+ },
+ "bee_loop": {
+  "subtitle": "subtitles.exoarmors.bee_loop",
+  "sounds": [
+   "exoarmors:bee_loop"
+  ]
+ },
+ "bee_out": {
+  "subtitle": "subtitles.exoarmors.bee_out",
+  "sounds": [
+   "exoarmors:bee_out"
+  ]
+ },
+ "bee_in": {
+  "subtitle": "subtitles.exoarmors.bee_in",
+  "sounds": [
+   "exoarmors:bee_in"
+  ]
+ },
+ "bee_drop": {
+  "subtitle": "subtitles.exoarmors.bee_drop",
+  "sounds": [
+   "exoarmors:bee_drop1",
+   "exoarmors:bee_drop2",
+   "exoarmors:bee_drop3"
+  ]
+ },
+ "bee_take": {
+  "subtitle": "subtitles.exoarmors.bee_take",
+  "sounds": [
+   "exoarmors:bee_take1",
+   "exoarmors:bee_take2"
+  ]
+ },
+ "hive_copy": {
+  "subtitle": "subtitles.exoarmors.hive_copy",
+  "sounds": [
+   "exoarmors:hive_copy"
+  ]
+ },
+ "drill": {
+  "subtitle": "subtitles.exoarmors.drill",
+  "sounds": [
+   "exoarmors:drill1",
+   "exoarmors:drill2",
+   "exoarmors:drill3"
+  ]
+ },
+ "sonar": {
+  "subtitle": "subtitles.exoarmors.sonar",
+  "sounds": [
+   "exoarmors:sonar"
+  ]
+ },
+ "overheat": {
+  "subtitle": "subtitles.exoarmors.overheat",
+  "sounds": [
+   "exoarmors:overheat"
+  ]
+ },
  "punch_piston": {
   "subtitle": "subtitles.exoarmors.punch_piston",
   "sounds": [

@@ -14,6 +14,7 @@ public final class SuitStats implements Cloneable {
     public double punch = 6, reduction = .25, moveSpeed = -.08, flightSpeed;
     /** Forca do maior calibre que a blindagem para por completo (ver Ballistics): 600 = 9 mm, 1750 = 5,56, 4200 = .45-70, 9000 = .50 BMG. */
     public int bulletLimit = Ballistics.LIGHT;
+    /** Segundos de ar debaixo d'agua; 0 nao veda. */ public int air;
     public double mineSpeed = 5; /** wood, stone, iron, diamond ou netherite. */ public String mineTier = "iron";
     /** Vem quando chamada, como a MK3. */ public boolean callable; /** Tipos de modulos por peca. */ public int moduleSlots = 3;
     public int[] armor = {3, 7, 5, 2}; public float toughness = 1, knockback = .15f; public int durability = 30;

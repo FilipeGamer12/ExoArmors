@@ -39,7 +39,7 @@ public final class Charger {
     }
     private static int give(ItemStack s, int max) { if (max <= 0 || s.isEmpty() || s.getCount() > 1) return 0; IEnergyStorage e = s.getCapability(Capabilities.EnergyStorage.ITEM); return e == null || !e.canReceive() ? 0 : e.receiveEnergy(max, false); }
     private static List<BlockPos> look(ServerPlayer p, ServerLevel l, int r) {
-        List<BlockPos> o = new ArrayList<>(); BlockPos c = p.blockPosition();
+        List<BlockPos> o = new ArrayList<>(); BlockPos at = p.blockPosition(), ship = dev.exoarmors.compat.Ships.block(p); for (BlockPos c : at.equals(ship) ? List.of(at) : List.of(at, ship))
         for (BlockPos q : BlockPos.betweenClosed(c.offset(-r, -r, -r), c.offset(r, r, r))) { var s = l.getBlockState(q); if (s.hasBlockEntity() && !(s.getBlock() instanceof CableBlock) && l.mayInteract(p, q) && port(l, q) != null) o.add(q.immutable()); } return o;
     }
     /** O lado do bloco que aceita energia agora, ou nulo. */

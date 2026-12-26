@@ -53,7 +53,7 @@ public class ServerBlock extends MachineBlock {
     @Override public float getExplosionResistance(BlockState s, BlockGetter l, BlockPos p, Explosion e) { return sealed(s, l, p, null) ? 3_600_000 : super.getExplosionResistance(s, l, p, e); }
     @Override public BlockState playerWillDestroy(Level l, BlockPos p, BlockState s, Player pl) { if (!l.isClientSide && s.getValue(UPPER) && pair(l, p, s)) l.destroyBlock(p.below(), !pl.isCreative() && pl.hasCorrectToolForDrops(s), pl); return super.playerWillDestroy(l, p, s, pl); }
     @Override protected void onRemove(BlockState s, Level l, BlockPos p, BlockState n, boolean moved) {
-        boolean gone = !s.is(n.getBlock()), both = gone && !l.isClientSide && pair(l, p, s); if (gone && !s.getValue(UPPER) && l instanceof ServerLevel sl) ServerData.get(sl.getServer()).remove(GlobalPos.of(l.dimension(), p.immutable()));
+        boolean gone = !s.is(n.getBlock()), both = gone && !l.isClientSide && pair(l, p, s); if (gone && moved) { super.onRemove(s, l, p, n, true); if (!s.getValue(UPPER) && l instanceof ServerLevel sl) ServerData.get(sl.getServer()).remove(GlobalPos.of(l.dimension(), p.immutable())); Moved.orphans(l, p, 1); return; } /* sem sinal ate assentar */ if (gone && !s.getValue(UPPER) && l instanceof ServerLevel sl) ServerData.get(sl.getServer()).remove(GlobalPos.of(l.dimension(), p.immutable()));
         if (gone && !l.isClientSide && l.getBlockEntity(p) instanceof ServerBlockEntity k && k.boosters > 0) popResource(l, p, new ItemStack(Reg.BOOSTER.get(), k.boosters));
         super.onRemove(s, l, p, n, moved); if (both) { if (s.getValue(UPPER)) l.destroyBlock(p.below(), true); else l.setBlock(p.above(), Blocks.AIR.defaultBlockState(), 3); }
     }

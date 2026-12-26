@@ -43,6 +43,32 @@
      ]
     },
     {
+     "mod": "oritech",
+     "items": [
+      {
+       "item": "exoarmors:reinforced_plate",
+       "count": 3
+      },
+      {
+       "tag": "c:ingots/steel",
+       "count": 2
+      }
+     ]
+    },
+    {
+     "mod": "justdirethings",
+     "items": [
+      {
+       "item": "exoarmors:reinforced_plate",
+       "count": 3
+      },
+      {
+       "tag": "c:ingots/ferricore",
+       "count": 2
+      }
+     ]
+    },
+    {
      "items": [
       {
        "item": "exoarmors:reinforced_plate",

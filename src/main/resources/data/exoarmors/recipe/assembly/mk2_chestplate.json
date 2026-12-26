@@ -43,6 +43,19 @@
      ]
     },
     {
+     "mod": "oritech",
+     "items": [
+      {
+       "item": "exoarmors:ceramic_plate",
+       "count": 8
+      },
+      {
+       "tag": "c:carbon_fibre",
+       "count": 8
+      }
+     ]
+    },
+    {
      "items": [
       {
        "item": "exoarmors:ceramic_plate",
@@ -124,8 +137,25 @@
    "count": 2
   },
   {
-   "tag": "c:gems/diamond",
-   "count": 3
+   "choose": [
+    {
+     "mod": "justdirethings",
+     "items": [
+      {
+       "tag": "c:ingots/blazegold",
+       "count": 3
+      }
+     ]
+    },
+    {
+     "items": [
+      {
+       "tag": "c:gems/diamond",
+       "count": 3
+      }
+     ]
+    }
+   ]
   }
  ],
  "result": {
@@ -134,6 +164,6 @@
  },
  "energy": 60000,
  "time": 360,
- "order": 14,
+ "order": 18,
  "research": "exoarmors:mk2_frame"
 }

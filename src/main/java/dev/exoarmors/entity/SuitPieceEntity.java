@@ -72,22 +72,24 @@ public class SuitPieceEntity extends Entity {
         }
         ServerPlayer p = owner == null ? null : l.getServer().getPlayerList().getPlayer(owner);
         Vec3 goal;
-        if (home != null) goal = home.getCenter().add(0, 1, 0);
+        if (home != null && dev.exoarmors.compat.Ships.away(l, home)) { home = null; trail.clear(); }
+        if (home != null) { if (age % 20 == 0) home = dev.exoarmors.block.Moved.now(l.getServer(), GlobalPos.of(l.dimension(), home)).pos(); goal = dev.exoarmors.compat.Ships.real(l, home.getCenter().add(0, 1, 0)); }
         else if (p != null && p.isAlive() && p.level() == l) goal = p.position().add(0, height(), 0);
         else { all().forEach(this::drop); discard(); return; }
 
         if (travel()) { if (age > 600) trail.clear(); return; }
         Vec3 to = goal.subtract(position());
         double d = to.length();
-        if (age > delay && (d < 1.1 || age > 700)) { if (home != null) store(l); else equip(p); return; }
+        if (age > delay && (d < 1.1 || age > 700)) { land(l, p); return; }
         if (age <= delay) setDeltaMovement(getDeltaMovement().scale(.94));
         else {
             double sp = Math.min(2.6, .25 + (age - delay) * .07) * Math.min(1, .35 + d / 6) * (rush ? 2 : 1);
             Vec3 want = to.normalize().scale(sp);
-            setDeltaMovement(getDeltaMovement().lerp(want, d < 4 ? .55 : .2));
+            Vec3 v = getDeltaMovement().lerp(want, d < 4 ? .55 : .2); setDeltaMovement(v); double k = v.lengthSqr() < 1e-6 ? 0 : net.minecraft.util.Mth.clamp(to.dot(v) / v.lengthSqr(), 0, 1); if (to.subtract(v.scale(k)).length() < 1.1) { land(l, p); return; } // passa pelo destino dentro deste passo: chegou, em vez de dar a volta
         }
         setPos(position().add(getDeltaMovement())); hasImpulse = true;
     }
+    private void land(ServerLevel l, ServerPlayer p) { if (home != null) store(l); else equip(p); }
     private double height() {
         if (swarm()) return 1; EquipmentSlot s = slot(item());
         return s == EquipmentSlot.HEAD ? 1.6 : s == EquipmentSlot.CHEST ? 1.1 : s == EquipmentSlot.LEGS ? .6 : .15;

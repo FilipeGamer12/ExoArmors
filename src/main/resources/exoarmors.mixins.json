@@ -2,7 +2,7 @@
   "required": true,
   "package": "dev.exoarmors.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["ArmorSlotMixin", "EnchantmentHelperMixin", "PlayerStepMixin"],
+  "mixins": ["ArmorSlotMixin", "EnchantmentHelperMixin", "PlayerStepMixin", "ClimbMixin", "GuardianScareMixin"],
   "client": ["ModelPartAccess", "LayersAccess", "CapeLayerMixin", "HumanoidModelMixin", "CameraMixin"],
   "injectors": { "defaultRequire": 1 }
 }

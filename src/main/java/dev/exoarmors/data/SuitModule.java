@@ -21,7 +21,7 @@ public final class SuitModule implements Comparable<SuitModule> {
     public static final int HELMET = 1, CHESTPLATE = 2, LEGGINGS = 4, BOOTS = 8;
 
     private static volatile List<SuitModule> all = List.of(); private static int own;
-    public static final SuitModule BATTERY = mk("battery", 15, 1, 4, 0, .5, 0xFFC23C), SOLAR = mk("solar", 1, 1, 3, 0, 40, 0xFFC23C), LIFE_SUPPORT = mk("life_support", 1, 1, 1, 20, 0, 0x7FD8FF), NUTRITION = mk("nutrition", 1, 2, 1, 1500, 18, 0x7CE0A0),
+    public static final SuitModule BATTERY = mk("battery", 15, 1, 4, 0, .5, 0xFFC23C), SOLAR = mk("solar", 1, 1, 3, 0, 40, 0xFFC23C), LIFE_SUPPORT = mk("life_support", 1, 2, 3, 20, 0, 0x7FD8FF), NUTRITION = mk("nutrition", 1, 2, 1, 1500, 18, 0x7CE0A0),
         FILTER = mk("filter", 1, 2, 1, 500, 0, 0x7CE0A0), REGENERATION = mk("regeneration", 2, 2, 2, 2000, 1, 0x7CE0A0), THERMAL = mk("thermal", 2, 2, 1, 100, 0, 0x7FD8FF), REACTIVE = mk("reactive", 2, 1, 3, 800, 3, 0xFF7A5C), AMPLIFIER = mk("amplifier", 2, 2, 3, 0, .15, 0xFF7A5C),
         SHIELD_CORE = mk("shield_core", 2, 3, 2, 0, 10, 0xB862FF), SPRINT = mk("sprint", 4, 1, 3, 5, .12, 0x46D6C4), GYRO = mk("gyro", 4, 2, 1, 0, .5, 0x46D6C4), HYDRO = mk("hydro", 4, 2, 2, 5, .5, 0x46D6C4), JUMP = mk("jump", 8, 1, 3, 60, .1, 0x46D6C4), MAGNET = mk("magnet", 8, 2, 3, 20, 4, 0x46D6C4),
         GRAVITY = mk("gravity", 8, 2, 1, 10, 0, 0x7FD8FF),

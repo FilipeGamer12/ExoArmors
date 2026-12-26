@@ -45,6 +45,15 @@
      ]
     },
     {
+     "mod": "oritech",
+     "items": [
+      {
+       "tag": "c:carbon_fibre",
+       "count": 6
+      }
+     ]
+    },
+    {
      "items": [
       {
        "item": "minecraft:chain",
@@ -61,6 +70,6 @@
  },
  "energy": 90000,
  "time": 480,
- "order": 17,
+ "order": 21,
  "research": "exoarmors:mk25_frame"
 }

@@ -22,28 +22,36 @@ final class Walker {
     private static final int DROP = 3;
     private static List<BlockPos> path = List.of(); private static int at, wait, still, fails, jams, knock; private static boolean on, last, jump, run; private static Vec3 dir = Vec3.ZERO; private static double left;
     private static final LongOpenHashSet BLOCKED = new LongOpenHashSet();
+    /** No mesmo navio que o destino, o caminho todo e medido nas coordenadas dele: este e um bloco do navio. Nulo em terra. */
+    private static BlockPos deck; /** Em terra, os navios por perto contam como blocos. */ private static dev.exoarmors.compat.Ships.Hulls hull;
+    private static Vec3 me(Player p) { return deck == null ? p.position() : dev.exoarmors.compat.Ships.inside(p.level(), deck, p.position()); }
+    private static BlockState state(Level l, BlockPos p) { BlockState s = l.getBlockState(p); if (hull == null || s.blocksMotion()) return s; BlockPos q = hull.at(p.getCenter()); return q == null ? s : l.getBlockState(q); }
     static float heading;
     static boolean on() { return on; }
     static void start(Player p) { stop(); on = true; heading = p.getYRot(); }
-    static void stop() { on = last = jump = run = false; at = wait = still = fails = jams = knock = 0; path = List.of(); dir = Vec3.ZERO; BLOCKED.clear(); }
+    static void stop() { on = last = jump = run = false; at = wait = still = fails = jams = knock = 0; path = List.of(); dir = Vec3.ZERO; BLOCKED.clear(); deck = null; hull = null; }
 
-    /** Um tick de caminhada. */
-    static int tick(Minecraft mc, LocalPlayer p, BlockPos goal) {
+    /** Um tick de caminhada. to: o bloco de destino, que pode ser de um navio; spot: onde ele esta no mundo. */
+    static int tick(Minecraft mc, LocalPlayer p, BlockPos end, Vec3 spot) {
+        BlockPos on = dev.exoarmors.compat.Ships.block(p), ship = dev.exoarmors.compat.Ships.same(p.level(), on, end) ? end : null; if ((p.onGround() || p.isInWater()) && !Objects.equals(ship, deck)) { deck = ship; path = List.of(); at = still = wait = fails = 0; last = false; left = 1e9; BLOCKED.clear(); }
+        BlockPos goal = deck != null ? deck : BlockPos.containing(spot); hull = deck != null ? null : dev.exoarmors.compat.Ships.around(p.level(), p.position(), 48); int r = step(mc, p, goal, me(p)); if (deck != null) { dir = dev.exoarmors.compat.Ships.out(p.level(), deck, dir).multiply(1, 0, 1); if (dir.lengthSqr() > 1e-4) dir = dir.normalize(); heading = dev.exoarmors.compat.Ships.yaw(p.level(), deck, heading); } return r;
+    }
+    private static int step(Minecraft mc, LocalPlayer p, BlockPos goal, Vec3 me) {
         Level l = p.level(); dir = Vec3.ZERO; jump = run = false; if (wait > 0) wait--; if (knock > 0) knock--; boolean wet = p.isInWater();
-        if (there(p.getX(), p.getY(), p.getZ(), goal)) return ARRIVED;
-        while (at < path.size()) { BlockPos q = path.get(at); if (Math.hypot(q.getX() + .5 - p.getX(), q.getZ() + .5 - p.getZ()) > .4 || Math.abs(height(l, q) - p.getY()) > (wet ? 1.3 : .65)) break; at++; still = 0; left = 1e9; fails = 0; if (at % 12 == 0 && jams > 0) jams--; }
+        if (there(me.x, me.y, me.z, goal)) return ARRIVED;
+        while (at < path.size()) { BlockPos q = path.get(at); if (Math.hypot(q.getX() + .5 - me.x, q.getZ() + .5 - me.z) > .4 || Math.abs(height(l, q) - me.y) > (wet ? 1.3 : .65)) break; at++; still = 0; left = 1e9; fails = 0; if (at % 12 == 0 && jams > 0) jams--; }
         if (at >= path.size()) {
             if (last) return NEAREST; jump = wet; if (wait > 0 || !p.onGround() && !wet) return GOING; wait = 8;
-            if (!plan(l, feet(l, p), goal, 6000) && !plan(l, feet(l, p), goal, 26000)) { BLOCKED.clear(); return ++fails > (edge ? 30 : 2) ? STUCK : GOING; } // na beira do que ja carregou, espera o resto do mapa chegar if (path.isEmpty()) return last ? NEAREST : GOING;
+            if (!plan(l, feet(l, me), goal, 6000) && !plan(l, feet(l, me), goal, 26000)) { BLOCKED.clear(); return ++fails > (edge ? 30 : 2) ? STUCK : GOING; } /* na beira do que ja carregou, espera o resto do mapa chegar */ if (path.isEmpty()) return last ? NEAREST : GOING;
         }
-        BlockPos to = path.get(at), from = at > 0 ? path.get(at - 1) : p.blockPosition(); double tx = to.getX() + .5 - p.getX(), tz = to.getZ() + .5 - p.getZ(), d = Math.hypot(tx, tz), up = height(l, to) - p.getY(); boolean gap = Math.abs(to.getX() - from.getX()) + Math.abs(to.getZ() - from.getZ()) == 2 && (to.getX() == from.getX() || to.getZ() == from.getZ());
+        BlockPos to = path.get(at), from = at > 0 ? path.get(at - 1) : BlockPos.containing(me); double tx = to.getX() + .5 - me.x, tz = to.getZ() + .5 - me.z, d = Math.hypot(tx, tz), up = height(l, to) - me.y; boolean gap = Math.abs(to.getX() - from.getX()) + Math.abs(to.getZ() - from.getZ()) == 2 && (to.getX() == from.getX() || to.getZ() == from.getZ());
         if (d < left - .04) { left = d; still = 0; } else if (++still > 32) { BLOCKED.add(to.asLong()); path = List.of(); last = false; at = still = 0; left = 1e9; return ++jams > 6 ? STUCK : GOING; }
         if (d > 3.4) { path = List.of(); at = 0; last = false; return GOING; } // foi empurrado para longe: refaz
-        if (d > .05) dir = new Vec3(tx / d, 0, tz / d); BlockPos ahead = path.get(Math.min(path.size() - 1, at + 2)); double ax = ahead.getX() + .5 - p.getX(), az = ahead.getZ() + .5 - p.getZ(); if (Math.hypot(ax, az) > .6) heading = (float) Math.toDegrees(Math.atan2(-ax, az));
+        if (d > .05) dir = new Vec3(tx / d, 0, tz / d); BlockPos ahead = path.get(Math.min(path.size() - 1, at + 2)); double ax = ahead.getX() + .5 - me.x, az = ahead.getZ() + .5 - me.z; if (Math.hypot(ax, az) > .6) heading = (float) Math.toDegrees(Math.atan2(-ax, az));
         jump = wet ? up > -.5 || p.isUnderWater() && up > -1 : p.onGround() && (up > .6 && d < 1.4 || gap && d < 1.7 || p.horizontalCollision && up > .3);
         run = !wet && path.size() - at > 4; for (int i = at; run && i < at + 4; i++) { BlockPos a = i == 0 ? from : path.get(i - 1), b = path.get(i); run = a.getY() == b.getY() && Math.abs(a.getX() - b.getX()) < 2 && Math.abs(a.getZ() - b.getZ()) < 2; }
         for (int i = Math.max(0, at - 1); i < Math.min(path.size(), at + 2) && knock == 0; i++) for (int k = 0; k < 2; k++) { // porta ou portao no caminho
-            BlockPos q = path.get(i).above(k); BlockState s = l.getBlockState(q); if (!door(s) || s.getValue(BlockStateProperties.OPEN) || q.getCenter().distanceTo(p.getEyePosition()) > 3) continue;
+            BlockPos q = path.get(i).above(k); BlockState s = state(l, q); if (!door(s) || s.getValue(BlockStateProperties.OPEN) || q.getCenter().distanceTo(me.add(0, p.getEyeHeight(), 0)) > 3) continue; if (hull != null && hull.at(q.getCenter()) != null) q = hull.at(q.getCenter());
             mc.gameMode.useItemOn(p, InteractionHand.MAIN_HAND, new BlockHitResult(q.getCenter(), Direction.getNearest(-dir.x, 0, -dir.z), q, false)); p.swing(InteractionHand.MAIN_HAND); knock = 12; break;
         }
         return GOING;
@@ -59,7 +67,7 @@ final class Walker {
     private static final class Node { final BlockPos p; final float g, f; Node(BlockPos p, float g, float f) { this.p = p; this.g = g; this.f = f; } }
     private static final Long2FloatOpenHashMap FLOOR = new Long2FloatOpenHashMap(); private static boolean edge;
     private static float far(BlockPos a, BlockPos g) { float x = Math.abs(a.getX() - g.getX()), z = Math.abs(a.getZ() - g.getZ()); return Math.max(x, z) + .414f * Math.min(x, z) + .6f * Math.abs(a.getY() - g.getY()); }
-    private static BlockPos feet(Level l, Player p) { BlockPos b = p.blockPosition(); for (BlockPos q : new BlockPos[]{b, b.above(), b.below()}) { float h = floor(l, q); if (!Float.isNaN(h) && Math.abs(h - p.getY()) < .7) return q; } BlockPos best = b; double m = 9; for (BlockPos q : BlockPos.betweenClosed(b.offset(-1, -1, -1), b.offset(1, 1, 1))) { float h = floor(l, q); double d = q.getBottomCenter().distanceTo(p.position()); if (!Float.isNaN(h) && Math.abs(h - p.getY()) < .7 && d < m) { m = d; best = q.immutable(); } } return best; } // na beirada de um bloco
+    private static BlockPos feet(Level l, Vec3 me) { BlockPos b = BlockPos.containing(me); for (BlockPos q : new BlockPos[]{b, b.above(), b.below()}) { float h = floor(l, q); if (!Float.isNaN(h) && Math.abs(h - me.y) < .7) return q; } BlockPos best = b; double m = 9; for (BlockPos q : BlockPos.betweenClosed(b.offset(-1, -1, -1), b.offset(1, 1, 1))) { float h = floor(l, q); double d = q.getBottomCenter().distanceTo(me); if (!Float.isNaN(h) && Math.abs(h - me.y) < .7 && d < m) { m = d; best = q.immutable(); } } return best; } // na beirada de um bloco
     /** Falso se o trecho achado nao aproxima do destino. */
     private static boolean plan(Level l, BlockPos start, BlockPos goal, int limit) {
         FLOOR.clear(); FLOOR.defaultReturnValue(-9999); edge = false; path = List.of(); at = still = 0; left = 1e9; last = false;
@@ -91,13 +99,13 @@ final class Walker {
     private static float floor(Level l, BlockPos p) { long k = p.asLong(); float f = FLOOR.get(k); if (f != -9999) return f; f = measure(l, p); FLOOR.put(k, f); return f; }
     private static float height(Level l, BlockPos p) { float f = measure(l, p); return Float.isNaN(f) ? p.getY() : f; }
     private static float measure(Level l, BlockPos p) {
-        if (l.getChunkSource().getChunkNow(p.getX() >> 4, p.getZ() >> 4) == null) { edge = true; return Float.NaN; } /* no cliente, hasChunk diz sempre que sim */ BlockState s = l.getBlockState(p); if (harms(s) || !free(l, p.above())) return Float.NaN; double own = door(s) ? 0 : top(l, p, s); if (own > .57 || own > .2 && !free(l, p.above(2))) return Float.NaN;
-        if (own > 0) return (float) (p.getY() + own); if (s.getFluidState().is(FluidTags.WATER)) return p.getY(); BlockPos b = p.below(); BlockState u = l.getBlockState(b); if (harms(u) || u.is(Blocks.MAGMA_BLOCK)) return Float.NaN; double t = top(l, b, u); return t > .57 && t <= 1 ? (float) (b.getY() + t) : Float.NaN;
+        if (l.getChunkSource().getChunkNow(p.getX() >> 4, p.getZ() >> 4) == null) { edge |= deck == null; return Float.NaN; } /* no cliente, hasChunk diz sempre que sim; em volta do navio nao ha mais nada a carregar */ BlockState s = state(l, p); if (harms(s) || !free(l, p.above())) return Float.NaN; double own = door(s) ? 0 : top(l, p, s); if (own > .57 || own > .2 && !free(l, p.above(2))) return Float.NaN;
+        if (own > 0) return (float) (p.getY() + own); if (s.getFluidState().is(FluidTags.WATER)) return p.getY(); BlockPos b = p.below(); BlockState u = state(l, b); if (harms(u) || u.is(Blocks.MAGMA_BLOCK)) return Float.NaN; double t = top(l, b, u); return t > .57 && t <= 1 ? (float) (b.getY() + t) : Float.NaN;
     }
     private static double top(Level l, BlockPos p, BlockState s) { VoxelShape c = s.getCollisionShape(l, p); return c.isEmpty() ? 0 : c.max(Direction.Axis.Y); }
-    private static boolean water(Level l, BlockPos p) { return l.getFluidState(p).is(FluidTags.WATER); }
+    private static boolean water(Level l, BlockPos p) { return state(l, p).getFluidState().is(FluidTags.WATER); }
     /** O corpo passa por aqui? */
-    private static boolean free(Level l, BlockPos p) { BlockState s = l.getBlockState(p); return !harms(s) && (door(s) || top(l, p, s) == 0); }
+    private static boolean free(Level l, BlockPos p) { BlockState s = state(l, p); return !harms(s) && (door(s) || top(l, p, s) == 0); }
     private static boolean door(BlockState s) { return s.getBlock() instanceof DoorBlock d && d.type().canOpenByHand() || s.getBlock() instanceof FenceGateBlock; }
     private static boolean harms(BlockState s) {
         return s.getFluidState().is(FluidTags.LAVA) || s.is(BlockTags.FIRE) || s.is(BlockTags.CAMPFIRES) || s.is(BlockTags.PORTALS) || s.is(Blocks.CACTUS) || s.is(Blocks.SWEET_BERRY_BUSH) || s.is(Blocks.POWDER_SNOW) || s.is(Blocks.WITHER_ROSE) || s.is(Blocks.COBWEB) || s.is(Blocks.POINTED_DRIPSTONE);

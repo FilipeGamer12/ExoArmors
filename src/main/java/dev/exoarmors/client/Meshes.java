@@ -27,7 +27,7 @@ public final class Meshes {
     static boolean shadow() { return packs && !plain && ShaderSun.shadow(); }
     private static net.minecraft.world.phys.Vec3 eye = net.minecraft.world.phys.Vec3.ZERO;
     /** A camera esta a menos de d blocos? Detalhes miudos (leds, textos) so valem de perto. */
-    static boolean near(net.minecraft.core.BlockPos p, double d) { return !world || p.distToCenterSqr(eye) < d * d; }
+    static boolean near(net.minecraft.core.BlockPos p, double d) { return !world || dev.exoarmors.compat.Ships.distanceSqr(net.minecraft.client.Minecraft.getInstance().level, p, eye) < d * d; }
     /** Modelos e texturas mudam ao trocar de pacote de recursos. */
     static void reset() { Canvas.clear(); NODES.clear(); TEX.clear(); INDEX.clear(); IMAGES.values().forEach(i -> { if (i != null) i.close(); }); IMAGES.clear(); }
     static void frame(boolean on) { world = on; if (on) eye = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition(); packs = ShaderSun.active(); cull = on; if (on) Energy.frame(); }
@@ -91,8 +91,8 @@ public final class Meshes {
     private static final List<net.minecraft.client.renderer.RenderType> LOTS = new ArrayList<>();
     static void lots(net.neoforged.neoforge.client.event.RegisterRenderBuffersEvent e) {
         java.util.function.Function<String, ResourceLocation> f = n -> ExoArmors.id("textures/suit/" + n + ".png"); LOTS.clear(); // a ordem importa: corpo, camadas de cor, luz, energia e vidro
-        for (String n : new String[]{"mk1", "mk1_open", "mk2", "mk3", "dock", "nano_dock", "rack", "server", "fab1", "fab2", "mk2_a", "mk2_b", "mk2_c", "mk3_a", "mk3_b", "mk3_c", "mk25", "mk25_a", "mk25_b"}) LOTS.add(net.minecraft.client.renderer.RenderType.entityCutoutNoCull(f.apply(n)));
-        for (String n : new String[]{"mk1", "mk1_open", "mk2", "mk3", "dock", "nano_dock", "rack", "server", "fab1", "fab2", "mk25"}) LOTS.add(net.minecraft.client.renderer.RenderType.eyes(f.apply(n + "_glow"))); LOTS.add(Panel.FILL); LOTS.add(ShieldFx.ENERGY); for (String n : new String[]{"server", "fab1", "fab2"}) LOTS.add(net.minecraft.client.renderer.RenderType.entityTranslucent(f.apply(n)));
+        for (String n : new String[]{"mk1", "mk1_open", "mk2", "mk3", "dock", "nano_dock", "rack", "server", "fab1", "fab2", "mk2_a", "mk2_b", "mk2_c", "mk3_a", "mk3_b", "mk3_c", "mk25", "mk25_a", "mk25_b", "mk15", "mk15_open", "mk26", "mk26_a", "mk26_b", "mk36", "mk36_a", "mk36_b", "bee", "bee_a", "bee_b", "zipline", "harpoon"}) LOTS.add(net.minecraft.client.renderer.RenderType.entityCutoutNoCull(f.apply(n)));
+        for (String n : new String[]{"mk1", "mk1_open", "mk2", "mk3", "dock", "nano_dock", "rack", "server", "fab1", "fab2", "mk25", "mk15", "mk15_open", "mk26", "mk36", "bee", "zipline", "harpoon"}) LOTS.add(net.minecraft.client.renderer.RenderType.eyes(f.apply(n + "_glow"))); LOTS.add(Panel.FILL); LOTS.add(ShieldFx.ENERGY); for (String n : new String[]{"server", "fab1", "fab2"}) LOTS.add(net.minecraft.client.renderer.RenderType.entityTranslucent(f.apply(n)));
         for (var t : LOTS) e.registerRenderBuffer(t);
     }
     /** Vidro de um modelo animado. Com o Iris quem o desenha e o mapa (GlassModel). */

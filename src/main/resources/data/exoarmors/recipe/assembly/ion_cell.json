@@ -2,8 +2,29 @@
  "type": "exoarmors:assembly",
  "ingredients": [
   {
-   "item": "minecraft:amethyst_shard",
-   "count": 4
+   "choose": [
+    {
+     "mod": "powah",
+     "items": [
+      {
+       "item": "minecraft:amethyst_shard",
+       "count": 2
+      },
+      {
+       "item": "powah:capacitor_basic",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "items": [
+      {
+       "item": "minecraft:amethyst_shard",
+       "count": 4
+      }
+     ]
+    }
+   ]
   },
   {
    "choose": [
@@ -21,6 +42,15 @@
      "items": [
       {
        "item": "mekanism:energy_tablet",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "mod": "oritech",
+     "items": [
+      {
+       "item": "oritech:basic_battery",
        "count": 1
       }
      ]
@@ -72,6 +102,6 @@
  },
  "energy": 8000,
  "time": 100,
- "order": 10,
+ "order": 14,
  "research": "exoarmors:ion_theory"
 }

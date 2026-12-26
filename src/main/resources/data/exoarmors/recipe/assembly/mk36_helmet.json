@@ -1,0 +1,33 @@
+{
+ "type": "exoarmors:assembly",
+ "ingredients": [
+  {
+   "item": "exoarmors:hexalloy_scale",
+   "count": 4
+  },
+  {
+   "item": "exoarmors:nano_link",
+   "count": 1
+  },
+  {
+   "item": "exoarmors:swarm_circuit",
+   "count": 1
+  },
+  {
+   "item": "exoarmors:ion_cell",
+   "count": 2
+  },
+  {
+   "item": "minecraft:honeycomb",
+   "count": 6
+  }
+ ],
+ "result": {
+  "id": "exoarmors:mk36_helmet",
+  "count": 1
+ },
+ "energy": 140000,
+ "time": 380,
+ "order": 37,
+ "research": "exoarmors:mk36_frame"
+}

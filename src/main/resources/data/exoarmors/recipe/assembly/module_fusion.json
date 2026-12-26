@@ -45,7 +45,7 @@
  },
  "energy": 800000,
  "time": 600,
- "order": 60,
+ "order": 72,
  "research": "exoarmors:mk4_fusion",
  "station": 2
 }

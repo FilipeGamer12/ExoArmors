@@ -55,7 +55,7 @@ public final class JervisServer {
     public static boolean carried(Player p) { return module(p) || CommunicatorItem.worn(p); }
     private static boolean module(Player p) { return Modules.active(p, SuitModule.JERVIS) > 0; }
     /** O Comunicador so fala com o servidor a que foi vinculado. */
-    private static int comm(ServerPlayer p) { GlobalPos g = CommunicatorItem.link(p); return g == null && ExoConfig.get(ExoConfig.JERVIS_SERVER) ? 0 : ServerData.reach(p, g); }
+    private static int comm(ServerPlayer p) { GlobalPos g = dev.exoarmors.block.Moved.now(p.server, CommunicatorItem.link(p)); return g == null && ExoConfig.get(ExoConfig.JERVIS_SERVER) ? 0 : ServerData.reach(p, g); }
     /** Falta vincular o Comunicador? */
     public static boolean unlinked(Player p) { return ExoConfig.get(ExoConfig.JERVIS_SERVER) && !module(p) && CommunicatorItem.worn(p) && CommunicatorItem.link(p) == null; }
     private static Component t(String k, Object... a) { return Component.translatable("jervis.exoarmors." + k, a); }
@@ -124,7 +124,7 @@ public final class JervisServer {
     }
     private static final Map<String, Integer> TINT = Map.ofEntries(Map.entry("diamond", 0x5DECF5), Map.entry("iron", 0xE8B89A), Map.entry("gold", 0xFFE24B), Map.entry("copper", 0xF08A5C), Map.entry("redstone", 0xFF4040), Map.entry("lapis", 0x5A8CFF), Map.entry("emerald", 0x41F384), Map.entry("coal", 0xB4BCC4), Map.entry("netherite_scrap", 0xD08A5A), Map.entry("quartz", 0xF4EFE8), Map.entry("uranium", 0x9BE84A), Map.entry("osmium", 0xA8D0E8), Map.entry("tin", 0xD8E4EC), Map.entry("lead", 0xA89AD8), Map.entry("fluorite", 0xC8F0F0), Map.entry("zinc", 0xC8E0B0), Map.entry("silver", 0xDCE8F4), Map.entry("nickel", 0xE4DCA8), Map.entry("aluminum", 0xE0D8D0));
     /** Cor dos marcadores pela familia do minerio; as desconhecidas ganham uma cor propria e estavel. */
-    private static int tint(Block b) {
+    static int tint(Block b) {
         for (var k : b.builtInRegistryHolder().tags().toList()) if (k.location().getPath().startsWith("ores/") && TINT.containsKey(k.location().getPath().substring(5))) return TINT.get(k.location().getPath().substring(5));
         return Mth.hsvToRgb((BuiltInRegistries.BLOCK.getKey(b).hashCode() & 0xFF) / 255f, .55f, 1) & 0xFFFFFF;
     }
@@ -146,11 +146,11 @@ public final class JervisServer {
     private static void enchanted(ServerPlayer p) {
         if (!ExoConfig.get(ExoConfig.SEE_CONTAINERS)) { say(p, 2, t("enchant.forbidden")); return; }
         ServerLevel l = p.serverLevel(); int r = sensors(p, ExoConfig.get(ExoConfig.CHEST_RANGE)); List<Net.Blip> out = new ArrayList<>(); int[] n = new int[4]; int looked = 0;
-        for (BlockEntity be : blocks(l, p.blockPosition(), r)) {
+        for (BlockEntity be : blocks(p, r)) {
             if (be instanceof DockBlockEntity || be instanceof RackBlockEntity || be instanceof BenchBlockEntity || be instanceof ServerBlockEntity) continue; List<ItemStack> in = new ArrayList<>(); boolean sealed = false;
             if (be instanceof net.minecraft.world.RandomizableContainer q && q.getLootTable() != null) { looked++; if (q.getLootTableSeed() == 0) sealed = true; else in = loot(l, q.getLootTable(), q.getLootTableSeed(), be.getBlockPos().getCenter()); }
             else { IItemHandler h = handler(l, be); if (h == null) continue; looked++; for (int i = 0; i < Math.min(512, h.getSlots()); i++) in.add(h.getStackInSlot(i)); }
-            mark(out, n, in, be.getBlockPos(), sealed ? new ItemStack(be.getBlockState().getBlock()) : null);
+            mark(out, n, in, dev.exoarmors.compat.Ships.aboard(l, be.getBlockPos()) ? BlockPos.containing(dev.exoarmors.compat.Ships.real(l, be.getBlockPos())) : be.getBlockPos(), sealed ? new ItemStack(be.getBlockState().getBlock()) : null);
         }
         for (Entity e : l.getEntities(p, new AABB(p.blockPosition()).inflate(r), e -> e instanceof ContainerEntity || e instanceof ItemFrame || e instanceof ItemEntity)) {
             if (e instanceof ItemFrame f) mark(out, n, List.of(f.getItem()), e.blockPosition(), null); else if (e instanceof ItemEntity i) mark(out, n, List.of(i.getItem()), e.blockPosition(), null);
@@ -166,6 +166,8 @@ public final class JervisServer {
     }
     /** Bau de estrutura que ninguem abriu: com a semente gravada da para saber o conteudo sem gerar nada. */
     private static List<ItemStack> loot(ServerLevel l, ResourceKey<LootTable> k, long seed, Vec3 at) { return l.getServer().reloadableRegistries().getLootTable(k).getRandomItems(new LootParams.Builder(l).withParameter(LootContextParams.ORIGIN, at).create(LootContextParamSets.CHEST), seed); }
+    /** Em volta do jogador e, a bordo de um navio, tambem os blocos dele. */
+    private static List<BlockEntity> blocks(ServerPlayer p, int r) { BlockPos a = p.blockPosition(), b = dev.exoarmors.compat.Ships.block(p); List<BlockEntity> o = blocks(p.serverLevel(), a, r); if (!a.equals(b)) o.addAll(0, blocks(p.serverLevel(), b, r)); return o; }
     private static List<BlockEntity> blocks(ServerLevel l, BlockPos c, int r) {
         List<BlockEntity> o = new ArrayList<>(); for (int cx = c.getX() - r >> 4; cx <= c.getX() + r >> 4; cx++) for (int cz = c.getZ() - r >> 4; cz <= c.getZ() + r >> 4; cz++) { LevelChunk k = l.getChunkSource().getChunkNow(cx, cz); if (k != null) for (BlockEntity b : k.getBlockEntities().values()) if (b.getBlockPos().distSqr(c) <= r * r) o.add(b); }
         o.sort(Comparator.comparingDouble(b -> b.getBlockPos().distSqr(c))); return o;
@@ -173,10 +175,12 @@ public final class JervisServer {
     private static IItemHandler handler(ServerLevel l, BlockEntity b) { IItemHandler h = l.getCapability(Capabilities.ItemHandler.BLOCK, b.getBlockPos(), b.getBlockState(), b, null); return h != null ? h : l.getCapability(Capabilities.ItemHandler.BLOCK, b.getBlockPos(), b.getBlockState(), b, Direction.UP); }
 
     // ------------------------------------------------------------------ lugares
+    /** Doca, cama e ponto de salto podem estar num navio: vai junto onde ele esta agora. Nulo se ele estiver longe demais. */
+    private static Net.Place place(ServerPlayer p, int kind, String n, GlobalPos g) { ServerLevel l = p.server.getLevel(g.dimension()); return dev.exoarmors.compat.Ships.away(l, g.pos()) ? null : new Net.Place(kind, n, g, 0, 0xFFD27A, dev.exoarmors.compat.Ships.aboard(l, g.pos()) ? BlockPos.containing(dev.exoarmors.compat.Ships.real(l, g.pos())) : g.pos()); }
     private static void places(ServerPlayer p, int fly) {
-        SuitServer.prune(p); List<Net.Place> l = new ArrayList<>(); PlayerData d = Research.of(p); int i = 0; for (GlobalPos g : d.docks) { i++; String n = p.server.getLevel(g.dimension()).getBlockEntity(g.pos()) instanceof DockBlockEntity k ? k.name : ""; l.add(new Net.Place(0, n.isEmpty() ? String.valueOf(i) : n, g)); }
-        if (p.getRespawnPosition() != null) l.add(new Net.Place(1, "", GlobalPos.of(p.getRespawnDimension(), p.getRespawnPosition()))); p.getLastDeathLocation().ifPresent(g -> l.add(new Net.Place(2, "", g)));
-        GlobalPos s = p.getItemBySlot(EquipmentSlot.CHEST).get(Reg.SHIFT_POINT.get()); if (s != null) l.add(new Net.Place(3, "", s)); for (Jervis.Mark m : d.jervis.marks) l.add(new Net.Place(4, m.name(), m.pos(), m.icon(), m.color()));
+        SuitServer.prune(p); List<Net.Place> l = new ArrayList<>(); PlayerData d = Research.of(p); int i = 0; for (GlobalPos g : d.docks) { i++; if (dev.exoarmors.block.Moved.why(p.server, g) != null) continue; String n = p.server.getLevel(g.dimension()).getBlockEntity(g.pos()) instanceof DockBlockEntity k ? k.name : ""; l.add(place(p, 0, n.isEmpty() ? String.valueOf(i) : n, g)); }
+        if (p.getRespawnPosition() != null) l.add(place(p, 1, "", GlobalPos.of(p.getRespawnDimension(), p.getRespawnPosition()))); p.getLastDeathLocation().ifPresent(g -> l.add(new Net.Place(2, "", g)));
+        GlobalPos s = p.getItemBySlot(EquipmentSlot.CHEST).get(Reg.SHIFT_POINT.get()); if (s != null) l.add(place(p, 3, "", s)); l.removeIf(q -> q == null); for (Jervis.Mark m : d.jervis.marks) l.add(new Net.Place(4, m.name(), m.pos(), m.icon(), m.color()));
         PacketDistributor.sendToPlayer(p, new Net.Places(fly == 1, l));
     }
 
@@ -231,14 +235,14 @@ public final class JervisServer {
     private static void emergency(ServerPlayer p, SuitState s) {
         if (p.isOnFire() && p.tickCount % 20 == 0 && Suit.drain(p, 2_000)) { p.clearFire(); say(p, 0, t("help.fire")); }
         boolean hurt = p.tickCount - p.getLastHurtByMobTimestamp() < 60 && p.getLastHurtByMob() != null;
-        if (hurt && p.getHealth() < p.getMaxHealth() * .5f && !s.has(SuitState.SHIELD) && !s.has(SuitState.BROKEN) && SuitType.like(Suit.core(p), SuitType.MK3) && Research.feature(p, Research.SHIELD)) { s.set(SuitState.SHIELD, true); Net.syncState(p); SuitServer.sound(p, Reg.SHIELD_UP.get(), .8f, 1); say(p, 2, t("help.shield")); }
+        if (hurt && p.getHealth() < p.getMaxHealth() * .5f && !s.has(SuitState.SHIELD) && !s.has(SuitState.BROKEN) && SuitServer.canShield(p)) { s.set(SuitState.SHIELD, true); Net.syncState(p); SuitServer.sound(p, Reg.SHIELD_UP.get(), .8f, 1); say(p, 2, t("help.shield")); }
         if (p.fallDistance > 14 && !p.getAbilities().flying && !p.isFallFlying() && Suit.canFly(p)) { HitResult h = p.level().clip(new ClipContext(p.position(), p.position().add(0, -9, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, p)); if (h.getType() != HitResult.Type.MISS && Suit.drain(p, 1_000)) { SuitServer.push(p, new Vec3(p.getDeltaMovement().x, -.3, p.getDeltaMovement().z)); p.resetFallDistance(); say(p, 0, t("help.fall")); } }
     }
 
     // ------------------------------------------------------------------ mordomo
     private static void butler(ServerPlayer p, boolean quiet) {
         if (p.containerMenu != p.inventoryMenu) return; Jervis j = Research.of(p).jervis; WirelessNet net = WirelessNet.of(p); ServerLevel l = p.serverLevel(); var inv = p.getInventory(); int toNet = 0, toBox = 0, refilled = 0; Set<BlockPos> used = new HashSet<>();
-        List<Box> boxes = new ArrayList<>(); for (BlockEntity b : blocks(l, p.blockPosition(), ExoConfig.get(ExoConfig.BUTLER_RANGE))) { if (b instanceof DockBlockEntity || b instanceof BenchBlockEntity || b instanceof RackBlockEntity || b instanceof net.minecraft.world.RandomizableContainer q && q.getLootTable() != null || !l.mayInteract(p, b.getBlockPos()) || b instanceof net.minecraft.world.level.block.entity.BaseContainerBlockEntity c && !c.canOpen(p)) continue; IItemHandler h = handler(l, b); if (h != null && h.getSlots() >= 9) boxes.add(new Box(b.getBlockPos(), h)); }
+        List<Box> boxes = new ArrayList<>(); for (BlockEntity b : blocks(p, ExoConfig.get(ExoConfig.BUTLER_RANGE))) { if (b instanceof DockBlockEntity || b instanceof BenchBlockEntity || b instanceof RackBlockEntity || b instanceof net.minecraft.world.RandomizableContainer q && q.getLootTable() != null || !l.mayInteract(p, b.getBlockPos()) || b instanceof net.minecraft.world.level.block.entity.BaseContainerBlockEntity c && !c.canOpen(p)) continue; IItemHandler h = handler(l, b); if (h != null && h.getSlots() >= 9) boxes.add(new Box(b.getBlockPos(), h)); }
         if (j.has(Jervis.REFILL)) for (int i = 0; i < 9; i++) { // primeiro completa as pilhas da barra; depois guarda o que sobrar
             ItemStack s = inv.getItem(i); if (s.isEmpty() || !s.isStackable() || !s.getComponentsPatch().isEmpty()) continue; int need = s.getMaxStackSize() - s.getCount(), had = need;
             for (int k = 9; k < 36 && need > 0; k++) { if (!j.slot(k)) continue; ItemStack q = inv.getItem(k); if (ItemStack.isSameItemSameComponents(q, s)) { int n = Math.min(need, q.getCount()); q.shrink(n); need -= n; } }

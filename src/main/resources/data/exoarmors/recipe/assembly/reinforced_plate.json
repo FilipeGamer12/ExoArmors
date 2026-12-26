@@ -31,6 +31,24 @@
      ]
     },
     {
+     "mod": "oritech",
+     "items": [
+      {
+       "tag": "c:ingots/steel",
+       "count": 2
+      }
+     ]
+    },
+    {
+     "mod": "justdirethings",
+     "items": [
+      {
+       "tag": "c:ingots/ferricore",
+       "count": 1
+      }
+     ]
+    },
+    {
      "items": [
       {
        "tag": "c:ingots/iron",

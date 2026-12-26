@@ -1,0 +1,76 @@
+{
+ "type": "exoarmors:assembly",
+ "ingredients": [
+  {
+   "choose": [
+    {
+     "mod": "create",
+     "items": [
+      {
+       "item": "exoarmors:reinforced_plate",
+       "count": 4
+      },
+      {
+       "tag": "c:plates/brass",
+       "count": 6
+      }
+     ]
+    },
+    {
+     "mod": "mekanism",
+     "items": [
+      {
+       "item": "exoarmors:reinforced_plate",
+       "count": 4
+      },
+      {
+       "tag": "c:ingots/steel",
+       "count": 3
+      }
+     ]
+    },
+    {
+     "mod": "immersiveengineering",
+     "items": [
+      {
+       "item": "exoarmors:reinforced_plate",
+       "count": 4
+      },
+      {
+       "tag": "c:plates/steel",
+       "count": 3
+      }
+     ]
+    },
+    {
+     "items": [
+      {
+       "item": "exoarmors:reinforced_plate",
+       "count": 7
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "item": "exoarmors:servo_motor",
+   "count": 2
+  },
+  {
+   "item": "exoarmors:control_circuit",
+   "count": 1
+  },
+  {
+   "item": "minecraft:leather",
+   "count": 3
+  }
+ ],
+ "result": {
+  "id": "exoarmors:mk15_leggings",
+  "count": 1
+ },
+ "energy": 7000,
+ "time": 220,
+ "order": 11,
+ "research": "exoarmors:mk15_frame"
+}

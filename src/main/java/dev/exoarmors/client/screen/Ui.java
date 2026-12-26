@@ -26,10 +26,20 @@ final class Ui {
         int a = 0xFF000000 | c;
         g.fill(x + 2, y, x + 26, y + 1, a); g.fill(x, y + 2, x + 1, y + 16, a); g.fill(x + w - 26, y + h - 1, x + w - 2, y + h, a); g.fill(x + w - 1, y + h - 16, x + w, y + h - 2, a);
     }
+    /** Texto centralizado que encolhe para caber em w: as traducoes costumam ser mais longas. */
+    static void center(GuiGraphics g, Font f, Component t, int cx, int y, int w, int c, boolean shadow) {
+        int n = f.width(t); if (n <= w) { g.drawString(f, t, cx - n / 2, y, c, shadow); return; }
+        float k = w / (float) n; g.pose().pushPose(); g.pose().translate(cx, y + (1 - k) * 4, 0); g.pose().scale(k, k, 1); g.drawString(f, t, -n / 2, 0, c, shadow); g.pose().popPose();
+    }
+    /** O mesmo, alinhado a esquerda. */
+    static void left(GuiGraphics g, Font f, String s, int x, int y, int w, int c) {
+        int n = f.width(s); if (n <= w) { g.drawString(f, s, x, y, c, false); return; }
+        float k = w / (float) n; g.pose().pushPose(); g.pose().translate(x, y + (1 - k) * 4, 0); g.pose().scale(k, k, 1); g.drawString(f, s, 0, 0, c, false); g.pose().popPose();
+    }
     /** Botao das telas simples. */
     static void button(GuiGraphics g, Font f, int x, int y, int w, int h, Component t, boolean on, boolean hot) {
-        if (steam) { Steam.frame(g, on || hot ? Steam.HOT : Steam.BUTTON, x, y, w, h, 1); g.drawString(f, t, x + (w - f.width(t)) / 2, y + (h - 8) / 2, 0xFF000000 | Steam.INK, false); return; }
-        g.fill(x, y, x + w, y + h, on ? ON : hot ? HOVER : PANEL); g.renderOutline(x, y, w, h, on || hot ? ACC : LINE); g.drawCenteredString(f, t, x + w / 2, y + (h - 8) / 2, on || hot ? 0xFFFFFF : DIM);
+        if (steam) { Steam.frame(g, on || hot ? Steam.HOT : Steam.BUTTON, x, y, w, h, 1); center(g, f, t, x + w / 2, y + (h - 8) / 2, w - 6, 0xFF000000 | Steam.INK, false); return; }
+        g.fill(x, y, x + w, y + h, on ? ON : hot ? HOVER : PANEL); g.renderOutline(x, y, w, h, on || hot ? ACC : LINE); center(g, f, t, x + w / 2, y + (h - 8) / 2, w - 4, on || hot ? 0xFFFFFF : DIM, true);
     }
     /** Chave liga/desliga: alavanca com lampada na MK1. */
     static void toggle(GuiGraphics g, int x, int y, boolean on) {

@@ -49,13 +49,13 @@ public final class NanoServer {
     static boolean worn(Player p) { for (EquipmentSlot s : Suit.SLOTS) if (Suit.at(p, s) == SuitType.MK4) return true; return false; }
 
     /** Ha um nucleo com a armadura dentro. */
-    public static boolean ready(ServerPlayer p) { return !worn(p) && find(p, true) != null; }
+    public static boolean ready(ServerPlayer p) { return SuitType.MK4.enabled() && !worn(p) && find(p, true) != null; }
     static boolean favorite(ServerPlayer p) { Held h = find(p, true); return h != null && SuitServer.favorite(NanoStore.of(h.stack).peek(1)); }
     /** Marca ou desmarca como favorita a armadura dentro do nucleo; verdadeiro se mudou. */
     static boolean star(ItemStack core, boolean on) { NanoStore s = NanoStore.of(core); boolean any = false; for (int i = 0; i < 4; i++) if (!s.peek(i).isEmpty() && SuitServer.favorite(s.peek(i)) != on) { ItemStack q = s.piece(i); if (on) q.set(Reg.FAVORITE.get(), true); else q.remove(Reg.FAVORITE.get()); s = s.with(i, q, s.stash(i)); any = true; } if (any) s.put(core); return any; }
     /** Os nanobos saem do nucleo e cobrem o corpo. O que o jogador vestia fica guardado no nucleo. */
     public static boolean deploy(ServerPlayer p, boolean rescue) {
-        if (worn(p)) return false; Held h = find(p, true); if (h == null) { SuitServer.tell(p, "core_empty"); return false; } CaseServer.fold(p, true); if (Suit.state(p).has(SuitState.DOCKED)) return false; h = find(p, true);
+        if (worn(p)) return false; if (!SuitType.MK4.enabled()) { SuitServer.tell(p, "suit_disabled"); return false; } Held h = find(p, true); if (h == null) { SuitServer.tell(p, "core_empty"); return false; } CaseServer.fold(p, true); if (Suit.state(p).has(SuitState.DOCKED)) return false; h = find(p, true);
         ItemStack core = h.stack.copy(); NanoStore s = NanoStore.of(core);
         for (int i = 0; i < 4; i++) { ItemStack mine = s.piece(i); if (mine.isEmpty()) continue; ItemStack old = p.getItemBySlot(Suit.SLOTS[i]).copy(); s = s.with(i, ItemStack.EMPTY, old); p.setItemSlot(Suit.SLOTS[i], mine); }
         s.put(core); h.set.accept(core); Suit.state(p).toolIdle = 0;
@@ -126,24 +126,25 @@ public final class NanoServer {
         if (!on(p, SuitModule.SPACE_SHIFT)) { SuitServer.tell(p, "need_shift"); return; }
         GlobalPos to = chest(p).get(Reg.SHIFT_POINT.get());
         if (to == null || p.isShiftKeyDown()) {
-            GlobalPos here = GlobalPos.of(p.level().dimension(), p.blockPosition()); chest(p).set(Reg.SHIFT_POINT.get(), here); say(p, "shift.set", here.pos().getX(), here.pos().getY(), here.pos().getZ());
+            BlockPos q = p.blockPosition(); chest(p).set(Reg.SHIFT_POINT.get(), GlobalPos.of(p.level().dimension(), dev.exoarmors.compat.Ships.block(p))); say(p, "shift.set", q.getX(), q.getY(), q.getZ()); // a bordo, o ponto anda com o navio
             SuitServer.sound(p, Reg.LOCK.get(), .8f, 1.5f); p.serverLevel().sendParticles(ParticleTypes.REVERSE_PORTAL, p.getX(), p.getY() + .1, p.getZ(), 60, .4, .1, .4, .05); return;
         }
         if (reactor(p) == 0) { SuitServer.tell(p, "need_reactor"); return; }
         if (to.dimension() != p.level().dimension() && !ExoConfig.get(ExoConfig.SHIFT_CROSS) || p.server.getLevel(to.dimension()) == null) { SuitServer.tell(p, "shift_dimension"); return; }
+        if (dev.exoarmors.compat.Ships.away(p.server.getLevel(to.dimension()), to.pos())) { SuitServer.tell(p, "ship_away"); return; }
         if (Suit.energy(p) < ExoConfig.get(SuitModule.SPACE_SHIFT.config().cost) && !p.isCreative()) { SuitServer.tell(p, "energy"); return; }
         s.shift = 0; s.set(SuitState.SHIFTING, true); Net.syncState(p); SuitServer.sound(p, Reg.SHIFT.get(), .9f, 60f / shiftTicks(p));
     }
     public static int shiftTicks(Player p) { return ExoConfig.get(on(p, SuitModule.FUSION) ? ExoConfig.SHIFT_FUSION : ExoConfig.SHIFT_FISSION); }
     private static void shifting(ServerPlayer p, SuitState s) {
         GlobalPos to = chest(p).get(Reg.SHIFT_POINT.get()); ServerLevel l = to == null ? null : p.server.getLevel(to.dimension());
-        if (l == null || !on(p, SuitModule.SPACE_SHIFT) || reactor(p) == 0 || s.has(SuitState.DOCKED)) { s.set(SuitState.SHIFTING, false); return; }
+        if (l == null || dev.exoarmors.compat.Ships.away(l, to.pos()) || !on(p, SuitModule.SPACE_SHIFT) || reactor(p) == 0 || s.has(SuitState.DOCKED)) { s.set(SuitState.SHIFTING, false); return; }
         float k = s.shift / (float) shiftTicks(p); double a = s.shift * .5, r = 1.5 - k; ServerLevel from = p.serverLevel();
         for (int i = 0; i < 3; i++) { double q = a + i * Math.PI * 2 / 3; from.sendParticles(ParticleTypes.REVERSE_PORTAL, p.getX() + Math.cos(q) * r, p.getY() + k * 1.9, p.getZ() + Math.sin(q) * r, 2, .03, .03, .03, .01); }
         if (++s.shift < shiftTicks(p)) return;
         s.set(SuitState.SHIFTING, false); if (!Suit.drain(p, ExoConfig.get(SuitModule.SPACE_SHIFT.config().cost))) { SuitServer.tell(p, "energy"); return; }
         from.sendParticles(ParticleTypes.REVERSE_PORTAL, p.getX(), p.getY() + 1, p.getZ(), 90, .3, .7, .3, .3); SuitServer.sound(p, SoundEvents.PLAYER_TELEPORT, 1, .8f);
-        p.stopRiding(); Vec3 v = to.pos().getBottomCenter(); p.teleportTo(l, v.x, v.y, v.z, p.getYRot(), p.getXRot()); p.resetFallDistance();
+        p.stopRiding(); Vec3 v = dev.exoarmors.compat.Ships.real(l, to.pos().getBottomCenter()); p.teleportTo(l, v.x, v.y, v.z, p.getYRot(), p.getXRot()); p.resetFallDistance();
         l.sendParticles(ParticleTypes.REVERSE_PORTAL, v.x, v.y + 1, v.z, 90, .3, .7, .3, .3); s.arrive = 6; Awards.give(p, "shift");
     }
 

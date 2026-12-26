@@ -10,8 +10,29 @@
    "count": 1
   },
   {
-   "item": "exoarmors:ion_thruster",
-   "count": 2
+   "choose": [
+    {
+     "mod": "oritech",
+     "items": [
+      {
+       "item": "exoarmors:ion_thruster",
+       "count": 1
+      },
+      {
+       "item": "oritech:ion_thruster",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "items": [
+      {
+       "item": "exoarmors:ion_thruster",
+       "count": 2
+      }
+     ]
+    }
+   ]
   }
  ],
  "result": {
@@ -20,6 +41,6 @@
  },
  "energy": 150000,
  "time": 400,
- "order": 28,
+ "order": 36,
  "research": "exoarmors:mk3_frame"
 }

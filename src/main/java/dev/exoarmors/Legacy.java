@@ -14,7 +14,7 @@ public final class Legacy {
     static final String OLD = "exoforge";
 
     /** Blocos, itens, entidades e dados salvos com o nome antigo viram os de hoje. */
-    static void aliases(List<DeferredRegister<?>> all) { for (DeferredRegister<?> r : all) for (var e : List.copyOf(r.getEntries())) r.addAlias(ResourceLocation.fromNamespaceAndPath(OLD, e.getId().getPath()), e.getId()); }
+    static void aliases(List<DeferredRegister<?>> all) { for (DeferredRegister<?> r : all) for (var e : List.copyOf(r.getEntries())) r.addAlias(ResourceLocation.fromNamespaceAndPath(OLD, e.getId().getPath()), e.getId()); for (DeferredRegister<?> r : all) for (var e : List.copyOf(r.getEntries())) if (e.getId().getPath().startsWith("mk26_")) r.addAlias(ExoArmors.id(e.getId().getPath().replace("mk26", "mk22")), e.getId()); /* a DeepSea nasceu como MK2.2 nas betas da 1.3 */ }
 
     static void configs() { for (String t : new String[]{"server", "client"}) copy(FMLPaths.CONFIGDIR.get(), OLD + "-" + t + ".toml", ExoArmors.ID + "-" + t + ".toml"); }
 
@@ -29,7 +29,7 @@ public final class Legacy {
 
     /** Identificador guardado por uma versao antiga, com o nome de hoje. */
     public static ResourceLocation id(ResourceLocation r) {
-        return r.getNamespace().equals(OLD) ? ExoArmors.id(r.getPath()) : r;
+        return r.getNamespace().equals(OLD) ? ExoArmors.id(r.getPath()) : r.getNamespace().equals(ExoArmors.ID) && r.getPath().equals("mk22_frame") ? ExoArmors.id("mk26_frame") : r;
     }
     private static void copy(Path dir, String from, String to) {
         Path a = dir.resolve(from), b = dir.resolve(to); if (!Files.isRegularFile(a) || Files.exists(b)) return;

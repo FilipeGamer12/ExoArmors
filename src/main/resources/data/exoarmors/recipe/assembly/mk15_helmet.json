@@ -1,0 +1,76 @@
+{
+ "type": "exoarmors:assembly",
+ "ingredients": [
+  {
+   "choose": [
+    {
+     "mod": "create",
+     "items": [
+      {
+       "item": "exoarmors:reinforced_plate",
+       "count": 3
+      },
+      {
+       "tag": "c:plates/brass",
+       "count": 2
+      }
+     ]
+    },
+    {
+     "mod": "mekanism",
+     "items": [
+      {
+       "item": "exoarmors:reinforced_plate",
+       "count": 3
+      },
+      {
+       "tag": "c:ingots/steel",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "mod": "immersiveengineering",
+     "items": [
+      {
+       "item": "exoarmors:reinforced_plate",
+       "count": 3
+      },
+      {
+       "tag": "c:plates/steel",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "items": [
+      {
+       "item": "exoarmors:reinforced_plate",
+       "count": 4
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "tag": "c:glass_blocks",
+   "count": 2
+  },
+  {
+   "item": "exoarmors:control_circuit",
+   "count": 1
+  },
+  {
+   "item": "minecraft:redstone_lamp",
+   "count": 1
+  }
+ ],
+ "result": {
+  "id": "exoarmors:mk15_helmet",
+  "count": 1
+ },
+ "energy": 5000,
+ "time": 180,
+ "order": 9,
+ "research": "exoarmors:mk15_frame"
+}

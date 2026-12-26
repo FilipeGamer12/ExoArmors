@@ -1,0 +1,30 @@
+{
+ "display": {
+  "icon": {
+   "id": "exoarmors:data_collector"
+  },
+  "title": {
+   "translate": "advancements.exoarmors.collector"
+  },
+  "description": {
+   "translate": "advancements.exoarmors.collector.desc"
+  },
+  "frame": "task",
+  "background": "exoarmors:textures/block/metal_dark.png",
+  "show_toast": true,
+  "announce_to_chat": false
+ },
+ "criteria": {
+  "done": {
+   "trigger": "minecraft:inventory_changed",
+   "conditions": {
+    "items": [
+     {
+      "items": "exoarmors:data_collector"
+     }
+    ]
+   }
+  }
+ },
+ "parent": "exoarmors:root"
+}

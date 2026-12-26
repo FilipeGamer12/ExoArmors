@@ -1,0 +1,12 @@
+# ExoArmors: only what this pack changes. The game fills in the rest on the first run.
+[balance]
+	preset = "HARD"
+
+[mk4]
+	suitEnabled = false
+
+[abilities]
+	mk3NeedsSurface = false
+
+[modules.godus]
+	moduleEnabled = false

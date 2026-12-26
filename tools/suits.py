@@ -186,10 +186,10 @@ def rack():
     h = m['hook']; h.box(-.4, -36, -3.4, .8, 3, .8, 'steel').box(-3.2, -33.2, -3.6, 6.4, .9, 1.2, 'steel')
     return m
 
-def opened(src):
+def opened(src, name='mk1_open'):
     """Versao da MK1 cortada em portas articuladas nas costas, para o jogador entrar nela. Partes: nome_l, nome_r (portas) e nome_b (fundo)."""
     at = dict(head=(0, 0, 0), chest=(0, 0, 0), waist=(0, 0, 0), right_gauntlet=(-5, 2, 0), left_gauntlet=(5, 2, 0), right_thigh=(-1.9, 12, 0), left_thigh=(1.9, 12, 0), right_boot=(-1.9, 12, 0), left_boot=(1.9, 12, 0))
-    mid = dict(right_gauntlet=-1, left_gauntlet=1); m = Model('mk1_open', src.mats, roots=dict(base=(0, 0, 0))); T = .9
+    mid = dict(right_gauntlet=-1, left_gauntlet=1); m = Model(name, src.mats, roots=dict(base=(0, 0, 0))); T = .9
     def flat(name, off):  # cubos da parte e das subpartes, em coordenadas da parte principal
         for c in src.parts[name].cubes: yield name, [c['o'][i]+off[i] for i in range(3)], c
         for q in list(src.parts.values()):
@@ -210,19 +210,31 @@ def opened(src):
         big = [i for i, (n, o, c) in enumerate(cs) if c['s'][0] >= 4 and c['s'][2] >= 4 and o[0] < cx < o[0]+c['s'][0] and o[2] < 0 < o[2]+c['s'][2] and n == name]
         zb = max(cs[i][1][2]+cs[i][2]['s'][2] for i in big); w = max(cs[i][2]['s'][0] for i in big)/2
         D = {k: m.part(f'{name}_{k}', None, (pv[0]+cx+v*(w-.4), pv[1], pv[2]+zb-T)) for k, v in (('l', 1), ('r', -1))}; bk = m.part(f'{name}_b', None, pv)
+        inner = None if m.name.startswith('mk1_') or name in ('chest', 'waist') else 'l' if name.startswith('right') else 'r' # nas outras, bracos e pernas so abrem para fora: a folha de dentro atravessaria o tronco
         def put(k, x, y, z, ww, h, d, mat, **f):
+            if k == inner:
+                if 'gauntlet' in name and d > 1.5: return # o lado do tronco fica aberto: o braco fecha contra ele, como uma pinca
+                k = 'b' if d > 1.5 else 'r' if inner == 'l' else 'l'
             q = D.get(k)
             if q: x -= q.pivot[0]-pv[0]; z -= q.pivot[2]-pv[2]
             (q or bk).box(x, y, z, ww, h, d, mat, **{a: b for a, b in f.items() if b})
         for i, (n, o, c) in enumerate(cs):
             x, y, z = o; ww, h, d = c['s']; F = c['faces']
             if n == 'piston' and h > 6: h -= 5; y += 5  # so a ponta do nucleo: o resto ocuparia o lugar do braco
-            if i in big and (h > 1.5 or name == 'chest'):  # casca oca: frente em duas folhas, laterais presas a elas e fundo fixo
+            tube = inner and 'gauntlet' in name and ww >= 4 and d >= 4 and x < cx < x+ww and z < 0 < z+d and -4.2 < y < 8.4 and not n.startswith(('drill', 'bit', 'claw')) # ombreira, punho e faixas tambem sao ocos
+            if tube or i in big and (h > 1.5 or name == 'chest'):  # casca oca: frente em duas folhas, laterais presas a elas e fundo fixo
                 e = .004*i  # evita planos coincidentes entre cascas empilhadas
                 put('r', x, y, z, cx-x, h, T, c['mat'], north=F.get('north'), south='lining'); put('l', cx, y, z, x+ww-cx, h, T, c['mat'], north=F.get('north'), south='lining')
                 put('r', x, y+e, z+T, T, h-2*e, d-2*T, c['mat'], west=F.get('west'), east='lining'); put('l', x+ww-T, y+e, z+T, T, h-2*e, d-2*T, c['mat'], east=F.get('east'), west='lining')
                 put('b', x, y, z+d-T, ww, h, T, c['mat'], south=F.get('south'), north='lining')
+            elif not m.name.startswith('mk1_') and 'gauntlet' in name and z+d/2 <= 1.2: put('r' if name.startswith('right') else 'l', x, y, z, ww, h, d, c['mat'], **F) # ombreira e punho abrem inteiros, para fora
+            elif not m.name.startswith('mk1_') and name in ('chest', 'waist') and z+d <= -1 and min(cx-x, x+ww-cx) > .8: # placa inteirica na frente: parte ao meio, uma metade em cada porta
+                a = {k: v for k, v in F.items() if k != 'east'}; b = {k: v for k, v in F.items() if k != 'west'}; put('r', x, y, z, cx-x, h, d, c['mat'], **a); put('l', cx, y, z, x+ww-cx, h, d, c['mat'], **b)
             else: put('b' if z+d/2 > 1.2 or n in ('piston', 'boiler') else 'l' if x+ww/2 > cx else 'r', x, y, z, ww, h, d, c['mat'], **F)
+    if m.name == 'mk15_open': # dobradica do capacete: dois montantes na gola de tras e o eixo em que ele gira
+        m['chest_b'].box(-3.5, 1, 4, 7, 1.1, 2.2, 'gold').box(-3.1, -2.4, 4.25, 1.3, 3.5, 1.5, 'iron').box(1.8, -2.4, 4.25, 1.3, 3.5, 1.5, 'iron').box(-3.3, -.2, 5.6, 6.6, .8, .7, 'steel')
+        m['head'].box(-3.6, -.6, -.6, 7.2, 1.2, 1.2, 'steel').box(-1.5, -2.2, -1.3, 3, 2.6, 1.7, 'iron')
+    from openfights import settle; print(m.name, 'ajuste com as portas abertas:', settle(m, m.name.startswith('mk15')), 'passadas')
     return m
 
 OPEN = {'right_wing': (0, -8, 82), 'right_wing2': (0, -8, 58), 'left_wing': (0, 8, -82), 'left_wing2': (0, 8, -58)}

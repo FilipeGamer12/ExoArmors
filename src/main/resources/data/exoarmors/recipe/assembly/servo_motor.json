@@ -35,6 +35,15 @@
      ]
     },
     {
+     "mod": "oritech",
+     "items": [
+      {
+       "item": "oritech:motor",
+       "count": 1
+      }
+     ]
+    },
+    {
      "items": [
       {
        "tag": "c:ingots/copper",

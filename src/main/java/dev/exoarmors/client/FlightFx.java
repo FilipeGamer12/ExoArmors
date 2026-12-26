@@ -22,13 +22,13 @@ final class FlightFx {
 
     /** Um tick de voo de um jogador, ja com o SuitAnim em dia. */
     static void tick(Player p, SuitAnim a, boolean fly) {
-        if (fly && a.launch == 1) dust(p); double top = Suit.core(p) == null ? 9 : ExoConfig.get(ExoConfig.of(Suit.core(p)).flightSpeed); if (fly && a.boost > .82f && !a.boomed && a.speed > .3f && a.speed >= top * .96) { a.boomed = true; SHOCKS.add(new Shock(p.position().add(0, .9, 0), axis(p, a), Paint.light(p), p.level().getGameTime())); p.level().playLocalSound(p.getX(), p.getY(), p.getZ(), SoundEvents.FIREWORK_ROCKET_LARGE_BLAST_FAR, SoundSource.PLAYERS, .7f, .55f, false); a.shake = Math.max(a.shake, .45f); } if (a.boost < .3f || a.speed < top * .6) a.boomed = false; // so ao chegar ao maximo
+        if (fly && a.launch == 1) dust(p); double top = Suit.core(p) == null ? 9 : ExoConfig.get(ExoConfig.of(Suit.core(p)).flightSpeed); if (fly && Suit.core(p) != SuitType.MK26 && a.boost > .82f && !a.boomed && a.speed > .3f && a.speed >= top * .96) { a.boomed = true; SHOCKS.add(new Shock(p.position().add(0, .9, 0), axis(p, a), Paint.light(p), p.level().getGameTime())); p.level().playLocalSound(p.getX(), p.getY(), p.getZ(), SoundEvents.FIREWORK_ROCKET_LARGE_BLAST_FAR, SoundSource.PLAYERS, .7f, .55f, false); a.shake = Math.max(a.shake, .45f); } if (a.boost < .3f || a.speed < top * .6) a.boomed = false; // so ao chegar ao maximo
     }
     /** Eixo do corpo, dos pes a cabeca. */
     private static Vec3 axis(Player p, SuitAnim a) { return new Vec3(0, 1, 0).lerp(Vec3.directionFromRotation(a.nose, Float.isNaN(a.steerYaw) ? p.getYRot() : a.steerYaw), a.boost).normalize(); }
     /** A onda do empuxo varre o chao na decolagem. */
     private static void dust(Player p) {
-        Level l = p.level(); HitResult h = l.clip(new ClipContext(p.position().add(0, .2, 0), p.position().add(0, -3, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p)); if (!(h instanceof BlockHitResult b) || h.getType() == HitResult.Type.MISS) return; var s = l.getBlockState(b.getBlockPos()); Vec3 c = h.getLocation(); var r = p.getRandom();
+        Level l = p.level(); HitResult h = l.clip(new ClipContext(p.position().add(0, .2, 0), p.position().add(0, -3, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p)); if (!(h instanceof BlockHitResult b) || h.getType() == HitResult.Type.MISS) return; var s = l.getBlockState(b.getBlockPos()); Vec3 c = dev.exoarmors.compat.Ships.hit(l, h); var r = p.getRandom();
         for (int i = 0; i < 26; i++) { double an = i * Math.PI * 2 / 26 + r.nextDouble() * .2, v = .16 + r.nextDouble() * .16; Vec3 d = new Vec3(Math.cos(an), 0, Math.sin(an)); l.addParticle(ParticleTypes.CLOUD, c.x + d.x * .4, c.y + .08, c.z + d.z * .4, d.x * v, .015, d.z * v); if (i % 2 == 0) l.addParticle(new BlockParticleOption(ParticleTypes.BLOCK, s), c.x + d.x * .6, c.y + .1, c.z + d.z * .6, d.x * 2, .3, d.z * 2); }
     }
 

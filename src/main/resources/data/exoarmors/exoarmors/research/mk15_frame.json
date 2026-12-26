@@ -1,0 +1,26 @@
+{
+ "icon": "exoarmors:mk15_chestplate",
+ "x": 3,
+ "y": -2,
+ "parents": [
+  "exoarmors:mk1_piston"
+ ],
+ "cost": [
+  {
+   "tier": 1,
+   "amount": 60
+  }
+ ],
+ "items": [
+  {
+   "item": "minecraft:iron_pickaxe",
+   "count": 2
+  },
+  {
+   "item": "exoarmors:servo_motor",
+   "count": 2
+  }
+ ],
+ "energy": 12000,
+ "features": []
+}

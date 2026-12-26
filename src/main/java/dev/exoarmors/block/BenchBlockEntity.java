@@ -168,16 +168,16 @@ public class BenchBlockEntity extends BlockEntity implements MenuProvider {
     // ---- Auto craft: a rede encomenda a bancada
     /** Pesquisas de quem ja usou a bancada: e o que ela pode montar sem ninguem por perto. */
     private final Set<ResourceLocation> known = new HashSet<>();
-    private void learn(Player p) { int n = known.size(); known.addAll(Research.of(p).unlocked); if (p.isCreative()) known.addAll(p.level().registryAccess().registryOrThrow(ResearchNode.KEY).keySet()); if (known.size() != n) setChanged(); }
+    private void learn(Player p) { int n = known.size(); known.addAll(Research.of(p).unlocked); if (p.isCreative()) known.addAll(Research.tree(p.level().registryAccess()).keySet()); if (known.size() != n) setChanged(); }
     /** Itens entregues por um provedor de padroes. out e quantity: resultado esperado, ou nulo se o provedor nao diz. home: o provedor. */
     public boolean accept(Map<Item, Integer> in, Item out, int quantity, BlockPos home, boolean simulate) {
         if (orders.size() >= MAX_ORDERS - 2 || in.isEmpty()) return false; // sobra lugar para os jogadores
         int sum = in.values().stream().mapToInt(Integer::intValue).sum();
-        for (var h : level.getRecipeManager().getAllRecipesFor(Reg.ASSEMBLY.get())) {
+        for (var h : AssemblyRecipe.all(level)) {
             AssemblyRecipe r = h.value(); if (out != null && !r.result().is(out)) continue;
             int one = r.ingredients().stream().mapToInt(SizedIngredient::count).sum(), k = out != null ? quantity / r.result().getCount() : one == 0 ? 0 : sum / one;
             if (k < 1 || k * r.result().getCount() > r.result().getMaxStackSize() || out != null && quantity % r.result().getCount() != 0 || one * k != sum || !exact(r, k, in)) continue;
-            if (r.research().isPresent() && ExoConfig.get(ExoConfig.REQUIRE_RESEARCH) && !known.contains(r.research().get())) continue;
+            if (r.research().isPresent() && ExoConfig.get(ExoConfig.REQUIRE_RESEARCH) && !Research.opened(level.registryAccess(), known, r.research().get())) continue;
             if (!served(r.station())) continue;
             if (!simulate) { Assembler.Order o = new Assembler.Order(List.of(new Assembler.Job(r.result().copyWithCount(r.result().getCount() * k), Math.max(1, Math.min(30_000, r.time() * k)), (int) Math.min(Integer.MAX_VALUE, (long) r.energy() * k), new HashMap<>(in), Map.of(), r.station()))); o.home = home; orders.add(o); changed = true; setChanged(); }
             return true;
@@ -256,7 +256,7 @@ public class BenchBlockEntity extends BlockEntity implements MenuProvider {
 
     // ---- Acoes vindas da tela ----
     public void craft(ServerPlayer p, ResourceLocation id, int times) {
-        if (!(p.level().getRecipeManager().byKey(id).map(RecipeHolder::value).orElse(null) instanceof AssemblyRecipe r)) return;
+        if (!(p.level().getRecipeManager().byKey(id).map(RecipeHolder::value).orElse(null) instanceof AssemblyRecipe r)) return; SuitType off = SuitType.of(r.result()); if (off != null && !off.enabled()) { fail(p, "suit_disabled"); return; }
         if (r.research().isPresent() && !Research.unlocked(p, r.research().get())) { fail(p, "locked"); return; }
         int n = Mth.clamp(times, 1, r.result().getMaxStackSize() / r.result().getCount());
         if (order(p, r, n, true) || ask(p, r, n) || order(p, r, n, false)) Net.sendSupply(p, this);
@@ -272,7 +272,7 @@ public class BenchBlockEntity extends BlockEntity implements MenuProvider {
         p.displayClientMessage(Component.translatable("message.exoarmors.ordered", n).withColor(n == 4 ? 0x46D6C4 : 0xFFC23C), true);
         Net.sendSupply(p, this);
     }
-    private static List<AssemblyRecipe> recipes(Player p) { return p.level().getRecipeManager().getAllRecipesFor(Reg.ASSEMBLY.get()).stream().map(RecipeHolder::value).sorted(Comparator.comparingInt(AssemblyRecipe::order)).toList(); }
+    private static List<AssemblyRecipe> recipes(Player p) { return AssemblyRecipe.all(p.level()).stream().map(RecipeHolder::value).toList(); }
     private boolean order(ServerPlayer p, AssemblyRecipe r, int times, boolean quiet) {
         if (orders.size() >= MAX_ORDERS) { if (!quiet) fail(p, "queue"); return false; }
         if (!served(r.station())) { if (!quiet) fail(p, r.station() == 2 ? "station2" : "station"); return false; }
@@ -303,7 +303,7 @@ public class BenchBlockEntity extends BlockEntity implements MenuProvider {
     }
 
     public void research(ServerPlayer p, ResourceLocation id) {
-        ResearchNode n = p.registryAccess().registryOrThrow(ResearchNode.KEY).get(id);
+        ResearchNode n = Research.tree(p.registryAccess()).get(id);
         PlayerData d = Research.of(p);
         if (n == null || d.unlocked.contains(id)) return;
         if (!d.unlocked.containsAll(n.parents())) { fail(p, "parents"); return; }

@@ -1,0 +1,27 @@
+{
+ "parent": "minecraft:item/generated",
+ "textures": {
+  "layer0": "exoarmors:item/data_collector"
+ },
+ "loader": "neoforge:separate_transforms",
+ "base": {
+  "parent": "minecraft:item/generated",
+  "textures": {
+   "layer0": "exoarmors:item/data_collector"
+  }
+ },
+ "perspectives": {
+  "thirdperson_righthand": {
+   "parent": "exoarmors:item/data_collector_held"
+  },
+  "thirdperson_lefthand": {
+   "parent": "exoarmors:item/data_collector_held"
+  },
+  "firstperson_righthand": {
+   "parent": "exoarmors:item/data_collector_held"
+  },
+  "firstperson_lefthand": {
+   "parent": "exoarmors:item/data_collector_held"
+  }
+ }
+}

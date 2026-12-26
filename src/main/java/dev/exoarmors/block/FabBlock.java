@@ -43,7 +43,7 @@ public class FabBlock extends MachineBlock {
     }
     @Override public void setPlacedBy(Level l, BlockPos p, BlockState s, LivingEntity e, ItemStack st) { if (!l.isClientSide) for (int i = 0; i < CELLS; i++) if (i != MID) l.setBlock(cell(p, i), Reg.FAB_PART.get().defaultBlockState().setValue(FabPartBlock.CELL, i), 3); }
     @Override protected void onRemove(BlockState s, Level l, BlockPos p, BlockState n, boolean moved) {
-        super.onRemove(s, l, p, n, moved); if (s.is(n.getBlock())) return; if (s.getValue(TIER) == 2 && !l.isClientSide) popResource(l, p, new ItemStack(Reg.FAB_KIT.get()));
+        super.onRemove(s, l, p, n, moved); if (s.is(n.getBlock())) return; if (moved) { Moved.orphans(l, p, 3); return; } if (s.getValue(TIER) == 2 && !l.isClientSide) popResource(l, p, new ItemStack(Reg.FAB_KIT.get()));
         for (int i = 0; i < CELLS; i++) { BlockPos q = cell(p, i); BlockState b = l.getBlockState(q); if (i != MID && b.is(Reg.FAB_PART.get()) && b.getValue(FabPartBlock.CELL) == i) l.setBlock(q, Blocks.AIR.defaultBlockState(), 3); }
     }
     /** Kit MK2: converte no lugar. */

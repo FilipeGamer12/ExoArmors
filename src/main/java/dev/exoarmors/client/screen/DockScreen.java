@@ -56,7 +56,7 @@ public class DockScreen extends AbstractContainerScreen<DockMenu> {
             if (n > 0) {
                 int bay = b; SuitPreview.stacks(g, i -> d.get(bay, i), cx + 14, cy + 19, 16, h || on ? (System.currentTimeMillis() % 6000) / 6000f * 360 : 24);
                 SuitType t = Suit.type(d.face(b)); int pc = d.percent(b), c = Paint.of(d.face(b)).light();
-                g.drawString(font, font.plainSubstrByWidth(t == SuitType.MK25 ? "MK2.5" : t.id.toUpperCase(Locale.ROOT), 54), cx + 29, cy + 5, c, false); g.drawString(font, n + "/4", cx + 29, cy + 15, n == 4 ? Ui.DIM : 0xFFB050, false);
+                g.drawString(font, font.plainSubstrByWidth(t.name(), 54), cx + 29, cy + 5, c, false); g.drawString(font, n + "/4", cx + 29, cy + 15, n == 4 ? Ui.DIM : 0xFFB050, false);
                 g.fill(cx + 29, cy + 28, cx + 56, cy + 31, 0xFF0A0E13); g.fill(cx + 29, cy + 28, cx + 29 + 27 * pc / 100, cy + 31, 0xFF000000 | c);
                 if (h) tip = Component.translatable("screen.exoarmors.dock.bay", b + 1, pc);
                 if (t != null && ExoConfig.of(t).callable.get()) { boolean star = SuitServer.favorite(d.face(b)), sh = hover(mx, my, cx + 1, cy + 1, 11, 11); int at = b; if (star || h) g.drawString(font, star ? "\u2605" : "\u2606", cx + 2, cy + 2, star ? 0xFFD24A : sh ? 0xFFFFFF : 0x6A7C88, false); if (sh) tip = Component.translatable("screen.exoarmors.dock.favorite." + (star ? "off" : "on")); zones.add(0, new Zone(cx + 1, cy + 1, 11, 11, () -> act(Net.DockAction.FAVORITE, at))); }
@@ -119,7 +119,7 @@ public class DockScreen extends AbstractContainerScreen<DockMenu> {
         for (int i = 0; i < 3; i++) {
             int k = i, bx = x + i * 51; boolean on = channel == i;
             g.fill(bx, y, bx + 49, y + 17, on ? 0xFF1E3634 : hover(mx, my, bx, y, 49, 17) ? 0xFF1E2833 : Ui.PANEL); g.renderOutline(bx, y, 49, 17, on ? 0xFF000000 | TEAL : Ui.LINE);
-            g.drawCenteredString(font, Component.translatable("screen.exoarmors.paint." + i), bx + 24, y + 3, on ? 0xFFFFFF : Ui.DIM); g.fill(bx + 2, y + 13, bx + 47, y + 15, 0xFF000000 | cs[i]);
+            Ui.center(g, font, Component.translatable("screen.exoarmors.paint." + i), bx + 24, y + 3, 45, on ? 0xFFFFFF : Ui.DIM, true); g.fill(bx + 2, y + 13, bx + 47, y + 15, 0xFF000000 | cs[i]);
             zones.add(new Zone(bx, y, 49, 17, () -> { channel = k; readHsv(); }));
         }
         int py = y + 24;
@@ -150,12 +150,12 @@ public class DockScreen extends AbstractContainerScreen<DockMenu> {
     private static boolean hover(double mx, double my, int x, int y, int w, int h) { return mx >= x && my >= y && mx < x + w && my < y + h; }
     private void tab(GuiGraphics g, int x, int y, String k, boolean on, int mx, int my, Runnable r) {
         g.fill(x, y, x + 49, y + 14, on ? 0xFF1E3634 : hover(mx, my, x, y, 49, 14) ? 0xFF18202A : Ui.PANEL); if (on) g.fill(x, y + 13, x + 49, y + 14, 0xFF000000 | TEAL);
-        g.drawCenteredString(font, Component.translatable(k), x + 24, y + 3, on ? 0xFFFFFF : Ui.DIM); zones.add(new Zone(x, y, 49, 14, r));
+        Ui.center(g, font, Component.translatable(k), x + 24, y + 3, 47, on ? 0xFFFFFF : Ui.DIM, true); zones.add(new Zone(x, y, 49, 14, r));
     }
     private void button(GuiGraphics g, int x, int y, int w, String k, boolean on, boolean main, int mx, int my, Runnable r) {
         boolean o = on && hover(mx, my, x, y, w, 16); int c = main ? TEAL : 0x5A6B7C;
         g.fill(x, y, x + w, y + 16, on ? 0xFF000000 | Ui.mul(c, o ? .6f : .36f) : Ui.PANEL); g.renderOutline(x, y, w, 16, on ? 0xFF000000 | c : Ui.LINE);
-        g.drawCenteredString(font, Component.translatable(k), x + w / 2, y + 4, on ? 0xFFFFFF : 0x55606C); if (on) zones.add(new Zone(x, y, w, 16, r));
+        Ui.center(g, font, Component.translatable(k), x + w / 2, y + 4, w - 6, on ? 0xFFFFFF : 0x55606C, true); if (on) zones.add(new Zone(x, y, w, 16, r));
     }
     private void toggle(GuiGraphics g, int x, int y, String k, boolean on, int mx, int my, Runnable r) {
         g.fill(x, y, x + 22, y + 11, on ? 0xFF000000 | Ui.mul(TEAL, .5f) : 0xFF0A0E13); g.renderOutline(x, y, 22, 11, on ? 0xFF000000 | TEAL : Ui.LINE); g.fill(on ? x + 12 : x + 2, y + 2, on ? x + 20 : x + 10, y + 9, on ? 0xFFFFFFFF : 0xFF55606C);

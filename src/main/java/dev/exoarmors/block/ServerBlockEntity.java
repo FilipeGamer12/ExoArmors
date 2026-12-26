@@ -33,7 +33,9 @@ public class ServerBlockEntity extends BlockEntity {
     public ExoNet.View view() { return net.get((ServerLevel) level, worldPosition); }
     public void sync() { setChanged(); if (!(level instanceof ServerLevel l)) return; ServerData.get(l.getServer()).put(GlobalPos.of(l.dimension(), worldPosition), owner, fns, live, on); l.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3); }
 
+    private GlobalPos home; private boolean checked;
     void tick() {
+        if (!checked) { checked = true; home = Moved.arrive(this, home); }
         ExoNet.View v = view(); ExoNet.feed((ServerLevel) level, worldPosition, v, energy, ExoConfig.get(ExoConfig.CABLE_RATE));
         int base = ExoConfig.get(ExoConfig.SERVER_COST), was = live; if (level.getGameTime() - priced > 100 || level.getGameTime() < priced) { priced = level.getGameTime(); cost = Signal.cost(boosters, level.getServer().levelKeys()); }
         int full = base + cost; energy.spare(full); if (live != boosters && energy.getEnergyStored() >= Math.min(energy.getMaxEnergyStored() / 2, full * 100L)) live = boosters; // so liga com folga, para o sinal nao piscar
@@ -77,8 +79,8 @@ public class ServerBlockEntity extends BlockEntity {
 
     @Override protected void collectImplicitComponents(DataComponentMap.Builder b) { super.collectImplicitComponents(b); if (fns != 0) b.set(Reg.JERVIS_FNS.get(), fns); }
     @Override protected void applyImplicitComponents(DataComponentInput in) { super.applyImplicitComponents(in); int old = in.getOrDefault(Reg.JERVIS_FNS.get(), 0); fns = old & JervisFn.ALL; boosters = Math.max(boosters, JervisFn.boosters(old)); }
-    @Override protected void saveAdditional(CompoundTag t, HolderLookup.Provider r) { super.saveAdditional(t, r); t.putInt("energy", energy.getEnergyStored()); t.putInt("fns", fns); t.putInt("boosters", boosters); t.putInt("live", live); owner.save(t); }
-    @Override protected void loadAdditional(CompoundTag t, HolderLookup.Provider r) { super.loadAdditional(t, r); energy.set(t.getInt("energy")); int old = t.getInt("fns"); fns = old & JervisFn.ALL; boosters = t.contains("boosters") ? t.getInt("boosters") : JervisFn.boosters(old); live = t.getInt("live"); owner.load(t); if (t.contains("nodes")) { nodes = t.getInt("nodes"); on = t.getBoolean("on"); spend = t.getInt("spend"); } }
+    @Override protected void saveAdditional(CompoundTag t, HolderLookup.Provider r) { super.saveAdditional(t, r); t.putInt("energy", energy.getEnergyStored()); t.putInt("fns", fns); t.putInt("boosters", boosters); t.putInt("live", live); owner.save(t); if (home != null) t.put("home", Moved.write(home)); }
+    @Override protected void loadAdditional(CompoundTag t, HolderLookup.Provider r) { super.loadAdditional(t, r); home = Moved.read(t.get("home")); energy.set(t.getInt("energy")); int old = t.getInt("fns"); fns = old & JervisFn.ALL; boosters = t.contains("boosters") ? t.getInt("boosters") : JervisFn.boosters(old); live = t.getInt("live"); owner.load(t); if (t.contains("nodes")) { nodes = t.getInt("nodes"); on = t.getBoolean("on"); spend = t.getInt("spend"); } }
     @Override public CompoundTag getUpdateTag(HolderLookup.Provider r) { CompoundTag t = saveCustomOnly(r); t.putInt("nodes", nodes); t.putBoolean("on", on); t.putInt("spend", spend); return t; }
     @Override public ClientboundBlockEntityDataPacket getUpdatePacket() { return ClientboundBlockEntityDataPacket.create(this); }
 }

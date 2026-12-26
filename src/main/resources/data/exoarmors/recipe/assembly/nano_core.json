@@ -14,8 +14,29 @@
    "count": 32
   },
   {
-   "tag": "c:ingots/netherite",
-   "count": 8
+   "choose": [
+    {
+     "mod": "justdirethings",
+     "items": [
+      {
+       "tag": "c:ingots/netherite",
+       "count": 4
+      },
+      {
+       "tag": "c:ingots/eclipsealloy",
+       "count": 4
+      }
+     ]
+    },
+    {
+     "items": [
+      {
+       "tag": "c:ingots/netherite",
+       "count": 8
+      }
+     ]
+    }
+   ]
   },
   {
    "item": "minecraft:nether_star",
@@ -70,7 +91,7 @@
  },
  "energy": 1000000,
  "time": 900,
- "order": 36,
+ "order": 48,
  "research": "exoarmors:mk4_frame",
  "station": 2
 }

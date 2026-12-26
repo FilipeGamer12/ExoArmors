@@ -43,6 +43,19 @@
      ]
     },
     {
+     "mod": "oritech",
+     "items": [
+      {
+       "item": "exoarmors:ceramic_plate",
+       "count": 6
+      },
+      {
+       "tag": "c:carbon_fibre",
+       "count": 6
+      }
+     ]
+    },
+    {
      "items": [
       {
        "item": "exoarmors:ceramic_plate",
@@ -57,16 +70,54 @@
    "count": 2
   },
   {
-   "item": "exoarmors:servo_motor",
-   "count": 4
+   "choose": [
+    {
+     "mod": "oritech",
+     "items": [
+      {
+       "item": "exoarmors:servo_motor",
+       "count": 2
+      },
+      {
+       "item": "oritech:motor",
+       "count": 2
+      }
+     ]
+    },
+    {
+     "items": [
+      {
+       "item": "exoarmors:servo_motor",
+       "count": 4
+      }
+     ]
+    }
+   ]
   },
   {
    "item": "exoarmors:ion_circuit",
    "count": 1
   },
   {
-   "tag": "c:gems/diamond",
-   "count": 2
+   "choose": [
+    {
+     "mod": "justdirethings",
+     "items": [
+      {
+       "tag": "c:ingots/blazegold",
+       "count": 2
+      }
+     ]
+    },
+    {
+     "items": [
+      {
+       "tag": "c:gems/diamond",
+       "count": 2
+      }
+     ]
+    }
+   ]
   }
  ],
  "result": {
@@ -75,6 +126,6 @@
  },
  "energy": 45000,
  "time": 300,
- "order": 15,
+ "order": 19,
  "research": "exoarmors:mk2_frame"
 }

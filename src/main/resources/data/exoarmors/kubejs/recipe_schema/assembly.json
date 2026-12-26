@@ -1,0 +1,47 @@
+{
+ "keys": [
+  {
+   "name": "result",
+   "role": "output",
+   "type": "item_stack"
+  },
+  {
+   "name": "ingredients",
+   "role": "input",
+   "type": "exoarmors:ingredients"
+  },
+  {
+   "name": "research",
+   "role": "other",
+   "type": "string",
+   "default_optional": true
+  },
+  {
+   "name": "energy",
+   "role": "other",
+   "type": "non_negative_int",
+   "default_optional": true
+  },
+  {
+   "name": "time",
+   "role": "other",
+   "type": "non_negative_int",
+   "default_optional": true
+  },
+  {
+   "name": "order",
+   "role": "other",
+   "type": "non_negative_int",
+   "default_optional": true
+  },
+  {
+   "name": "station",
+   "role": "other",
+   "type": "non_negative_int",
+   "default_optional": true
+  }
+ ],
+ "unique": [
+  "result"
+ ]
+}

@@ -16,6 +16,14 @@ repositories {
         forRepository { maven { url = 'https://api.modrinth.com/maven' } }
         filter { includeGroup 'maven.modrinth' }
     }
+    exclusiveContent {
+        forRepository { maven { url = 'https://maven.ryanhcode.dev/releases' } }
+        filter { includeGroup 'dev.ryanhcode.sable-companion' }
+    }
+    exclusiveContent {
+        forRepository { maven { url = 'https://cursemaven.com' } }
+        filter { includeGroup 'curse.maven' }
+    }
     maven { url = 'https://maven.createmod.net' }
     maven { url = 'https://maven.ithundxr.dev/snapshots'; content { includeGroup 'com.tterrag.registrate' } }
     maven { url = 'https://modmaven.dev' }
@@ -43,7 +51,37 @@ neoForge {
     mods { "${mod_id}" { sourceSet sourceSets.main } }
 }
 
+// Mods so para os testes em jogo: nunca entram no jar. gradlew testMods copia todos para run/libs.
+configurations { testMods { transitive = false } }
+
 dependencies {
+    // navios do Create Aeronautics: o Sable traz esta biblioteca junto, entao aqui basta compilar contra ela
+    compileOnly("dev.ryanhcode.sable-companion:sable-companion-common-1.21.1:1.6.0") { transitive = false }
+    compileOnly("maven.modrinth:emi:5sIPA1To") { transitive = false }
+    compileOnly("maven.modrinth:playeranimator:HJZB6bmA") { transitive = false }
+    compileOnly("maven.modrinth:kubejs:GDXCpKlp") { transitive = false }
+    compileOnly("maven.modrinth:rhino:SqkDvOLG") { transitive = false }
+    testMods "maven.modrinth:create:${create_version}"
+    testMods "maven.modrinth:create-aeronautics:demX2roU"
+    testMods "maven.modrinth:sable:vmXpTRHT"
+    testMods "maven.modrinth:emi:5sIPA1To"
+    testMods "maven.modrinth:oritech:tFKESmg1"
+    testMods "maven.modrinth:athena-ctm:dJgL278E"
+    testMods "maven.modrinth:geckolib:k7D9pAsm"
+    testMods "maven.modrinth:architectury-api:xGfBrBzj"
+    testMods "maven.modrinth:powah:1prWLuga"
+    testMods "maven.modrinth:cloth-config:hKRoaPL6"
+    testMods "maven.modrinth:guideme:QeYKsstN"
+    testMods "curse.maven:just-dire-things-1002348:7463040"
+    testMods "maven.modrinth:better-combat:VhIOvcXP"
+    testMods "maven.modrinth:playeranimator:HJZB6bmA"
+    testMods "maven.modrinth:kubejs:GDXCpKlp"
+    testMods "maven.modrinth:rhino:SqkDvOLG"
+    testMods "maven.modrinth:better-advanced-tooltips:uPFbnD32"
+    testMods "dev.ftb.mods:ftb-quests-neoforge:2101.1.42"
+    testMods "dev.ftb.mods:ftb-library-neoforge:2101.1.41"
+    testMods "dev.ftb.mods:ftb-teams-neoforge:2101.1.12"
+
     compileOnly "maven.modrinth:create:${create_version}"
     compileOnly "maven.modrinth:refined-storage:lHHiI26k"
     compileOnly("maven.modrinth:ad-astra:9pnKHdCG") { transitive = false }
@@ -95,6 +133,11 @@ jar { exclude 'dev/exoarmors/devtest/**' }
 tasks.register('deliver', Copy) {
     from jar
     into 'dist'
+}
+
+tasks.register('testMods', Copy) {
+    from configurations.testMods
+    into 'run/libs'
 }
 
 // Baixa os mods de teste sem abrir o jogo.

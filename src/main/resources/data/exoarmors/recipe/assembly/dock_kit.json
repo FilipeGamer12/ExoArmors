@@ -21,6 +21,19 @@
      ]
     },
     {
+     "mod": "oritech",
+     "items": [
+      {
+       "item": "exoarmors:servo_motor",
+       "count": 4
+      },
+      {
+       "item": "oritech:motor",
+       "count": 4
+      }
+     ]
+    },
+    {
      "items": [
       {
        "item": "exoarmors:servo_motor",
@@ -49,6 +62,6 @@
  },
  "energy": 20000,
  "time": 200,
- "order": 18,
+ "order": 26,
  "research": "exoarmors:ion_theory"
 }

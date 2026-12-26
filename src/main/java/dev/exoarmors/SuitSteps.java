@@ -8,13 +8,13 @@ import net.minecraft.world.entity.player.Player;
 /** Passos da armadura, no lugar dos do jogo. Roda dos dois lados: quem anda ouve na hora, os outros pelo servidor. */
 public final class SuitSteps {
     /** Para testes: quantos passos o cliente ja deu. */
-    public static int steps, falls;
+    public static int steps, falls, soaked;
     public static boolean muffled(Player p) { for (EquipmentSlot s : Suit.SLOTS) if (Suit.at(p, s) != null && Modules.of(p.getItemBySlot(s)).on(SuitModule.MUFFLER)) return true; return false; }
-    /** Falso deixa o jogo tocar o passo dele: sem as botas, com o Abafador, camuflado ou na agua. */
+    /** Falso deixa o jogo tocar o passo dele: sem as botas, com o Abafador ou camuflado. */
     public static boolean step(Player p) {
-        SuitType t = Suit.at(p, EquipmentSlot.FEET); if (t == null || p.isInWater() || muffled(p) || Suit.state(p).has(SuitState.CLOAK)) return false;
-        boolean steam = SuitType.like(t, SuitType.MK1), nano = t == SuitType.MK4; if (p.level().isClientSide) steps++;
-        p.level().playSound(p, p.getX(), p.getY(), p.getZ(), steam ? Reg.STEP_STEAM.get() : nano ? Reg.STEP_NANO.get() : Reg.STEP_SERVO.get(), SoundSource.PLAYERS, steam ? .34f : nano ? .26f : .3f, (t.tier == 3 ? 1.15f : 1) * (.96f + p.getRandom().nextFloat() * .08f));
+        SuitType t = Suit.at(p, EquipmentSlot.FEET); if (t == null || muffled(p) || Suit.state(p).has(SuitState.CLOAK)) return false;
+        boolean steam = SuitType.like(t, SuitType.MK1), nano = t == SuitType.MK4, wet = p.isInWater(); if (p.level().isClientSide) { steps++; if (wet) soaked++; } // na agua, o mesmo passo abafado
+        p.level().playSound(p, p.getX(), p.getY(), p.getZ(), steam ? (wet ? Reg.STEP_STEAM_WET : Reg.STEP_STEAM).get() : nano ? (wet ? Reg.STEP_NANO_WET : Reg.STEP_NANO).get() : (wet ? Reg.STEP_SERVO_WET : Reg.STEP_SERVO).get(), SoundSource.PLAYERS, steam ? .34f : nano ? .26f : .3f, (t.tier == 3 ? 1.15f : 1) * (.96f + p.getRandom().nextFloat() * .08f));
         return true;
     }
     /** A pancada do pouso de heroi, em ponto menor. */

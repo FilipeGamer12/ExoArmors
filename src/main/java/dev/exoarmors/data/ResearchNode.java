@@ -20,6 +20,7 @@ public record ResearchNode(Item icon, int x, int y, List<ResourceLocation> paren
                 Codec.intRange(0, Integer.MAX_VALUE).fieldOf("amount").forGetter(Cost::amount)).apply(i, Cost::new));
     }
 
+    ResearchNode with(List<ResourceLocation> up, List<Cost> price) { return new ResearchNode(icon, x, y, up, price, items, energy, features, server); }
     public static final ResourceKey<Registry<ResearchNode>> KEY = ResourceKey.createRegistryKey(ExoArmors.id("research"));
     public static final Codec<ResearchNode> CODEC = RecordCodecBuilder.create(i -> i.group(
             BuiltInRegistries.ITEM.byNameCodec().fieldOf("icon").forGetter(ResearchNode::icon),

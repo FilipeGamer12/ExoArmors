@@ -12,7 +12,7 @@ public final class Awards {
     }
     /** Arvore inteira concluida. */
     public static void research(ServerPlayer p) {
-        if (Research.of(p).unlocked.containsAll(p.registryAccess().registryOrThrow(ResearchNode.KEY).keySet())) give(p, "all_research");
+        if (Research.of(p).unlocked.containsAll(Research.tree(p.registryAccess()).keySet())) give(p, "all_research");
     }
     private Awards() {}
 }

@@ -47,6 +47,15 @@
      ]
     },
     {
+     "mod": "oritech",
+     "items": [
+      {
+       "tag": "c:plates/plastic",
+       "count": 1
+      }
+     ]
+    },
+    {
      "items": [
       {
        "tag": "c:ingots/iron",
@@ -63,6 +72,6 @@
  },
  "energy": 3000,
  "time": 60,
- "order": 9,
+ "order": 13,
  "research": "exoarmors:ion_theory"
 }

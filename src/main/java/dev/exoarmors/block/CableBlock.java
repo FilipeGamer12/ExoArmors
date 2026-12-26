@@ -62,7 +62,7 @@ public class CableBlock extends PipeBlock implements EntityBlock {
     @Override protected void neighborChanged(BlockState s, Level l, BlockPos p, Block b, BlockPos from, boolean moved) { if (!l.isClientSide) refresh(l, p); }
     static void refresh(Level l, BlockPos p) { ExoNet.changed(); BlockState s = l.getBlockState(p); if (!(s.getBlock() instanceof CableBlock)) return; BlockState n = shape(l, p, s); if (n != s) l.setBlock(p, n, 2); }
     @Override protected void onPlace(BlockState s, Level l, BlockPos p, BlockState o, boolean moved) { super.onPlace(s, l, p, o, moved); ExoNet.changed(); }
-    @Override protected void onRemove(BlockState s, Level l, BlockPos p, BlockState n, boolean moved) { if (!s.is(n.getBlock()) && !l.isClientSide && l.getBlockEntity(p) instanceof CableBlockEntity c && c.look != null) popResource(l, p, FacadeBlock.item(c.look)); super.onRemove(s, l, p, n, moved); ExoNet.changed(); }
+    @Override protected void onRemove(BlockState s, Level l, BlockPos p, BlockState n, boolean moved) { if (!moved && !s.is(n.getBlock()) && !l.isClientSide && l.getBlockEntity(p) instanceof CableBlockEntity c && c.look != null) popResource(l, p, FacadeBlock.item(c.look)); super.onRemove(s, l, p, n, moved); ExoNet.changed(); }
     @Override protected boolean isPathfindable(BlockState s, PathComputationType t) { return false; }
 
     // ------------------------------------------------------------------ chave

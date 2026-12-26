@@ -23,7 +23,7 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 public final class Net {
-    public enum Key { FLIGHT, BOOST, PRIMARY, SECONDARY, NIGHT_VISION, MINING, SHIELD, CALL, STEAM_JUMP, BEAM, TOOLS, CLOAK, SHIFT, DOME, REACTOR, CALL_MENU, THERMAL, SUIT_UP, SUIT_OFF, MARK }
+    public enum Key { FLIGHT, BOOST, PRIMARY, SECONDARY, NIGHT_VISION, MINING, SHIELD, CALL, STEAM_JUMP, BEAM, TOOLS, CLOAK, SHIFT, DOME, REACTOR, CALL_MENU, THERMAL, SUIT_UP, SUIT_OFF, MARK, ZIPLINE, LAMP, HARPOON, SONAR }
 
     private static <T extends CustomPacketPayload> CustomPacketPayload.Type<T> type(String n) { return new CustomPacketPayload.Type<>(ExoArmors.id(n)); }
 
@@ -195,9 +195,13 @@ public final class Net {
         public Type<Blips> type() { return TYPE; }
     }
     /** Destinos da navegacao. kind: 0 doca, 1 cama, 2 ultima morte, 3 salto espacial, 4 ponto marcado. */
-    public record Place(int kind, String name, GlobalPos pos, int icon, int color) {
+    /** at: o lugar no mundo quando a lista foi feita; so difere de pos nas maquinas de um navio. */
+    public record Place(int kind, String name, GlobalPos pos, int icon, int color, BlockPos at) {
+        public Place(int kind, String name, GlobalPos pos, int icon, int color) { this(kind, name, pos, icon, color, pos.pos()); }
         public Place(int kind, String name, GlobalPos pos) { this(kind, name, pos, 0, 0xFFD27A); }
-        static final StreamCodec<RegistryFriendlyByteBuf, Place> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Place::kind, ByteBufCodecs.stringUtf8(64), Place::name, GlobalPos.STREAM_CODEC, Place::pos, ByteBufCodecs.VAR_INT, Place::icon, ByteBufCodecs.INT, Place::color, Place::new);
+        /** Para onde ir agora: acompanha o navio enquanto ele estiver a vista. */
+        public net.minecraft.world.phys.Vec3 spot(net.minecraft.world.level.Level l) { return !dev.exoarmors.compat.Ships.aboard(l, pos.pos()) || dev.exoarmors.compat.Ships.away(l, pos.pos()) ? at.getBottomCenter() : dev.exoarmors.compat.Ships.real(l, pos.pos().getBottomCenter()); }
+        static final StreamCodec<RegistryFriendlyByteBuf, Place> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Place::kind, ByteBufCodecs.stringUtf8(64), Place::name, GlobalPos.STREAM_CODEC, Place::pos, ByteBufCodecs.VAR_INT, Place::icon, ByteBufCodecs.INT, Place::color, BlockPos.STREAM_CODEC, Place::at, Place::new);
     }
     /** O Jervis manda o piloto automatico tirar o jogador dali; vazio = para cima. */
     public record Flee(Optional<GlobalPos> to) implements CustomPacketPayload {
@@ -227,6 +231,24 @@ public final class Net {
         public static final Type<ServerDo> TYPE = Net.type("server_do");
         static final StreamCodec<RegistryFriendlyByteBuf, ServerDo> CODEC = StreamCodec.composite(BlockPos.STREAM_CODEC, ServerDo::pos, ByteBufCodecs.INT, ServerDo::fn, ServerDo::new);
         public Type<ServerDo> type() { return TYPE; }
+    }
+    /** Ar ja gasto e o limite, em ticks; limite -1 nunca acaba. */
+    public record Air(int used, int max) implements CustomPacketPayload {
+        public static final Type<Air> TYPE = Net.type("air");
+        static final StreamCodec<RegistryFriendlyByteBuf, Air> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Air::used, ByteBufCodecs.INT, Air::max, Air::new);
+        public Type<Air> type() { return TYPE; }
+    }
+    /** Segurou o cabo da tirolesa, ou o soltou. */
+    public record Zip(int entity, boolean on) implements CustomPacketPayload {
+        public static final Type<Zip> TYPE = Net.type("zip");
+        static final StreamCodec<RegistryFriendlyByteBuf, Zip> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Zip::entity, ByteBufCodecs.BOOL, Zip::on, Zip::new);
+        public Type<Zip> type() { return TYPE; }
+    }
+    /** Pedido de obra da Operaria: modo, os dois cantos, ao colar quantos quartos de volta, e se quebra o que estiver no caminho. */
+    public record Build(int mode, BlockPos a, BlockPos b, int turns, boolean clear) implements CustomPacketPayload {
+        public static final Type<Build> TYPE = Net.type("build");
+        static final StreamCodec<RegistryFriendlyByteBuf, Build> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Build::mode, BlockPos.STREAM_CODEC, Build::a, BlockPos.STREAM_CODEC, Build::b, ByteBufCodecs.VAR_INT, Build::turns, ByteBufCodecs.BOOL, Build::clear, Build::new);
+        public Type<Build> type() { return TYPE; }
     }
     /** Energia enchendo os Cabos Exo do caminho (power, 0 a 1), ou um item passando por eles. */
     public record Pulse(List<BlockPos> path, float power, ItemStack item) implements CustomPacketPayload {
@@ -270,7 +292,7 @@ public final class Net {
         r.playToClient(Gain.TYPE, Gain.CODEC, (p, c) -> client.gain(p));
         r.playToServer(ServerDo.TYPE, ServerDo.CODEC, (p, c) -> { if (c.player() instanceof ServerPlayer sp && sp.distanceToSqr(p.pos.getCenter()) < 100 && sp.level().isLoaded(p.pos) && sp.level().getBlockEntity(p.pos) instanceof ServerBlockEntity k && k.owner.allows(sp)) { if (p.fn == ServerDo.BOOST || p.fn == ServerDo.UNBOOST) k.boost(sp, p.fn == ServerDo.BOOST); else if (p.fn >= 0) k.unlock(sp, p.fn); PacketDistributor.sendToPlayer(sp, k.panel(sp)); } });
         r.playToClient(ServerView.TYPE, ServerView.CODEC, (p, c) -> client.server(p)); r.playToClient(Pulse.TYPE, Pulse.CODEC, (p, c) -> client.pulse(p));
-        r.playToServer(Scan.TYPE, Scan.CODEC, Net::scan);
+        r.playToServer(Scan.TYPE, Scan.CODEC, Net::scan); r.playToClient(Air.TYPE, Air.CODEC, (p, c) -> { SuitState s = c.player().getData(Reg.SUIT_STATE); s.air = p.used; s.airMax = p.max; }); r.playToServer(Zip.TYPE, Zip.CODEC, (p, c) -> { if (c.player() instanceof ServerPlayer sp) dev.exoarmors.entity.ZiplineEntity.hold(sp, p.entity, p.on); }); r.playToServer(Build.TYPE, Build.CODEC, (p, c) -> { if (c.player() instanceof ServerPlayer sp) Hive.ask(sp, p.mode, p.a, p.b, p.turns, p.clear); });
         r.playToClient(DataSync.TYPE, DataSync.CODEC, (p, c) -> c.player().setData(Reg.PLAYER_DATA, p.data));
         r.playToClient(StateSync.TYPE, StateSync.CODEC, (p, c) -> client.state(p));
         r.playToClient(Supply.TYPE, Supply.CODEC, (p, c) -> client.supply(p));
@@ -289,7 +311,7 @@ public final class Net {
             return;
         }
         ServerLevel l = p.serverLevel();
-        if (!l.isLoaded(s.pos) || s.pos.getCenter().distanceTo(p.position()) > range) return;
+        if (!l.isLoaded(s.pos) || dev.exoarmors.compat.Ships.distanceSqr(l, s.pos, p.position()) > range * range) return;
         var state = l.getBlockState(s.pos);
         if (state.isAir()) return;
         ResourceLocation id = BuiltInRegistries.BLOCK.getKey(state.getBlock());
@@ -314,8 +336,8 @@ public final class Net {
     /** Envia so os itens que alguma montagem ou pesquisa usa, para o pacote ficar pequeno mesmo com redes enormes. */
     public static void sendSupply(ServerPlayer p, BenchBlockEntity be) {
         Set<Item> used = new HashSet<>();
-        p.level().getRecipeManager().getAllRecipesFor(Reg.ASSEMBLY.get()).forEach(h -> h.value().ingredients().forEach(i -> add(used, i.ingredient())));
-        p.registryAccess().registryOrThrow(ResearchNode.KEY).forEach(n -> n.items().forEach(i -> add(used, i.ingredient())));
+        dev.exoarmors.data.AssemblyRecipe.all(p.level()).forEach(h -> h.value().ingredients().forEach(i -> add(used, i.ingredient())));
+        dev.exoarmors.data.Research.tree(p.registryAccess()).values().forEach(n -> n.items().forEach(i -> add(used, i.ingredient())));
         Map<Item, Integer> all = be.supply(p), out = new HashMap<>();
         for (Item i : used) { int n = all.getOrDefault(i, 0); if (n > 0) out.put(i, n); }
         PacketDistributor.sendToPlayer(p, new Supply(out, be.queue(), List.copyOf(be.craftable(p, used))));

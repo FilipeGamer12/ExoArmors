@@ -67,12 +67,12 @@ public final class Renderers {
 
     /** MK1 parada, aberta. */
     static final class OpenSuit extends EntityRenderer<OpenSuitEntity> {
-        private final net.minecraft.client.model.geom.ModelPart suit;
-        OpenSuit(EntityRendererProvider.Context c) { super(c); suit = c.bakeLayer(RackModel.OPEN); shadowRadius = .5f; }
+        private final RackModel.Shell suit, mole;
+        OpenSuit(EntityRendererProvider.Context c) { super(c); suit = RackModel.Shell.of(c.bakeLayer(RackModel.OPEN), "mk1"); mole = RackModel.Shell.of(c.bakeLayer(RackModel.OPEN_MOLE), "mk15"); shadowRadius = .5f; }
         @Override public ResourceLocation getTextureLocation(OpenSuitEntity e) { return TextureAtlas.LOCATION_BLOCKS; }
         @Override public void render(OpenSuitEntity e, float yaw, float pt, PoseStack ps, MultiBufferSource buf, int light) {
-            super.render(e, yaw, pt, ps, buf, light); float k = e.shake(pt); ps.pushPose(); ps.mulPose(Axis.YP.rotationDegrees(180 - e.getYRot())); if (k > 0) ps.mulPose(Axis.ZP.rotationDegrees(Mth.sin(k * 2.2f) * k * .5f)); ps.scale(-RackModel.K, -RackModel.K, RackModel.K); ps.translate(0, -1.501, 0);
-            RackModel.shells(suit, e::has, e.open(pt), ps, buf, light); ps.popPose();
+            super.render(e, yaw, pt, ps, buf, light); float k = e.shake(pt); ps.pushPose(); ps.mulPose(Axis.YP.rotationDegrees(180 - Mth.rotLerp(pt, e.yRotO, e.getYRot()))); if (k > 0) ps.mulPose(Axis.ZP.rotationDegrees(Mth.sin(k * 2.2f) * k * .5f)); ps.scale(-RackModel.K, -RackModel.K, RackModel.K); ps.translate(0, -1.501, 0);
+            RackModel.shells(e.mole() ? mole : suit, e::has, e.open(pt), ps, buf, light); ps.popPose();
         }
     }
 

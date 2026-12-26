@@ -42,7 +42,7 @@ public final class CaseServer {
     /** A primeira que pode ser vestida agora, ou nulo. */
     private static Held usable(ServerPlayer p, boolean power) { for (Held h : cases(p)) if (why(h.stack) == null && !(power && NanoCoreItem.energy(h.stack, false) <= 0)) return h; return null; }
     /** Por que esta maleta nao abre: falta peca ou esta quebrada demais. */
-    private static String why(ItemStack c) { NanoStore s = NanoStore.of(c); if (s.count() < 4) return "case_missing"; for (int i = 0; i < 4; i++) if (spent(s.peek(i))) return "case_broken"; return null; }
+    private static String why(ItemStack c) { if (!SuitType.MK25.enabled()) return "suit_disabled"; NanoStore s = NanoStore.of(c); if (s.count() < 4) return "case_missing"; for (int i = 0; i < 4; i++) if (spent(s.peek(i))) return "case_broken"; return null; }
     /** No limite: as pecas nunca somem, mas a armadura se fecha ate ser consertada. */
     public static boolean spent(ItemStack s) { return s.isDamageableItem() && s.getDamageValue() >= s.getMaxDamage() - 1; }
     public static boolean worn(LivingEntity p) { for (EquipmentSlot s : Suit.SLOTS) if (Suit.at(p, s) == SuitType.MK25) return true; return false; }

@@ -34,7 +34,7 @@ public interface WirelessNet {
         /** Mesma regra do terminal: precisa estar no alcance de um ponto de acesso ligado. */
         private static boolean near(appeng.api.networking.IGrid g, Player p) {
             for (var c : g.getMachineClasses()) if (appeng.api.implementations.blockentities.IWirelessAccessPoint.class.isAssignableFrom(c)) for (Object o : g.getMachines(c)) {
-                var a = (appeng.api.implementations.blockentities.IWirelessAccessPoint) o; var at = a.getLocation(); if (a.isActive() && at.getLevel() == p.level() && at.getPos().distToCenterSqr(p.position()) <= a.getRange() * a.getRange()) return true;
+                var a = (appeng.api.implementations.blockentities.IWirelessAccessPoint) o; var at = a.getLocation(); if (a.isActive() && at.getLevel() == p.level() && Ships.distanceSqr(at.getLevel(), at.getPos(), p.position()) <= a.getRange() * a.getRange()) return true;
             }
             return false;
         }

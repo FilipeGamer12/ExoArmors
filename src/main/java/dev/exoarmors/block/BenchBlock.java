@@ -53,7 +53,7 @@ public class BenchBlock extends MachineBlock {
         return super.playerWillDestroy(l, p, s, pl);
     }
     @Override protected void onRemove(BlockState s, Level l, BlockPos p, BlockState n, boolean moved) {
-        boolean gone = !s.is(n.getBlock()), pair = gone && !l.isClientSide && whole(l, p, s);
+        boolean gone = !s.is(n.getBlock()), pair = gone && !l.isClientSide && whole(l, p, s); if (gone && moved) { super.onRemove(s, l, p, n, true); Moved.orphans(l, p, 0); return; }
         if (gone && l.getBlockEntity(p) instanceof BenchBlockEntity b) b.empty().forEach(i -> popResource(l, p, i));
         super.onRemove(s, l, p, n, moved);
         if (!pair) return;

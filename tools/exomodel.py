@@ -30,7 +30,7 @@ class Model:
     def __init__(self, name, mats, tints=None, roots=None, second=()):
         # tints: cores padrao das zonas pintaveis (cor 1, cor 2, luz); second: cores de detalhe que contam como cor 2
         self.name, self.mats, self.parts, self.tints, self.second = name, mats, {}, tints, second
-        self.split = bool(roots) and name != 'mk1_open'
+        self.split = bool(roots) and not name.endswith('_open')
         for n, pv in (roots or dict(head=(0,0,0), body=(0,0,0), right_arm=(-5,2,0), left_arm=(5,2,0),
                           right_leg=(-1.9,12,0), left_leg=(1.9,12,0))).items():
             self.part(n, None, pv)

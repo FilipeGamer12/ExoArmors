@@ -13,9 +13,15 @@ public final class Steam {
     public static final int CREAM = 0xEADAB2, AMBER = 0xFFB45A, DIM = 0xB09468, INK = 0x342418;
     public static final int[] PLATE = {0, 0, 48, 48, 8}, BOARD = {50, 0, 64, 64, 16}, PAPER = {116, 0, 48, 48, 6}, WELL = {212, 30, 24, 24, 4}, ENAMEL = {116, 50, 48, 16, 5}, BUTTON = {0, 50, 24, 16, 4}, HOT = {26, 50, 24, 16, 4};
 
+    /** No HUD, os recortes seguidos vao num envio so. */
+    private static final net.minecraft.client.renderer.RenderType SHEET = net.minecraft.client.renderer.RenderType.create("exoarmors_steam", com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_TEX_COLOR, com.mojang.blaze3d.vertex.VertexFormat.Mode.QUADS, 8192, false, false, net.minecraft.client.renderer.RenderType.CompositeState.builder().setShaderState(new net.minecraft.client.renderer.RenderStateShard.ShaderStateShard(net.minecraft.client.renderer.GameRenderer::getPositionTexColorShader)).setTextureState(new net.minecraft.client.renderer.RenderStateShard.TextureStateShard(TEX, true, false)).setTransparencyState(net.minecraft.client.renderer.RenderStateShard.TRANSLUCENT_TRANSPARENCY).setDepthTestState(net.minecraft.client.renderer.RenderStateShard.LEQUAL_DEPTH_TEST).createCompositeState(false));
     /** Recorte da folha, com transparencia. */
     private static void cut(GuiGraphics g, float x, float y, float w, float h, float u, float v, float uw, float vh, float a) {
         if (w <= 0 || h <= 0) return;
+        if (Hud.together) { // mesma conta do jogo: folha de 1024 por 512, quatro pixels por pixel de tela
+            var b = g.bufferSource().getBuffer(SHEET); var m = g.pose().last().pose(); int c = (int) (255 * Mth.clamp(a, 0, 1)) << 24 | 0xFFFFFF; float u0 = u * 4 / 1024, u1 = (u * 4 + Math.round(uw * 4)) / 1024, v0 = v * 4 / 512, v1 = (v * 4 + Math.round(vh * 4)) / 512;
+            b.addVertex(m, x, y, 0).setUv(u0, v0).setColor(c); b.addVertex(m, x, y + h, 0).setUv(u0, v1).setColor(c); b.addVertex(m, x + w, y + h, 0).setUv(u1, v1).setColor(c); b.addVertex(m, x + w, y, 0).setUv(u1, v0).setColor(c); return;
+        }
         g.pose().pushPose(); g.pose().translate(x, y, 0); g.pose().scale(w / 64, h / 64, 1);
         g.flush(); RenderSystem.enableBlend(); RenderSystem.defaultBlendFunc(); RenderSystem.setShaderColor(1, 1, 1, a);
         g.blit(TEX, 0, 0, 64, 64, u * 4, v * 4, Math.round(uw * 4), Math.round(vh * 4), 1024, 512);

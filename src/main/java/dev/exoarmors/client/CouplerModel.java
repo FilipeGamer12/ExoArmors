@@ -16,11 +16,11 @@ import net.minecraft.world.phys.Vec3;
 final class CouplerModel {
     private static final RenderType TYPE = RenderType.entityCutout(TextureAtlas.LOCATION_BLOCKS);
 
-    static void render(PoseStack ps, MultiBufferSource.BufferSource buf, Level l, List<BlockPos> ports, Vec3 cam) {
+    static void render(PoseStack ps, MultiBufferSource.BufferSource buf, Level l, List<BlockPos> ports, Vec3 cam, float pt) {
         boolean any = false;
         for (BlockPos p : ports) {
-            if (p.distToCenterSqr(cam) > 64 * 64 || !l.isLoaded(p)) continue;
-            any = true; ps.pushPose(); ps.translate(p.getX() - cam.x, p.getY() - cam.y, p.getZ() - cam.z); ps.scale(1 / 16f, 1 / 16f, 1 / 16f);
+            if (dev.exoarmors.compat.Ships.distanceSqr(l, p, cam) > 64 * 64 || !l.isLoaded(p)) continue;
+            any = true; ps.pushPose(); Pulses.put(ps, l, p, cam, pt); ps.scale(1 / 16f, 1 / 16f, 1 / 16f);
             draw(ps, buf.getBuffer(TYPE), l, p); ps.popPose();
         }
         if (any) buf.endBatch(TYPE);

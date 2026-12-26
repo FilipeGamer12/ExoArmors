@@ -20,7 +20,7 @@ final class OtherFlight {
     private static final TagKey<Item> JETPACKS = TagKey.create(Registries.ITEM, ExoArmors.id("jetpacks"));
     private static boolean jetpack(ItemStack s) { return !s.isEmpty() && (s.is(JETPACKS) || BuiltInRegistries.ITEM.getKey(s.getItem()).getPath().contains("jetpack")); }
     static ItemStack pack(LocalPlayer p) { ItemStack c = p.getItemBySlot(EquipmentSlot.CHEST); if (jetpack(c)) return c; ItemStack[] f = {ItemStack.EMPTY}; CuriosBridge.each(p, OtherFlight::jetpack, (s, q) -> f[0] = s); return f[0]; }
-    static int kind(LocalPlayer p) { return SuitType.like(Suit.core(p), SuitType.MK1) ? WALK : Suit.canFly(p) ? NONE : p.mayFly() ? WINGS : !pack(p).isEmpty() ? JETPACK : NONE; }
+    static int kind(LocalPlayer p) { return SuitType.like(Suit.core(p), SuitType.MK1) || Suit.core(p) == SuitType.MK26 ? WALK : Suit.canFly(p) ? NONE : p.mayFly() ? WINGS : !pack(p).isEmpty() ? JETPACK : NONE; }
 
     // ------------------------------------------------------------------ teclas
     private static boolean held; private static int still, low;

@@ -1,5 +1,7 @@
 package dev.exoarmors.entity;
 
+import dev.exoarmors.compat.Ships;
+import net.minecraft.core.BlockPos;
 import dev.exoarmors.*;
 import dev.exoarmors.block.*;
 import dev.exoarmors.data.SuitState;
@@ -24,11 +26,17 @@ public class OpenSuitEntity extends Entity {
     private static final EntityDataAccessor<Integer> PIECES = SynchedEntityData.defineId(OpenSuitEntity.class, EntityDataSerializers.INT), MODE = SynchedEntityData.defineId(OpenSuitEntity.class, EntityDataSerializers.INT), SHAKE = SynchedEntityData.defineId(OpenSuitEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Long> BEGUN = SynchedEntityData.defineId(OpenSuitEntity.class, EntityDataSerializers.LONG);
     private static final EntityDataAccessor<Optional<UUID>> WEARER = SynchedEntityData.defineId(OpenSuitEntity.class, EntityDataSerializers.OPTIONAL_UUID);
+    /** Presa ao conves de um navio: um bloco dele, a distancia ate esse bloco e para onde ela olha, tudo nas coordenadas do navio. Vazio em terra. */
+    private static final EntityDataAccessor<Optional<BlockPos>> DECK = SynchedEntityData.defineId(OpenSuitEntity.class, EntityDataSerializers.OPTIONAL_BLOCK_POS);
+    private static final EntityDataAccessor<org.joml.Vector3f> SPOT = SynchedEntityData.defineId(OpenSuitEntity.class, EntityDataSerializers.VECTOR3);
+    private static final EntityDataAccessor<Float> HEADING = SynchedEntityData.defineId(OpenSuitEntity.class, EntityDataSerializers.FLOAT);
     public static final int OPEN = 0, OPENING = 1, CLOSING = 2, OPEN_END = 26, CLOSE_END = 28;
     private final ItemStack[] items = {ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY}; private float damage;
     public OpenSuitEntity(EntityType<?> t, Level l) { super(t, l); }
-    @Override protected void defineSynchedData(SynchedEntityData.Builder b) { b.define(PIECES, 0); b.define(MODE, OPEN); b.define(SHAKE, 0); b.define(BEGUN, 0L); b.define(WEARER, Optional.empty()); }
+    @Override protected void defineSynchedData(SynchedEntityData.Builder b) { b.define(PIECES, 0); b.define(MODE, OPEN); b.define(SHAKE, 0); b.define(BEGUN, 0L); b.define(WEARER, Optional.empty()); b.define(DECK, Optional.empty()); b.define(SPOT, new org.joml.Vector3f()); b.define(HEADING, 0f); }
     public boolean has(int i) { return (entityData.get(PIECES) & 1 << i) != 0; }
+    /** Qual armadura esta aberta aqui. */
+    public boolean mole() { return has(4); }
     public int mode() { return entityData.get(MODE); }
     public UUID wearer() { return entityData.get(WEARER).orElse(null); }
     public float shake(float pt) { return Math.max(0, entityData.get(SHAKE) - pt); }
@@ -43,22 +51,41 @@ public class OpenSuitEntity extends Entity {
     /** Tecla de chamar com a MK1: ela abre onde esta e o jogador sai pela frente. Falso se ele nao veste uma. */
     public static boolean leave(ServerPlayer p) {
         if (!worn(p)) return false;
-        if (p.level().getBlockEntity(p.blockPosition()) instanceof RackBlockEntity r && r.over(p)) { r.use(p); return true; } // em cima da Doca MK1, guarda nela
+        if (p.level().getBlockEntity(Ships.block(p)) instanceof RackBlockEntity r && r.over(p)) { r.use(p); return true; } // em cima da Doca MK1, guarda nela
         if (!p.onGround() || p.isPassenger()) { tell(p, "mk1_ground"); return true; }
         OpenSuitEntity e = new OpenSuitEntity(Reg.OPEN_SUIT.get(), p.level()); e.moveTo(p.getX(), p.getY(), p.getZ(), p.getYRot(), 0); int n = 0;
-        for (int i = 0; i < 4; i++) if (SuitType.like(Suit.at(p, Suit.SLOTS[i]), SuitType.MK1)) { e.items[i] = p.getItemBySlot(Suit.SLOTS[i]).copy(); p.setItemSlot(Suit.SLOTS[i], ItemStack.EMPTY); n |= 1 << i; }
+        for (int i = 0; i < 4; i++) if (SuitType.like(Suit.at(p, Suit.SLOTS[i]), SuitType.MK1)) { e.items[i] = p.getItemBySlot(Suit.SLOTS[i]).copy(); p.setItemSlot(Suit.SLOTS[i], ItemStack.EMPTY); n |= 1 << i | mole(e.items[i]); }
         e.entityData.set(PIECES, n); SuitServer.ground(p); e.mode(OPENING, p); e.hold(p); p.level().addFreshEntity(e); SuitSteps.hinge(p.level(), e.getX(), e.getY() + 1, e.getZ(), false); return true;
     }
     @Override public InteractionResult interact(Player pl, InteractionHand h) {
         if (!(pl instanceof ServerPlayer p)) return InteractionResult.SUCCESS; if (mode() != OPEN || !p.isAlive() || Suit.state(p).has(SuitState.DOCKED)) return InteractionResult.PASS;
-        if (Suit.wearing(p)) { tell(p, "already_worn"); return InteractionResult.CONSUME; }
-        p.stopRiding(); mode(CLOSING, p); hold(p); SuitSteps.hinge(level(), getX(), getY() + 1, getZ(), false); return InteractionResult.CONSUME;
+        if (Suit.wearing(p)) { tell(p, "already_worn"); return InteractionResult.CONSUME; } if (Suit.type(items[1].isEmpty() ? Arrays.stream(items).filter(i -> !i.isEmpty()).findFirst().orElse(ItemStack.EMPTY) : items[1]) instanceof SuitType k && !k.enabled()) { tell(p, "suit_disabled"); return InteractionResult.CONSUME; }
+        p.stopRiding(); mode(CLOSING, p); hold(p, true); SuitSteps.hinge(level(), getX(), getY() + 1, getZ(), false); return InteractionResult.CONSUME;
     }
-    private void hold(ServerPlayer p) { SuitState s = Suit.state(p); s.dockTicks = 3; p.resetFallDistance(); p.setDeltaMovement(Vec3.ZERO); if (s.set(SuitState.DOCKED | SuitState.RACK, true)) Net.syncState(p); if (p.position().distanceToSqr(position()) > .01) SuitServer.place(p, position()); }
+    private void hold(ServerPlayer p) { hold(p, false); }
+    private void hold(ServerPlayer p, boolean force) { SuitState s = Suit.state(p); s.dockTicks = 3; p.resetFallDistance(); p.setDeltaMovement(Vec3.ZERO); if (s.set(SuitState.DOCKED | SuitState.RACK, true)) Net.syncState(p); if (p.position().distanceToSqr(position()) > (force ? .01 : Ships.slack(p, .01))) SuitServer.place(p, position()); }
     private void free(ServerPlayer p) { if (p != null && Suit.state(p).set(SuitState.DOCKED | SuitState.RACK, false)) Net.syncState(p); }
 
+    // No cliente ela so vai aonde o servidor manda. Simular dos dois lados a fazia tremer em cima de um navio, que so carrega sozinho os seres vivos e os itens soltos.
+    private Vec3 goal = Vec3.ZERO; private int steps;
+    @Override public void lerpTo(double x, double y, double z, float yaw, float pitch, int n) { if (entityData.get(DECK).isPresent()) return; goal = new Vec3(x, y, z); steps = n; setYRot(yaw); }
+    /** Servidor: anota em que ponto do conves ela esta. */
+    private void board() {
+        BlockPos on = Ships.block(this), home = entityData.get(DECK).orElse(null); if (!Ships.aboard(level(), on)) { if (home != null) entityData.set(DECK, Optional.empty()); return; }
+        if (home == null || home.distManhattan(on) > 16) { entityData.set(DECK, Optional.of(home = on.immutable())); entityData.set(HEADING, Ships.heading(level(), home, getYRot())); }
+        Vec3 v = Ships.inside(level(), home, position()).subtract(Vec3.atLowerCornerOf(home)); var f = new org.joml.Vector3f((float) v.x, (float) v.y, (float) v.z); if (f.distanceSquared(entityData.get(SPOT)) > 1e-6f) entityData.set(SPOT, f); face(home);
+    }
+    /** Cliente: fica nesse ponto, ou desliza ate onde o servidor a pos. */
+    private void ride() {
+        BlockPos home = entityData.get(DECK).orElse(null); if (home == null || Ships.away(level(), home)) { if (steps > 0) setPos(position().lerp(goal, 1d / steps--)); return; }
+        var f = entityData.get(SPOT); steps = 0; setPos(Ships.real(level(), Vec3.atLowerCornerOf(home).add(f.x, f.y, f.z))); face(home);
+    }
+    /** Para onde ela olha agora, sem esperar o proximo tick dela. */
+    public float facing() { BlockPos home = entityData.get(DECK).orElse(null); return home == null || Ships.away(level(), home) ? getYRot() : Ships.yaw(level(), home, entityData.get(HEADING)); }
+    /** Gira com o navio. */
+    private void face(BlockPos home) { setYRot(getYRot() + Mth.wrapDegrees(Ships.yaw(level(), home, entityData.get(HEADING)) - getYRot())); }
     @Override public void tick() {
-        super.tick(); if (!onGround()) setDeltaMovement(getDeltaMovement().add(0, -.04, 0)); move(MoverType.SELF, getDeltaMovement()); setDeltaMovement(getDeltaMovement().multiply(.6, .98, .6)); if (level().isClientSide) return;
+        super.tick(); if (level().isClientSide) { ride(); return; } applyGravity(); move(MoverType.SELF, getDeltaMovement()); setDeltaMovement(getDeltaMovement().multiply(.6, .98, .6)); board();
         if (damage > 0) damage = Math.max(0, damage - .1f); if (entityData.get(SHAKE) > 0) entityData.set(SHAKE, entityData.get(SHAKE) - 1); if (mode() == OPEN) return;
         ServerPlayer p = wearer() == null ? null : (ServerPlayer) level().getPlayerByUUID(wearer()); int t = (int) (level().getGameTime() - entityData.get(BEGUN));
         if (p == null || !p.isAlive() || p.isSpectator() || t < 0 || p.distanceToSqr(this) > 16) { free(p); mode(OPEN, null); return; }
@@ -79,5 +106,6 @@ public class OpenSuitEntity extends Entity {
     @Override public boolean isPickable() { return !isRemoved(); }
     @Override protected double getDefaultGravity() { return .04; }
     @Override protected void addAdditionalSaveData(CompoundTag t) { ListTag l = new ListTag(); for (ItemStack i : items) l.add(i.saveOptional(registryAccess())); t.put("Items", l); }
-    @Override protected void readAdditionalSaveData(CompoundTag t) { ListTag l = t.getList("Items", Tag.TAG_COMPOUND); int n = 0; for (int i = 0; i < Math.min(4, l.size()); i++) { items[i] = ItemStack.parseOptional(registryAccess(), l.getCompound(i)); if (!items[i].isEmpty()) n |= 1 << i; } entityData.set(PIECES, n); }
+    @Override protected void readAdditionalSaveData(CompoundTag t) { ListTag l = t.getList("Items", Tag.TAG_COMPOUND); int n = 0; for (int i = 0; i < Math.min(4, l.size()); i++) { items[i] = ItemStack.parseOptional(registryAccess(), l.getCompound(i)); if (!items[i].isEmpty()) n |= 1 << i | mole(items[i]); } entityData.set(PIECES, n); }
+    private static int mole(ItemStack s) { return Suit.type(s) == SuitType.MK15 ? 16 : 0; }
 }

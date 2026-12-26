@@ -1,0 +1,80 @@
+{
+ "type": "exoarmors:assembly",
+ "ingredients": [
+  {
+   "choose": [
+    {
+     "mod": "create",
+     "items": [
+      {
+       "item": "exoarmors:ceramic_plate",
+       "count": 3
+      },
+      {
+       "item": "create:sturdy_sheet",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "mod": "mekanism",
+     "items": [
+      {
+       "item": "exoarmors:ceramic_plate",
+       "count": 3
+      },
+      {
+       "item": "mekanism:hdpe_sheet",
+       "count": 2
+      }
+     ]
+    },
+    {
+     "mod": "immersiveengineering",
+     "items": [
+      {
+       "item": "exoarmors:ceramic_plate",
+       "count": 3
+      },
+      {
+       "tag": "c:plates/aluminum",
+       "count": 2
+      }
+     ]
+    },
+    {
+     "items": [
+      {
+       "item": "exoarmors:ceramic_plate",
+       "count": 5
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "item": "exoarmors:ion_thruster",
+   "count": 1
+  },
+  {
+   "item": "exoarmors:servo_motor",
+   "count": 2
+  },
+  {
+   "item": "exoarmors:ion_circuit",
+   "count": 1
+  },
+  {
+   "item": "minecraft:dried_kelp_block",
+   "count": 4
+  }
+ ],
+ "result": {
+  "id": "exoarmors:mk26_boots",
+  "count": 1
+ },
+ "energy": 32000,
+ "time": 240,
+ "order": 25,
+ "research": "exoarmors:mk26_frame"
+}

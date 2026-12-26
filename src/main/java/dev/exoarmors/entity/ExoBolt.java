@@ -59,7 +59,7 @@ public class ExoBolt extends Projectile {
     private boolean circle(int n) {
         if (!(getOwner() instanceof Player p) || !p.isAlive() || p.level() != level() || Suit.core(p) == null) return false;
         double a = level().getGameTime() * .12 + n * Math.PI * 2 / SWARM; Vec3 eye = p.getEyePosition(), want = p.position().add(Math.cos(a) * 1.9, p.getBbHeight() + .85 + .16 * Math.sin(level().getGameTime() * .09 + n), Math.sin(a) * 1.9);
-        HitResult h = level().clip(new ClipContext(eye, want, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p)); if (h.getType() != HitResult.Type.MISS) want = h.getLocation().lerp(eye, .15); // em lugar apertado, a roda encolhe
+        HitResult h = level().clip(new ClipContext(eye, want, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p)); if (h.getType() != HitResult.Type.MISS) want = dev.exoarmors.compat.Ships.hit(level(), h).lerp(eye, .15); // em lugar apertado, a roda encolhe
         Vec3 d = want.subtract(position()); double far = d.length(), max = far > 24 ? 6 : 1.3 + p.position().distanceTo(new Vec3(p.xOld, p.yOld, p.zOld)); if (far > max) d = d.scale(max / far);
         setDeltaMovement(d); setPos(position().add(d)); ProjectileUtil.rotateTowardsMovement(this, .5f); return true;
     }

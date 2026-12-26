@@ -2,18 +2,21 @@
 
 *This page is also available in [English](README.md).*
 
-Mod de armaduras motorizadas para **Minecraft 1.21.1 (NeoForge)**: quatro trajes com modelo 3D próprio, pesquisa progressiva, docas que vestem você e integração com mods técnicos.
+Mod de armaduras motorizadas para **Minecraft 1.21.1 (NeoForge)**: oito trajes com modelo 3D próprio, pesquisa progressiva, docas que vestem você e integração com mods técnicos. Os textos do jogo estão em português, inglês, espanhol, francês e russo; correções de quem fala esses idiomas são bem-vindas.
 
-![As quatro armaduras: MK1 Ferrolho, MK2 Ranger, MK3 Enxame e MK4 Ultimate](docs/armaduras.png)
+![Todas as armaduras, da esquerda para a direita: MK1 Ferrolho, MK1.5 Toupeira, MK2 Ranger, MK2.5 Suitcase, MK2.6 DeepSea, MK3 Enxame, MK3.6 Operária e MK4 Ultimate](docs/armaduras.png)
 
 ## Armaduras
 
 | | Estilo | Destaques |
 |---|---|---|
 | **MK1 Ferrolho** | latão e vapor | lança-chamas, martelo-pistão, salto a vapor |
+| **MK1.5 Toupeira** | mineradora parruda | especialista em escavar: broca 3x3 que leva o veio inteiro, garra que sobe paredes e estica tirolesas para qualquer jogador, 10 segundos dentro da lava, lanterna no capacete, pulso que marca minérios bem próximos, defesa em dobro debaixo da terra; fraca em combate na superfície |
 | **MK2 Ranger** | traje de piloto | voo, disparos de íons, feixe carregado, scanner |
 | **MK2.5 Suitcase** | leve e frágil | uma MK2 que se dobra numa maleta: veste-se em qualquer lugar, sem doca, inclusive em cavernas e dimensões aonde a MK3 não chega; fecha-se em você se o Jervis notar que você vai morrer |
+| **MK2.6 DeepSea** | mergulhadora | especialista no mar: nado rápido, 30 minutos de ar (sem fim com módulos), visão clara, lanterna, canhão de íons, arpão e sonar, e os guardiões a ignoram; no ar, só um voo baixo de até 15 blocos de altura |
 | **MK3 Enxame** | grafite e neon | seis zangões que caçam sozinhos ou atacam quem você apontar, plasma teleguiado, feixe, escudo; vem voando quando você chama, acima da terra e na mesma dimensão; com o Jervis e a Navegação, também por entradas de cavernas e portais |
+| **MK3.6 Operária** | abelha e canteiro de obras | especialista em construir: quatro abelhas constroem, substituem, copiam, recortam e colam, com prévia ao vivo, usando blocos da sua mochila ou da rede do AE2/Refined Storage; sem arma, mas com um escudo mais forte |
 | **MK4 Ultimate** | nanotecnologia | cabe num item da mochila ou do Curios; a mão vira ferramenta, reatores próprios, camuflagem, resgate automático e forma editável |
 
 Da MK2 em diante, as armaduras são montadas numa **Fábrica Exo** ligada à bancada, e o Jervis mora num **servidor**.
@@ -29,6 +32,7 @@ Tudo começa na **Bancada Exo**, que ocupa 2 blocos: junte dados, pesquise e mon
 ## Recursos
 
 - Docas que vestem, guardam, recarregam e pintam as armaduras
+- Coletor de Dados: um aparelho barato, feito sem pesquisa, que junta os dados da primeira pesquisa enquanto você veste armadura de metal e faz cada armadura render dados 20% mais rápido. Funciona na barra de itens ou no Curios
 - 27 módulos instaláveis, como bateria, ímã, suporte de vida, reatores e salto espacial
 - Jervis, assistente a partir da MK3: rastreia minérios e encantamentos, guia, voa ou, com a MK1, anda até um lugar, vigia, guarda seus itens, avisa dos perigos e chama a armadura quando você precisa
 - Visão térmica a partir da MK3 (na MK2, por módulo) e Carregador sem Fio para itens e blocos em volta
@@ -47,20 +51,25 @@ Tudo começa na **Bancada Exo**, que ocupa 2 blocos: junte dados, pesquise e mon
 - HUD com estilo próprio em cada armadura, editável na tela
 - Segure Shift sobre um item para ver quanta energia ele gasta
 - Cenas do Ponder para as máquinas
-- Quase tudo ajustável na configuração
+- Quase tudo ajustável na configuração, a começar por três níveis de dificuldade prontos, e cada armadura pode ser desligada
 
 ![Doca MK2 pintando uma armadura](docs/doca.jpg)
 
 ## Compatibilidade
 
-Todos opcionais: Create, Mekanism, Applied Energistics 2, Refined Storage, Ender IO, XNet, Timeless and Classics Zero, Immersive Engineering, Ad Astra, JEI, Ponder, FTB Teams, Jade, The One Probe, Curios e Avaritia (Re:Avaritia e AvaritiaNeo).
+Todos opcionais: Create, Create Aeronautics, Mekanism, Applied Energistics 2, Refined Storage, Oritech, Powah, Just Dire Things, Ender IO, XNet, Timeless and Classics Zero, Immersive Engineering, Ad Astra, Better Combat, JEI, EMI, Ponder, KubeJS, FTB Teams, FTB Quests, Jade, The One Probe, Curios e Avaritia (Re:Avaritia e AvaritiaNeo).
 
 - As receitas usam peças dos mods instalados, como placas de latão do Create na MK1.
 - O auto craft do AE2 e do Refined Storage usa a Bancada Exo, e ela encomenda à rede o que faltar.
 - As armaduras são à prova das balas do TaCZ conforme o calibre: MK1 até .45 ACP, MK2 até 5,56, MK3 até .45-70, e na MK4 só foguetes e .50 BMG perfurante ferem.
+- Nos navios do Create Aeronautics, docas, servidores e cabos funcionam a bordo, e a MK3 vai e volta com o navio em movimento.
 - Exoconduto no Ender IO, e Acoplador de Rede em cabos do AE2, do Refined Storage e do XNet.
 - O Jervis também pilota itens de voo de outros mods, como anéis de voo e jetpacks.
 - Com um terminal sem fio na mochila, o Jervis guarda os itens direto na rede.
+
+## Modpacks
+
+Você pode colocar o ExoArmors em qualquer modpack, em qualquer plataforma, sem pedir. Mantenha o jar como foi publicado e não o reenvie como download separado. O [MODPACKS.pt-BR.md](MODPACKS.pt-BR.md) explica a configuração, as receitas com KubeJS, a pesquisa e as missões, e o [pack-exemplo](pack-exemplo/) traz os arquivos prontos.
 
 ## Addons
 

@@ -129,7 +129,6 @@ public final class ModuleServer {
             if (n > 0 && m.ticker != null) m.ticker.tick(p, m, n);
         }
         if (!any) return;
-        if (SuitType.like(Suit.at(p, EquipmentSlot.HEAD), SuitType.MK1) && p.isUnderWater() && level(p, SuitModule.LIFE_SUPPORT) > 0 && Suit.use(p, cost(SuitModule.LIFE_SUPPORT))) p.setAirSupply(p.getMaxAirSupply());
         if (p.isOnFire() && level(p, SuitModule.THERMAL) > 0 && Suit.use(p, cost(SuitModule.THERMAL))) p.clearFire();
         if (level(p, SuitModule.MAGNET) > 0) magnet(p);
         if (p.tickCount % 20 != 0) return;

@@ -26,6 +26,8 @@ public final class PlayerData {
 
     /** Indice 0 = dados de campo; 1..3 = telemetria coletada com a MK correspondente. */
     public final int[] data = new int[4];
+    /** Fracoes de ponto que ainda nao fecharam um inteiro. */
+    final double[] rest = new double[4];
     public final Set<ResourceLocation> unlocked = new LinkedHashSet<>();
     public final Set<ResourceLocation> scanned = new HashSet<>();
     /** A primeira e a usada mais recentemente. */

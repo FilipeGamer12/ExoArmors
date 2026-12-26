@@ -1,12 +1,16 @@
 modLoader="javafml"
 loaderVersion="[4,)"
-license="All Rights Reserved"
+license="All Rights Reserved (free to use in any modpack)"
+issueTrackerURL="https://github.com/FilipeGamer12/ExoArmors/issues"
 
 [[mods]]
 modId="${mod_id}"
 version="${mod_version}"
 displayName="${mod_name}"
-description='''Exoarmaduras originais com pesquisa progressiva, voo, HUD tatico e integracao com mods tecnicos.'''
+authors="FilipeGamer12"
+displayURL="https://github.com/FilipeGamer12/ExoArmors"
+logoFile="exoarmors_logo.png"
+description='''Powered armor from steam to nanotech: docks that suit you up, step-by-step research, flight, an assistant, and integration with tech mods.'''
 
 [[mixins]]
 config="exoarmors.mixins.json"

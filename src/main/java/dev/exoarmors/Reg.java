@@ -79,7 +79,8 @@ public final class Reg {
     public static final Supplier<SoundEvent> LASER_ION = sound("laser_ion"), LASER_PLASMA = sound("laser_plasma"), BEAM_CHARGE = sound("beam_charge"), BEAM_READY = sound("beam_ready"), BEAM_FIRE = sound("beam_fire"),
             SHIELD_UP = sound("shield_up"), SHIELD_DOWN = sound("shield_down"), SHIELD_HIT = sound("shield_hit"), SHIELD_BREAK = sound("shield_break"), NANO = sound("nano"), JERVIS_ON = sound("jervis"), JERVIS_ALERT = sound("jervis_alert"), SHIFT = sound("space_shift"), LOCK = sound("lock"), SERVO_SOUND = sound("servo"), HATCH = sound("hatch"),
             FLIGHT_START = sound("flight_start"), FLIGHT_STOP = sound("flight_stop"), FLIGHT_LOOP = sound("flight_loop"), STEP_STEAM = sound("step_steam"), STEP_SERVO = sound("step_servo"), STEP_NANO = sound("step_nano"), PUNCH = sound("punch_servo"),
-            PUNCH_PISTON = sound("punch_piston"), MK1_BOOT = sound("mk1_boot"), THERMAL_ON = sound("thermal_on"), THERMAL_OFF = sound("thermal_off"), SHIFT_END = sound("shift_end"), DRONE_LOCK = sound("drone_lock");
+            PUNCH_PISTON = sound("punch_piston"), MK1_BOOT = sound("mk1_boot"), THERMAL_ON = sound("thermal_on"), THERMAL_OFF = sound("thermal_off"), SHIFT_END = sound("shift_end"), DRONE_LOCK = sound("drone_lock"), DRILL = sound("drill"), SONAR = sound("sonar"), OVERHEAT = sound("overheat"), VENT = sound("vent"), SEISMIC = sound("seismic"), LAMP = sound("lamp"), TICK = sound("tick"), AIR_LOW = sound("air_low"), STEP_STEAM_WET = sound("step_steam_wet"), STEP_SERVO_WET = sound("step_servo_wet"), STEP_NANO_WET = sound("step_nano_wet"), HARPOON_FIRE = sound("harpoon_fire"), HARPOON_HIT = sound("harpoon_hit"),
+            ZIP_FIRE = sound("zip_fire"), ZIP_HOOK = sound("zip_hook"), ZIP_GRAB = sound("zip_grab"), ZIP_SLIDE = sound("zip_slide"), ZIP_BREAK = sound("zip_break"), BEE_LOOP = sound("bee_loop"), BEE_OUT = sound("bee_out"), BEE_IN = sound("bee_in"), BEE_DROP = sound("bee_drop"), BEE_TAKE = sound("bee_take"), HIVE_COPY = sound("hive_copy");
     private static Supplier<SoundEvent> sound(String n) { return SOUNDS.register(n, () -> SoundEvent.createVariableRangeEvent(ExoArmors.id(n))); }
 
     // ---- Componentes ----
@@ -90,6 +91,7 @@ public final class Reg {
             AI_CHIP = part("ai_chip"), NANO_BRAIN = part("nano_brain"), FUEL_ROD = own("fuel_rod", dev.exoarmors.item.FuelRodItem::new), NANO_KIT = tip("nano_kit"), FAB_KIT = tip("fab_kit"), BOOSTER = own("range_booster", p -> new dev.exoarmors.item.BoosterItem(p.stacksTo(16).rarity(Rarity.RARE)));
     public static final DeferredItem<dev.exoarmors.item.CellItem> COOLANT_CELL = cell("coolant_cell", Reactor.COOLANT, 400), FUEL_CELL = cell("fuel_cell", Reactor.WATER, 25);
     private static DeferredItem<dev.exoarmors.item.CellItem> cell(String n, int size, int rate) { var i = ITEMS.registerItem(n, p -> new dev.exoarmors.item.CellItem(size, rate, p.stacksTo(1))); PARTS.add(i); return i; }
+    public static final DeferredItem<Item> DATA_COLLECTOR = own("data_collector", p -> new dev.exoarmors.item.DataCollectorItem(p.stacksTo(1)));
     public static final DeferredItem<Item> COMMUNICATOR = own("communicator", p -> new dev.exoarmors.item.CommunicatorItem(p.stacksTo(1).rarity(Rarity.RARE)));
     public static final DeferredItem<dev.exoarmors.item.NanoCoreItem> NANO_CORE = ITEMS.registerItem("nano_core", p -> new dev.exoarmors.item.NanoCoreItem(p.stacksTo(1).rarity(Rarity.EPIC).fireResistant()));
     public static final DeferredItem<dev.exoarmors.item.SuitcaseItem> SUITCASE = ITEMS.registerItem("suitcase", p -> new dev.exoarmors.item.SuitcaseItem(p.stacksTo(1).rarity(Rarity.RARE)));
@@ -164,6 +166,9 @@ public final class Reg {
     public static final Supplier<MenuType<GeneratorMenu>> GENERATOR_MENU = MENUS.register("steam_generator", () -> IMenuTypeExtension.create((id, inv, buf) -> new GeneratorMenu(id, inv, buf.readBlockPos())));
 
     public static final Supplier<EntityType<ExoBolt>> BOLT = ENTITIES.register("bolt", () -> EntityType.Builder.<ExoBolt>of(ExoBolt::new, MobCategory.MISC).sized(.35f, .35f).clientTrackingRange(8).updateInterval(2).fireImmune().build("bolt"));
+    public static final Supplier<EntityType<HarpoonEntity>> HARPOON = ENTITIES.register("harpoon", () -> EntityType.Builder.<HarpoonEntity>of(HarpoonEntity::new, MobCategory.MISC).sized(.4f, .4f).clientTrackingRange(8).updateInterval(2).fireImmune().build("harpoon"));
+    public static final Supplier<EntityType<ZiplineEntity>> ZIPLINE = ENTITIES.register("zipline", () -> EntityType.Builder.<ZiplineEntity>of(ZiplineEntity::new, MobCategory.MISC).sized(.6f, 2).clientTrackingRange(10).updateInterval(20).fireImmune().build("zipline"));
+    public static final Supplier<EntityType<BeeEntity>> BEE = ENTITIES.register("bee", () -> EntityType.Builder.<BeeEntity>of(BeeEntity::new, MobCategory.MISC).sized(.4f, .4f).clientTrackingRange(8).updateInterval(1).fireImmune().build("bee"));
     public static final Supplier<EntityType<SuitPieceEntity>> PIECE = ENTITIES.register("suit_piece", () -> EntityType.Builder.<SuitPieceEntity>of(SuitPieceEntity::new, MobCategory.MISC).sized(.6f, .6f).clientTrackingRange(10).updateInterval(1).fireImmune().build("suit_piece"));
 
     public static final Supplier<EntityType<OpenSuitEntity>> OPEN_SUIT = ENTITIES.register("open_suit", () -> EntityType.Builder.<OpenSuitEntity>of(OpenSuitEntity::new, MobCategory.MISC).sized(.9f, 2).clientTrackingRange(8).updateInterval(3).fireImmune().build("open_suit"));
@@ -177,9 +182,9 @@ public final class Reg {
                     out.accept(BENCH.get()); out.accept(SERVER.get()); out.accept(FAB.get()); out.accept(RACK.get()); out.accept(DOCK.get()); out.accept(NANO_DOCK.get()); out.accept(CABLE.get()); out.accept(FACADE.get()); out.accept(GENERATOR.get());
                     PARTS.forEach(i -> out.accept(i.get()));
                     MODULE.forEach((m, i) -> { if (m.available()) out.accept(i.get()); });
-                    out.accept(SUITCASE.get()); out.accept(dev.exoarmors.item.SuitcaseItem.charged()); out.accept(NANO_CORE.get()); out.accept(dev.exoarmors.item.NanoCoreItem.charged()); out.accept(COOLANT_CELL.get().full()); out.accept(FUEL_CELL.get().full());
+                    if (SuitType.MK25.enabled()) { out.accept(SUITCASE.get()); out.accept(dev.exoarmors.item.SuitcaseItem.charged()); } if (SuitType.MK4.enabled()) { out.accept(NANO_CORE.get()); out.accept(dev.exoarmors.item.NanoCoreItem.charged()); } out.accept(COOLANT_CELL.get().full()); out.accept(FUEL_CELL.get().full());
                     for (var a : armor()) {
-                        if (a.get().suit == SuitType.MK4 || a.get().suit == SuitType.MK25) continue; // so existem dentro do nucleo e da maleta
+                        if (a.get().suit == SuitType.MK4 || a.get().suit == SuitType.MK25 || !a.get().suit.enabled()) continue; // so existem dentro do nucleo e da maleta
                         out.accept(a.get());
                         ItemStack s = new ItemStack(a.get()); s.set(ENERGY.get(), a.get().capacity()); out.accept(s);
                     }

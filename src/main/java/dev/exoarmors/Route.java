@@ -38,6 +38,9 @@ public final class Route {
     /** back: do jogador para a doca. */
     public static Way find(ServerPlayer p, GlobalPos dock, boolean back) {
         ServerLevel here = p.serverLevel(), home = p.server.getLevel(dock.dimension()); if (home == null) return new Way("route_portal", false); BlockPos me = BlockPos.containing(p.getEyePosition()), bay = dock.pos().above(2);
+        if (dev.exoarmors.compat.Ships.aboard(home, dock.pos())) { // primeiro ela sai do navio; dali em diante o caminho e o do mundo
+            if (dev.exoarmors.compat.Ships.away(home, dock.pos())) return new Way("ship_away", here != home); if (!scan(home, bay, null, true).out) return new Way("route_blocked", here != home); bay = BlockPos.containing(dev.exoarmors.compat.Ships.real(home, bay));
+        }
         if (here == home) {
             boolean close = me.distSqr(bay) < 64 * 64; Scan a = scan(here, me, close ? bay : null, false); if (a.hit) return new Way(null, a.path, false, false, bay); if (!a.out) return new Way("route_sealed", false);
             return scan(home, bay, null, true).out ? new Way(null, a.path, false, !here.dimensionType().hasCeiling(), bay) : new Way("route_blocked", false);

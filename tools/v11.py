@@ -85,8 +85,8 @@ def files(g):
     w(D/'exoarmors/curios/slots/ear.json', {'order': 45, 'size': 1, 'icon': X+'slot/empty_ear_slot', 'validators': ['curios:tag']}); w(D/'curios/tags/item/ear.json', {'values': [X+'communicator']})
     im = Image.new('RGBA', (16, 16)); d = ImageDraw.Draw(im); d.arc((3, 1, 13, 11), 150, 30, fill=(90, 90, 90, 255)); d.line((3, 7, 5, 12), fill=(90, 90, 90, 255)); d.line((13, 6, 9, 13), fill=(90, 90, 90, 255)); d.arc((4, 10, 9, 15), 0, 180, fill=(90, 90, 90, 255)); d.arc((6, 4, 11, 9), 180, 60, fill=(90, 90, 90, 255)); (A/'textures/slot').mkdir(exist_ok=True); im.save(A/'textures/slot/empty_ear_slot.png')
     menu_icons.sheet(A); worn(g)
-    for s in ('belt', 'charm'): w(D/f'curios/tags/item/{s}.json', {'values': [X+'nano_core']})
-    w(D/'exoarmors/curios/entities/player.json', {'entities': ['player'], 'slots': ['belt', 'ear']})
+    for s in ('belt', 'charm'): w(D/f'curios/tags/item/{s}.json', {'values': [X+'nano_core', X+'data_collector']})
+    w(D/'exoarmors/curios/entities/player.json', {'entities': ['player'], 'slots': ['belt', 'charm', 'ear']})
     w(A/'models/item/nano_tool.json', {'parent': 'minecraft:builtin/entity', 'gui_light': 'side', 'display': {'thirdperson_righthand': {'rotation': [0, -90, 55], 'translation': [0, 4, .5], 'scale': [.85]*3}, 'thirdperson_lefthand': {'rotation': [0, 90, -55], 'translation': [0, 4, .5], 'scale': [.85]*3}, 'firstperson_righthand': {'rotation': [0, -90, 32], 'translation': [.4, 3.2, .3], 'scale': [.52]*3}, 'firstperson_lefthand': {'rotation': [0, 90, -32], 'translation': [.4, 3.2, .3], 'scale': [.52]*3}, 'ground': {'translation': [0, 2, 0], 'scale': [.5]*3}, 'gui': {'scale': [.72]*3}}})
 
 def worn(g):

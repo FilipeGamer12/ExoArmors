@@ -1,5 +1,6 @@
 {
  "values": [
-  "exoarmors:nano_core"
+  "exoarmors:nano_core",
+  "exoarmors:data_collector"
  ]
 }

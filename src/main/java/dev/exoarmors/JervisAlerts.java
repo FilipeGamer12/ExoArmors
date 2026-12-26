@@ -111,7 +111,7 @@ public final class JervisAlerts {
     /** O Jervis pode agir por conta propria para salvar este jogador? */
     static boolean saves(ServerPlayer p) { return (Research.of(p).jervis.alerts & RESCUE) != 0 && JervisServer.on(p); }
     /** Queda que mataria: a armadura chega antes do chao. */
-    static void falling(ServerPlayer p) { if ((Research.of(p).jervis.alerts & RESCUE) == 0 || wears(p) || p.isCreative()) return; HitResult h = p.level().clip(new ClipContext(p.position(), p.position().add(0, -40, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, p)); if (h.getType() != HitResult.Type.MISS && near(p) && p.getHealth() <= p.fallDistance + (p.getY() - h.getLocation().y) - 3) equip(p, Suit.state(p)); }
+    static void falling(ServerPlayer p) { if ((Research.of(p).jervis.alerts & RESCUE) == 0 || wears(p) || p.isCreative()) return; HitResult h = p.level().clip(new ClipContext(p.position(), p.position().add(0, -40, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, p)); if (h.getType() != HitResult.Type.MISS && near(p) && p.getHealth() <= p.fallDistance + (p.getY() - dev.exoarmors.compat.Ships.hit(p.level(), h).y) - 3) equip(p, Suit.state(p)); }
     @SubscribeEvent static void hurt(LivingDamageEvent.Post e) {
         if (!(e.getEntity() instanceof ServerPlayer p) || !p.isAlive() || p.isCreative()) return; int on = Research.of(p).jervis.alerts; if ((on & (RESCUE | FLEE)) == 0 || !near(p)) return; SuitState s = Suit.state(p); float part = p.getHealth() / p.getMaxHealth();
         if ((on & RESCUE) != 0 && (part < .5f || e.getNewDamage() >= p.getHealth())) equip(p, s);
@@ -119,9 +119,9 @@ public final class JervisAlerts {
     }
     /** Para a doca ou cama mais proxima; sem nenhuma por perto, para longe do perigo, pelo alto. */
     private static void flee(ServerPlayer p, SuitState s) {
-        if (s.has(SuitState.CLOAK)) s.set(SuitState.CLOAK, false); if (!s.has(SuitState.SHIELD) && !s.has(SuitState.DOME) && !s.has(SuitState.BROKEN) && SuitType.like(Suit.core(p), SuitType.MK3) && Research.feature(p, Research.SHIELD)) { s.set(SuitState.SHIELD, true); Net.syncState(p); }
+        if (s.has(SuitState.CLOAK)) s.set(SuitState.CLOAK, false); if (!s.has(SuitState.SHIELD) && !s.has(SuitState.DOME) && !s.has(SuitState.BROKEN) && SuitServer.canShield(p)) { s.set(SuitState.SHIELD, true); Net.syncState(p); }
         GlobalPos best = null; double far = 600 * 600; List<GlobalPos> l = new ArrayList<>(Research.of(p).docks); if (p.getRespawnPosition() != null) l.add(GlobalPos.of(p.getRespawnDimension(), p.getRespawnPosition()));
-        for (GlobalPos g : l) { double d = g.pos().distToCenterSqr(p.position()); if (g.dimension() == p.level().dimension() && d > 24 * 24 && d < far) { far = d; best = g; } }
+        for (GlobalPos g : l) { if (g.dimension() != p.level().dimension() || dev.exoarmors.compat.Ships.away(p.level(), g.pos())) continue; Vec3 at = dev.exoarmors.compat.Ships.real(p.level(), g.pos()); double d = at.distanceToSqr(p.position()); if (d > 24 * 24 && d < far) { far = d; best = GlobalPos.of(g.dimension(), BlockPos.containing(at)); } }
         if (best == null) { LivingEntity by = p.getLastHurtByMob(); Vec3 away = by == null ? p.getLookAngle().scale(-1) : p.position().subtract(by.position()); away = away.multiply(1, 0, 1); away = away.lengthSqr() < .01 ? new Vec3(1, 0, 0) : away.normalize(); boolean roof = p.level().dimensionType().hasCeiling(); best = GlobalPos.of(p.level().dimension(), BlockPos.containing(p.position().add(away.scale(roof ? 45 : 30)).add(0, roof ? 6 : 38, 0))); }
         say(p, 2, "help.flee"); PacketDistributor.sendToPlayer(p, new Net.Flee(Optional.of(best)));
     }

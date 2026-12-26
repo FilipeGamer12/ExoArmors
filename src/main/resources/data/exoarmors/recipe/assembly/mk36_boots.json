@@ -1,0 +1,29 @@
+{
+ "type": "exoarmors:assembly",
+ "ingredients": [
+  {
+   "item": "exoarmors:hexalloy_scale",
+   "count": 3
+  },
+  {
+   "item": "exoarmors:swarm_circuit",
+   "count": 1
+  },
+  {
+   "item": "exoarmors:ion_thruster",
+   "count": 2
+  },
+  {
+   "item": "minecraft:honeycomb",
+   "count": 4
+  }
+ ],
+ "result": {
+  "id": "exoarmors:mk36_boots",
+  "count": 1
+ },
+ "energy": 140000,
+ "time": 380,
+ "order": 40,
+ "research": "exoarmors:mk36_frame"
+}

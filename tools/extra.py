@@ -35,7 +35,7 @@ def glyphs():
 
 NAMES = dict(battery=('Banco de Células', 'Cell Bank', 'Mais 50% de energia na peça, por nível', '50% more energy in the piece, per level'),
  solar=('Painel Solar', 'Solar Panel', 'Recarrega a armadura inteira sob o céu; rende mais no espaço', 'Recharges the whole suit under the sky; better in space'),
- life_support=('Suporte de Vida', 'Life Support', 'Respira debaixo d’água. Com MK2 ou MK3 completa, também no vácuo', 'Breathe underwater. With a full MK2 or MK3, in vacuum too'),
+ life_support=('Suporte de Vida', 'Life Support', 'Mais ar debaixo d’água por nível. Com MK2 ou MK3 completa, respira no vácuo', 'More air under water per level. With a full MK2 or MK3, breathe in vacuum'),
  nutrition=('Nutrição', 'Nutrition', 'Usa energia para matar a fome', 'Spends power to keep you fed'),
  filter=('Filtro Hermético', 'Hermetic Filter', 'Elimina veneno, wither e outros efeitos ruins. No espaço, barra a chuva ácida', 'Removes poison, wither and other bad effects. In space, blocks acid rain'),
  regeneration=('Nanomédico', 'Nanomedic', 'Recupera vida aos poucos', 'Slowly restores health'),
@@ -223,21 +223,25 @@ Without power the modules stop and vacuum hurts again.'''),
 - As receitas da bancada usam peças dos mods presentes, como chapas de latão do Create na MK1 e processadores do AE2 ou Refined Storage nos circuitos.
 - Jade e parecidos: com a armadura, a identificação do capacete toma o lugar deles.
 - Create: prensa e montador mecânico fazem placas e servomotores. Os capacetes MK2 e MK3 valem como óculos do engenheiro.
+- Create Aeronautics: docas, servidores e cabos funcionam a bordo dos navios, e a MK3 acha a doca com o navio em movimento.
 - Mekanism: receitas próprias e proteção contra radiação.
 - Applied Energistics 2 e Refined Storage: a bancada usa os itens da rede encostada nela.
 - Ad Astra: módulos espaciais.
 - FTB Teams: libera docas privadas para o time e aliados.
-- JEI: receitas da bancada e páginas de informação.
+- Better Combat: os golpes funcionam com as armaduras.
+- JEI e EMI: receitas da bancada e páginas de informação.
 - Ponder: demonstrações em 3D dos blocos.''', '''- Autocrafting: place a Pattern Provider (AE2) or an Autocrafter facing the bench (Refined Storage) next to it, with processing patterns for the assemblies. Results go back to the network. The bench only builds what someone who opened it has researched.
 - If a part is missing and the network can craft it, the bench requests it and builds once it arrives.
 - Bench recipes use parts from the mods you have, such as Create brass sheets for the MK1 and AE2 or Refined Storage processors for circuits.
 - Jade and similar: while suited, the helmet readout replaces them.
 - Create: the press and mechanical crafter make plates and servos. MK2 and MK3 helmets count as engineer's goggles.
+- Create Aeronautics: docks, servers and cables work aboard ships, and the MK3 finds its dock while the ship moves.
 - Mekanism: extra recipes and radiation shielding.
 - Applied Energistics 2 and Refined Storage: the bench uses items from a network touching it.
 - Ad Astra: space modules.
 - FTB Teams: opens private docks to your team and allies.
-- JEI: bench recipes and information pages.
+- Better Combat: weapon swings work with the suits.
+- JEI and EMI: bench recipes and information pages.
 - Ponder: 3D demonstrations of the blocks.'''))
 
 # ---------------------------------------------------------------- falas do Ponder, na ordem das cenas

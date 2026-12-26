@@ -21,12 +21,14 @@ import net.minecraft.world.phys.AABB;
 /** Doca MK1: poste, painel com o status e a armadura pendurada, que se abre em portas para o jogador entrar. */
 // publico de proposito: mods de desempenho leem getRenderBoundingBox por reflexao; sem acesso, assumem 1 bloco e a doca some ao olhar para cima
 public final class RackModel implements BlockEntityRenderer<RackBlockEntity> {
-    static final ModelLayerLocation FRAME = new ModelLayerLocation(ExoArmors.id("rack"), "main"), OPEN = new ModelLayerLocation(ExoArmors.id("mk1_open"), "main");
-    private static final ResourceLocation TEX = ExoArmors.id("textures/suit/rack.png"), GLOW = ExoArmors.id("textures/suit/rack_glow.png"), SUIT = ExoArmors.id("textures/suit/mk1_open.png"), SUIT_GLOW = ExoArmors.id("textures/suit/mk1_open_glow.png");
+    static final ModelLayerLocation FRAME = new ModelLayerLocation(ExoArmors.id("rack"), "main"), OPEN = new ModelLayerLocation(ExoArmors.id("mk1_open"), "main"), OPEN_MOLE = new ModelLayerLocation(ExoArmors.id("mk15_open"), "main");
+    /** A armadura cortada em portas, com as texturas dela, e quanto os bracos giram e se afastam ao abrir. */
+    record Shell(ModelPart part, ResourceLocation skin, ResourceLocation glow, float turn, float away) { static Shell of(ModelPart p, String n) { return new Shell(p, ExoArmors.id("textures/suit/" + n + "_open.png"), ExoArmors.id("textures/suit/" + n + "_open_glow.png"), n.equals("mk15") ? 1.7f : 1.35f, n.equals("mk15") ? 3.4f : 2.6f); } }
+    private static final ResourceLocation TEX = ExoArmors.id("textures/suit/rack.png"), GLOW = ExoArmors.id("textures/suit/rack_glow.png");
     static final float K = .9375f;
     static final String[][] SHELLS = {{"head"}, {"chest", "right_gauntlet", "left_gauntlet"}, {"waist", "right_thigh", "left_thigh"}, {"right_boot", "left_boot"}};
-    private final ModelPart frame, suit;
-    RackModel(ModelPart frame, ModelPart suit) { this.frame = frame; this.suit = suit; }
+    private final ModelPart frame; private final Shell suit, mole;
+    RackModel(ModelPart frame, ModelPart suit, ModelPart mole) { this.frame = frame; this.suit = Shell.of(suit, "mk1"); this.mole = Shell.of(mole, "mk15"); }
 
     @Override public void render(RackBlockEntity d, float pt, PoseStack ps, MultiBufferSource buf, int light, int overlay) {
         if (d.getLevel() == null) return;
@@ -42,7 +44,7 @@ public final class RackModel implements BlockEntityRenderer<RackBlockEntity> {
         if (power) Meshes.glow(frame, ps, buf.getBuffer(RenderType.eyes(GLOW)), GLOW, LightTexture.FULL_BRIGHT, -1);
         if (any) {
             ps.pushPose(); ps.translate(0, -(2 + 1.1f * hang) / 16, -RackBlockEntity.HANG); ps.scale(K, K, K); ps.translate(0, -1.501, 0); ps.mulPose(Axis.ZP.rotation(sway)); ps.mulPose(Axis.XP.rotation(sway * .6f));
-            shells(suit, i -> !d.items.getStackInSlot(i).isEmpty(), open, ps, buf, l);
+            shells(d.kind() == SuitType.MK15 ? mole : suit, i -> !d.items.getStackInSlot(i).isEmpty(), open, ps, buf, l);
             ps.popPose();
         }
         panel(d, ps, buf, power, any, clock);
@@ -50,7 +52,8 @@ public final class RackModel implements BlockEntityRenderer<RackBlockEntity> {
     }
 
     /** A armadura abrindo em portas; a mesma da Doca MK1 e da que fica parada no mundo. */
-    static void shells(ModelPart suit, java.util.function.IntPredicate has, float open, PoseStack ps, MultiBufferSource buf, int l) {
+    static void shells(Shell shell, java.util.function.IntPredicate has, float open, PoseStack ps, MultiBufferSource buf, int l) {
+        ModelPart suit = shell.part;
         for (int i = 0; i < 4; i++) for (String s : SHELLS[i]) {
             boolean on = has.test(i);
             if (s.equals("head")) { ModelPart m = suit.getChild("head"); m.resetPose(); m.visible = on; m.xRot = -1.15f * open; m.y -= 1.5f * open; continue; }
@@ -59,12 +62,12 @@ public final class RackModel implements BlockEntityRenderer<RackBlockEntity> {
                 // pernas abrem primeiro e fecham primeiro; o peito e o ultimo a travar
                 float o = Mth.clamp(open * 1.35f - (i == 1 ? 0 : i == 2 ? .12f : .25f), 0, 1); o = o * o * (3 - 2 * o);
                 boolean arm = s.endsWith("gauntlet");
-                if (!side.equals("_b")) m.yRot = (side.equals("_l") ? -1 : 1) * o * (arm ? 1.35f : i == 3 ? 1.2f : 1.75f);
-                if (arm) m.x += (s.startsWith("right") ? -1 : 1) * o * 2.6f; // os bracos afastam para dar passagem
+                if (!side.equals("_b")) m.yRot = (side.equals("_l") ? -1 : 1) * o * (arm ? shell.turn : i == 3 ? 1.2f : 1.75f);
+                if (arm) m.x += (s.startsWith("right") ? -1 : 1) * o * shell.away; // os bracos afastam para dar passagem
             }
         }
-        Meshes.draw(suit, ps, buf.getBuffer(RenderType.entityCutoutNoCull(SUIT)), SUIT, l, -1);
-        Meshes.glow(suit, ps, buf.getBuffer(RenderType.eyes(SUIT_GLOW)), SUIT_GLOW, LightTexture.FULL_BRIGHT, ExoSuitModel.gray(.55f + .45f * open));
+        Meshes.draw(suit, ps, buf.getBuffer(RenderType.entityCutoutNoCull(shell.skin)), shell.skin, l, -1);
+        Meshes.glow(suit, ps, buf.getBuffer(RenderType.eyes(shell.glow)), shell.glow, LightTexture.FULL_BRIGHT, ExoSuitModel.gray(.55f + .45f * open));
     }
     private void panel(RackBlockEntity d, PoseStack ps, MultiBufferSource buf, boolean power, boolean any, float clock) {
         Font f = Minecraft.getInstance().font;
@@ -74,7 +77,7 @@ public final class RackModel implements BlockEntityRenderer<RackBlockEntity> {
         else {
             long fe = 0, max = 0; int dur = 0, dm = 0, n = 0;
             for (int i = 0; i < 4; i++) { ItemStack s = d.items.getStackInSlot(i); if (s.getItem() instanceof ExoArmorItem a) { fe += ExoArmorItem.energy(s); max += a.capacity(s); dur += s.getMaxDamage() - s.getDamageValue(); dm += s.getMaxDamage(); n++; } }
-            text(f, ps, buf, Component.translatable(d.mode == RackBlockEntity.OPENED ? "rack.exoarmors.enter" : d.mode != 0 ? "rack.exoarmors.busy" : any ? "suit.exoarmors.mk1" : "rack.exoarmors.empty").getString(), 0, 0, amber);
+            text(f, ps, buf, Component.translatable(d.mode == RackBlockEntity.OPENED ? "rack.exoarmors.enter" : d.mode != 0 ? "rack.exoarmors.busy" : any ? d.kind().lang("suit") : "rack.exoarmors.empty").getString(), 0, 0, amber);
             if (any && max > 0) {
                 float k = fe / (float) max;
                 line(f, ps, buf, "rack.exoarmors.energy", (int) (100 * k) + "%", 11, dim, amber);

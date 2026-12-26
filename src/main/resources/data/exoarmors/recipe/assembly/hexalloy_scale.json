@@ -36,8 +36,25 @@
    ]
   },
   {
-   "item": "minecraft:amethyst_shard",
-   "count": 4
+   "choose": [
+    {
+     "mod": "justdirethings",
+     "items": [
+      {
+       "item": "justdirethings:celestigem",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "items": [
+      {
+       "item": "minecraft:amethyst_shard",
+       "count": 4
+      }
+     ]
+    }
+   ]
   }
  ],
  "result": {
@@ -46,6 +63,6 @@
  },
  "energy": 20000,
  "time": 80,
- "order": 21,
+ "order": 29,
  "research": "exoarmors:swarm_theory"
 }

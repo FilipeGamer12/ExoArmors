@@ -24,7 +24,7 @@ public class ExoSuitLayer<T extends LivingEntity, M extends HumanoidModel<T>> ex
             ExoSuitModel m = ExoSuitModel.get(t);
             if (posed != t) {
                 getParentModel().copyPropertiesTo((HumanoidModel<T>) (HumanoidModel<?>) m);
-                m.animate(SuitAnim.of(e), pt, age); posed = t;
+                m.animate(SuitAnim.of(e), pt, age); posed = t; if (t == SuitType.MK26) DeepClient.mark(ps, m, e, SuitAnim.of(e));
             }
             m.wound(s.getDamageValue() / (float) Math.max(1, s.getMaxDamage())); m.draw(ps, buf, light, i, glow(s, age), s.hasFoil(), dev.exoarmors.data.Paint.of(s));
         }

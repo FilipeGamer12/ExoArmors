@@ -39,12 +39,12 @@ public class HudScreen extends Screen {
     }
 
     private double k() { return ExoConfig.HUD_SCALE.get(); }
-    private double x(Hud.Module m) { return 6 + m.x * (width - 12 - m.w() * k()); }
+    private double x(Hud.Module m) { return Hud.left(m, width); }
     private double y(Hud.Module m) { return Hud.top(m, width, height); }
 
     @Override public void renderBackground(GuiGraphics g, int mx, int my, float pt) { g.fill(0, 0, width, height, 0x90080C12); }
     @Override public void render(GuiGraphics g, int mx, int my, float pt) {
-        super.render(g, mx, my, pt);
+        renderBackground(g, mx, my, pt);
         for (var m : Hud.Module.values()) {
             if (!m.fits()) continue;
             int x = (int) x(m), y = (int) y(m), w = (int) (m.w() * k()), h = (int) (m.h() * k());
@@ -54,8 +54,10 @@ public class HudScreen extends Screen {
             g.renderOutline(x - 1, y - 1, w + 2, h + 2, c);
             if (over || !m.on) g.drawString(font, m.title(), x + 2, y + h / 2 - 4, c, true);
         }
-        g.drawCenteredString(font, title, width / 2, height / 2 - 18, 0xFFFFFF);
-        g.drawCenteredString(font, Component.translatable("screen.exoarmors.hud.help"), width / 2, height / 2 - 6, 0xA8B4C0);
+        if (drag != null) return; g.pose().pushPose(); g.pose().translate(0, 0, 400); for (var w : renderables) w.render(g, mx, my, pt); // botoes e ajuda por cima dos paineis; somem enquanto um deles e arrastado
+        String help = Component.translatable("screen.exoarmors.hud.help").getString(); String[] l = font.width(help) > width * .45f ? help.split(" +\\| +") : new String[]{help}; // em linhas, sobre um fundo proprio, para nao se misturar aos paineis
+        int w = font.width(title); for (String s : l) w = Math.max(w, font.width(s)); int y = height / 2 - 8 - l.length * 10; g.fill(width / 2 - w / 2 - 8, y - 6, width / 2 + w / 2 + 8, y + 12 + l.length * 10, 0xD00C1016);
+        g.drawCenteredString(font, title, width / 2, y, 0xFFFFFF); for (int i = 0; i < l.length; i++) g.drawCenteredString(font, l[i], width / 2, y + 12 + i * 10, 0xA8B4C0); g.pose().popPose();
     }
     @Override public boolean mouseClicked(double mx, double my, int b) {
         if (super.mouseClicked(mx, my, b)) return true;

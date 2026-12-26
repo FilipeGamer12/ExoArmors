@@ -61,7 +61,7 @@ public class RackBlock extends MachineBlock {
     }
     @Override protected void onRemove(BlockState s, Level l, BlockPos p, BlockState n, boolean moved) {
         super.onRemove(s, l, p, n, moved);
-        if (s.is(n.getBlock()) || l.isClientSide) return;
+        if (s.is(n.getBlock()) || l.isClientSide) return; if (moved) { Moved.orphans(l, p, 2); return; }
         BlockPos b = base(s, p);
         if (s.getValue(PART) > 0) { if (l.getBlockState(b).is(this)) l.destroyBlock(b, true); }
         else for (int i = 1; i < 3; i++) { BlockState u = l.getBlockState(b.above(i)); if (u.is(this) && u.getValue(PART) == i) l.setBlock(b.above(i), Blocks.AIR.defaultBlockState(), 3); }
@@ -74,8 +74,8 @@ public class RackBlock extends MachineBlock {
         if (st.is(Reg.KIT.get())) { if (pl instanceof ServerPlayer sp && upgrade(l, b, be, sp)) st.consume(1, pl); return ItemInteractionResult.sidedSuccess(l.isClientSide); }
         if (st.getItem() instanceof ExoArmorItem a && be.mode == 0) {
             int i = DockBlockEntity.slot(a.getEquipmentSlot());
-            if (a.suit != SuitType.MK1) { if (!l.isClientSide) tell(pl, "rack_mk1"); return ItemInteractionResult.sidedSuccess(l.isClientSide); }
-            if (be.items.getStackInSlot(i).isEmpty()) { if (!l.isClientSide) be.items.setStackInSlot(i, st.split(1)); return ItemInteractionResult.sidedSuccess(l.isClientSide); }
+            if (!SuitType.steam(a.suit)) { if (!l.isClientSide) tell(pl, "rack_mk1"); return ItemInteractionResult.sidedSuccess(l.isClientSide); }
+            if (be.items.getStackInSlot(i).isEmpty() && be.items.isItemValid(i, st)) { if (!l.isClientSide) be.items.setStackInSlot(i, st.split(1)); return ItemInteractionResult.sidedSuccess(l.isClientSide); }
         }
         return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
     }
@@ -97,7 +97,7 @@ public class RackBlock extends MachineBlock {
     }
     @Override protected InteractionResult useWithoutItem(BlockState s, Level l, BlockPos p, Player pl, BlockHitResult h) {
         if (pl instanceof ServerPlayer sp && l.getBlockEntity(base(s, p)) instanceof RackBlockEntity be) {
-            if (!sp.isSecondaryUseActive() || be.over(sp) && Suit.core(sp) == SuitType.MK1) be.use(sp);
+            if (!sp.isSecondaryUseActive() || be.over(sp) && SuitType.steam(Suit.core(sp))) be.use(sp);
             else if (be.owner.check(sp)) net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(sp, new dev.exoarmors.net.Net.OpenModules(be.getBlockPos()));
         }
         return InteractionResult.sidedSuccess(l.isClientSide);

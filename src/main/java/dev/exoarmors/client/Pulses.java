@@ -36,8 +36,8 @@ final class Pulses {
         if (FILLS.isEmpty() && ITEMS.isEmpty()) return; long now = l.getGameTime(); float t = now % 72000 + pt, dt = Mth.clamp(t - last, 0, 3); last = t; BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(); VertexConsumer v = null; TextureAtlasSprite tex = CouplerModel.tex("cable_energy");
         for (var it = FILLS.long2ObjectEntrySet().fastIterator(); it.hasNext(); ) {
             var e = it.next(); Fill f = e.getValue(); boolean any = false; for (int i = 0; i < 7; i++) { float to = now < f.until[i] && now > f.until[i] - 200 ? f.want[i] : 0; f.now[i] += Mth.clamp(to - f.now[i], -dt * .04f, dt * .1f); any |= to > 0 || f.now[i] > .01f; } if (!any) { it.remove(); continue; }
-            p.set(e.getLongKey()); if (p.distToCenterSqr(cam) > 48 * 48) continue; BlockState s = l.getBlockState(p); if (!(s.getBlock() instanceof CableBlock) || s.getValue(CableBlock.COVER) == 2 && !Covers.reveal) continue;
-            if (v == null) v = buf.getBuffer(Meshes.packs ? SOLID : TYPE); ps.pushPose(); ps.translate(p.getX() - cam.x, p.getY() - cam.y, p.getZ() - cam.z); ps.scale(1 / 16f, 1 / 16f, 1 / 16f);
+            p.set(e.getLongKey()); if (dev.exoarmors.compat.Ships.distanceSqr(l, p, cam) > 48 * 48) continue; BlockState s = l.getBlockState(p); if (!(s.getBlock() instanceof CableBlock) || s.getValue(CableBlock.COVER) == 2 && !Covers.reveal) continue;
+            if (v == null) v = buf.getBuffer(Meshes.packs ? SOLID : TYPE); ps.pushPose(); put(ps, l, p, cam, pt); ps.scale(1 / 16f, 1 / 16f, 1 / 16f);
             for (Direction d : Direction.values()) {
                 int x = d.getAxis().ordinal(), sg = d.getAxisDirection().getStep(); boolean arm = s.getValue(PipeBlock.PROPERTY_BY_DIRECTION.get(d)) && l.getBlockState(p.relative(d)).getBlock() instanceof CableBlock; float k = f.now[arm ? d.ordinal() : 6]; if (k <= .01f || !arm && s.getValue(PipeBlock.PROPERTY_BY_DIRECTION.get(d))) continue; int g = (int) (255 * Mth.clamp(k, 0, 1)), c = Meshes.packs ? 0xFF000000 | g << 16 | g << 8 | g : g << 24 | 0xFFFFFF; float[] a = {arm ? 5.58f : 6.7f, arm ? 5.58f : 6.7f, arm ? 5.58f : 6.7f}, b = {16 - a[0], 16 - a[1], 16 - a[2]};
                 if (sg > 0) { a[x] = 10.9f; b[x] = arm ? 16 : 11; } else { a[x] = arm ? 0 : 5; b[x] = 5.1f; } box(ps.last(), v, a, b, x, arm, tex, c); // braco cheio, ou so a janela do miolo
@@ -47,11 +47,13 @@ final class Pulses {
         if (v != null) buf.endBatch(Meshes.packs ? SOLID : TYPE);
         ITEMS.removeIf(r -> now < r.born || (now - r.born) * .22f > r.p.path().size());
         for (Run r : ITEMS) {
-            List<BlockPos> path = r.p.path(); float at = (now - r.born + pt) * .22f; int i = (int) at; if (i >= path.size() - 1) continue; light(path.get(i), path.get(i + 1), .8f, now, 4); Vec3 c = path.get(i).getCenter().lerp(path.get(i + 1).getCenter(), at - i); if (c.distanceToSqr(cam) > 48 * 48) continue;
-            ps.pushPose(); ps.translate(c.x - cam.x, c.y - cam.y, c.z - cam.z); ps.mulPose(Axis.YP.rotationDegrees((now % 360 + pt) * 5)); ps.scale(.7f, .7f, .7f); int light = LevelRenderer.getLightColor(l, BlockPos.containing(c)); Minecraft.getInstance().getItemRenderer().renderStatic(r.p.item(), ItemDisplayContext.FIXED, light, OverlayTexture.NO_OVERLAY, ps, buf, l, 0); ps.popPose();
+            List<BlockPos> path = r.p.path(); float at = (now - r.born + pt) * .22f; int i = (int) at; if (i >= path.size() - 1) continue; light(path.get(i), path.get(i + 1), .8f, now, 4); Vec3 c = dev.exoarmors.compat.Ships.seen(l, path.get(i).getCenter().lerp(path.get(i + 1).getCenter(), at - i), pt); if (c.distanceToSqr(cam) > 48 * 48) continue;
+            ps.pushPose(); ps.translate(c.x - cam.x, c.y - cam.y, c.z - cam.z); ps.mulPose(Axis.YP.rotationDegrees((now % 360 + pt) * 5)); ps.scale(.7f, .7f, .7f); int light = LevelRenderer.getLightColor(l, path.get(i)); Minecraft.getInstance().getItemRenderer().renderStatic(r.p.item(), ItemDisplayContext.FIXED, light, OverlayTexture.NO_OVERLAY, ps, buf, l, 0); ps.popPose();
         }
         if (!ITEMS.isEmpty()) buf.endBatch();
     }
+    /** Leva o desenho ao canto do bloco, com o giro do navio se ele estiver num. */
+    static void put(PoseStack ps, Level l, BlockPos p, Vec3 cam, float pt) { var f = dev.exoarmors.compat.Ships.frame(l, p, pt); if (f == null) { ps.translate(p.getX() - cam.x, p.getY() - cam.y, p.getZ() - cam.z); return; } ps.translate(f.at().x - cam.x, f.at().y - cam.y, f.at().z - cam.z); ps.mulPose(f.turn()); }
     /** Caixa de energia; as pontas de um braco ficam escondidas e nao sao desenhadas. A textura corre no sentido do cabo. */
     private static void box(PoseStack.Pose m, VertexConsumer v, float[] a, float[] b, int axis, boolean arm, TextureAtlasSprite tex, int c) {
         for (float[] f : CouplerModel.faces(a[0], a[1], a[2], b[0], b[1], b[2])) {

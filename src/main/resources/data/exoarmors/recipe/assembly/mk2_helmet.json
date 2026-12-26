@@ -43,6 +43,19 @@
      ]
     },
     {
+     "mod": "oritech",
+     "items": [
+      {
+       "item": "exoarmors:ceramic_plate",
+       "count": 4
+      },
+      {
+       "tag": "c:carbon_fibre",
+       "count": 4
+      }
+     ]
+    },
+    {
      "items": [
       {
        "item": "exoarmors:ceramic_plate",
@@ -88,6 +101,6 @@
  },
  "energy": 30000,
  "time": 240,
- "order": 13,
+ "order": 17,
  "research": "exoarmors:mk2_frame"
 }

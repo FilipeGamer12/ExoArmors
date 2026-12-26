@@ -69,7 +69,7 @@ public class DockBlockEntity extends BlockEntity {
     public int mode, moving; public long begun, pulse;
     public Paint paint;
     private int shownEnergy;
-    private UUID wearer, waiting, painter; private long waitUntil; private boolean checked;
+    private UUID wearer, waiting, painter; private long waitUntil; private boolean checked; private GlobalPos home;
     private final ExoNet.Cache net = new ExoNet.Cache();
     /** Giro da tela em repouso: voltada para quem esta na frente da doca. */
     public static final float FRONT = 24;
@@ -82,7 +82,10 @@ public class DockBlockEntity extends BlockEntity {
 
     /** 0 = cabeca ... 3 = pes, igual a Suit.SLOTS. */
     public static int slot(EquipmentSlot s) { return 3 - s.getIndex(); }
+    /** Onde o jogador fica, nas coordenadas da doca. */
     public Vec3 stand() { return Vec3.atBottomCenterOf(worldPosition).add(0, 5 / 16d, 0); }
+    /** O jogador nas coordenadas da doca, que pode estar num navio. */
+    private Vec3 here(net.minecraft.world.entity.player.Player p) { return dev.exoarmors.compat.Ships.inside(level, worldPosition, p.position()); }
     public ItemStack get(int bay, int i) { return items.getStackInSlot(bay * 4 + i); }
     public ItemStack cur(int i) { return get(selected, i); }
     public int pieces(int bay) { int n = 0; for (int i = 0; i < 4; i++) if (!get(bay, i).isEmpty()) n++; return n; }
@@ -102,7 +105,7 @@ public class DockBlockEntity extends BlockEntity {
 
     void tick() {
         ServerLevel l = (ServerLevel) level;
-        if (!checked) { checked = true; DockBlock.fill(level, worldPosition); }
+        if (!checked) { checked = true; DockBlock.fill(level, worldPosition); home = Moved.arrive(this, home); }
         ExoNet.View v = net.get(l, worldPosition);
         ExoNet.feed(l, worldPosition, v, energy, ExoConfig.get(ExoConfig.CABLE_RATE));
         if (linked == v.benches().isEmpty()) { linked = !linked; sync(); }
@@ -111,7 +114,7 @@ public class DockBlockEntity extends BlockEntity {
         if (waiting != null) { // pediu para vestir pela tela: comeca quando subir na plataforma
             var p = level.getPlayerByUUID(waiting);
             if (p == null || level.getGameTime() > waitUntil) waiting = null;
-            else if (p.onGround() && p.position().distanceToSqr(stand()) < .5) { waiting = null; start((ServerPlayer) p); return; }
+            else if (p.onGround() && here(p).distanceToSqr(stand()) < .5) { waiting = null; start((ServerPlayer) p); return; }
         }
         if (crate && pieces(selected) == 0) setCrate(false);
         boolean dirty = false;
@@ -205,7 +208,7 @@ public class DockBlockEntity extends BlockEntity {
         if (!nano()) return false; NanoServer.Held pick = null; for (NanoServer.Held h : NanoServer.cores(p)) if (NanoStore.of(h.stack()).count() > 0) { pick = h; break; } if (pick == null) return false;
         if (!ready(p)) return true; if (crate) { tell(p, "crate_up"); return true; } if (energy.getEnergyStored() < ExoConfig.get(ExoConfig.DOCK_USE_COST)) { pay(p); return true; }
         ItemStack c = pick.stack().copy(); if (unload(c) == 0) { tell(p, "dock_full"); return true; } pick.set().accept(c); pay(p); // as pecas ja estao salvas na vaga; o resto e so a cena
-        mode = ABSORB; bots = true; source = p.position(); begun = level.getGameTime(); play(Reg.NANO.get(), 1, .9f); play(Reg.HATCH.get(), .7f, 1.2f); p.displayClientMessage(Component.translatable("message.exoarmors.core.stored").withColor(0x3CFFB4), true); sync(); return true;
+        mode = ABSORB; bots = true; source = here(p); begun = level.getGameTime(); play(Reg.NANO.get(), 1, .9f); play(Reg.HATCH.get(), .7f, 1.2f); p.displayClientMessage(Component.translatable("message.exoarmors.core.stored").withColor(0x3CFFB4), true); sync(); return true;
     }
     public void openScreen(ServerPlayer p) { p.openMenu(new SimpleMenuProvider((id, inv, q) -> new DockMenu(id, inv, worldPosition), title()), worldPosition); }
     public void openCrate(ServerPlayer p) { p.openMenu(new SimpleMenuProvider((id, inv, q) -> new CrateMenu(id, inv, worldPosition, this), Component.translatable("screen.exoarmors.crate")), worldPosition); }
@@ -259,14 +262,14 @@ public class DockBlockEntity extends BlockEntity {
         waiting = p.getUUID(); waitUntil = level.getGameTime() + 400;
         p.displayClientMessage(Component.translatable("message.exoarmors.step_on").withColor(0x46D6C4), true);
     }
-    public boolean over(ServerPlayer p) { return Math.abs(p.getX() - worldPosition.getX() - .5) <= 1.6 && Math.abs(p.getZ() - worldPosition.getZ() - .5) <= 1.6 && Math.abs(p.getY() - stand().y) <= 1; }
+    public boolean over(ServerPlayer p) { Vec3 q = here(p); return Math.abs(q.x - worldPosition.getX() - .5) <= 1.6 && Math.abs(q.z - worldPosition.getZ() - .5) <= 1.6 && Math.abs(q.y - stand().y) <= 1; }
     public void start(ServerPlayer p) {
         if (!ready(p)) return;
         if (!over(p)) { tell(p, "stand"); return; }
         if (crate) { tell(p, "crate_up"); return; }
         boolean worn = Suit.wearing(p); if (worn && !nano()) for (EquipmentSlot e : Suit.SLOTS) if (is4(Suit.at(p, e))) { tell(p, "mk4_dock"); return; }
         if (!worn && pieces(selected) == 0 && NanoServer.cores(p).stream().anyMatch(h -> NanoStore.of(h.stack()).count() > 0)) { carried(p); return; }
-        if (!worn && pieces(selected) == 0) { tell(p, "bay_empty"); return; }
+        if (!worn && pieces(selected) == 0) { tell(p, "bay_empty"); return; } if (!worn && !Suit.type(face(selected)).enabled()) { tell(p, "suit_disabled"); return; }
         int bay = worn ? room(p, t -> true) : selected;
         if (bay < 0) { tell(p, "dock_full"); return; }
         if (!pay(p)) return;
@@ -287,7 +290,7 @@ public class DockBlockEntity extends BlockEntity {
         SuitState s = Suit.state(p);
         s.dockTicks = 3;
         if (s.set(SuitState.DOCKED, true)) Net.syncState(p);
-        if (force || p.position().distanceToSqr(c) > .02) SuitServer.place(p, c);
+        if (force || here(p).distanceToSqr(c) > dev.exoarmors.compat.Ships.slack(p, .02)) SuitServer.place(p, dev.exoarmors.compat.Ships.real(level, c));
         p.setDeltaMovement(Vec3.ZERO); p.resetFallDistance();
     }
 
@@ -315,7 +318,7 @@ public class DockBlockEntity extends BlockEntity {
             return;
         }
         ServerPlayer p = wearer == null ? null : (ServerPlayer) level.getPlayerByUUID(wearer);
-        if (p == null || !p.isAlive() || p.isSpectator() || t < 0 || p.position().distanceToSqr(stand()) > 16) { finish(p); return; }
+        if (p == null || !p.isAlive() || p.isSpectator() || t < 0 || here(p).distanceToSqr(stand()) > 16) { finish(p); return; }
         hold(p, false);
         Times z = times(); int[] at = mode == DRESS ? z.lock : z.release;
         for (int i = 0; i < 4; i++) {
@@ -346,10 +349,10 @@ public class DockBlockEntity extends BlockEntity {
 
     @Override protected void saveAdditional(CompoundTag t, HolderLookup.Provider r) {
         super.saveAdditional(t, r); t.putInt("energy", energy.getEnergyStored()); t.put("items", items.serializeNBT(r));
-        t.putInt("bays", bays); t.putInt("selected", selected); t.putBoolean("display", display); t.putBoolean("crate", crate); if (!name.isEmpty()) t.putString("name", name); owner.save(t);
+        t.putInt("bays", bays); t.putInt("selected", selected); t.putBoolean("display", display); t.putBoolean("crate", crate); if (!name.isEmpty()) t.putString("name", name); owner.save(t); if (home != null) t.put("home", Moved.write(home));
     }
     @Override protected void loadAdditional(CompoundTag t, HolderLookup.Provider r) {
-        super.loadAdditional(t, r); energy.set(t.getInt("energy"));
+        super.loadAdditional(t, r); home = Moved.read(t.get("home")); energy.set(t.getInt("energy"));
         ItemStackHandler old = new ItemStackHandler(BAYS * 4); old.deserializeNBT(r, t.getCompound("items")); // docas da 0.2.0 tinham so 4 slots
         CompoundTag all = new CompoundTag(); all.putInt("Size", BAYS * 4); all.put("Items", old.serializeNBT(r).get("Items")); items.deserializeNBT(r, all);
         boolean before = !t.contains("bays"); // versoes antigas sempre exibiam a armadura

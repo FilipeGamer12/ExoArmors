@@ -26,6 +26,24 @@
      ]
     },
     {
+     "mod": "powah",
+     "items": [
+      {
+       "item": "powah:uraninite",
+       "count": 3
+      }
+     ]
+    },
+    {
+     "mod": "oritech",
+     "items": [
+      {
+       "tag": "c:dusts/uranium",
+       "count": 3
+      }
+     ]
+    },
+    {
      "items": [
       {
        "item": "minecraft:blaze_rod",
@@ -63,7 +81,7 @@
  },
  "energy": 20000,
  "time": 80,
- "order": 37,
+ "order": 49,
  "research": "exoarmors:mk4_fission",
  "station": 2
 }

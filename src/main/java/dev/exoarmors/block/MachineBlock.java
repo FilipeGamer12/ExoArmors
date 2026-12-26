@@ -28,10 +28,11 @@ public abstract class MachineBlock extends BaseEntityBlock {
     @Override protected void onPlace(BlockState s, Level l, BlockPos p, BlockState o, boolean moved) { super.onPlace(s, l, p, o, moved); if (!s.is(o.getBlock())) ExoNet.changed(); }
     protected abstract IItemHandler drops(BlockEntity be);
 
+    @Override protected void tick(BlockState s, net.minecraft.server.level.ServerLevel l, BlockPos p, net.minecraft.util.RandomSource r) { Moved.orphan(s, l, p); }
     @Override protected void onRemove(BlockState s, Level l, BlockPos p, BlockState n, boolean moved) {
         if (!s.is(n.getBlock())) {
             ExoNet.changed();
-            BlockEntity be = l.getBlockEntity(p);
+            BlockEntity be = moved ? null : l.getBlockEntity(p); // levada por um navio ou trem: o que ha dentro vai junto
             if (be != null) {
                 IItemHandler h = drops(be);
                 for (int i = 0; h != null && i < h.getSlots(); i++) Containers.dropItemStack(l, p.getX() + .5, p.getY() + .5, p.getZ() + .5, h.getStackInSlot(i).copy());

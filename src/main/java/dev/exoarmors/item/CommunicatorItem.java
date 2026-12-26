@@ -29,6 +29,8 @@ public class CommunicatorItem extends Item implements Equipable {
         GlobalPos[] f = {of(p.getItemBySlot(EquipmentSlot.HEAD))}; CuriosBridge.each(p, CommunicatorItem::holds, (s, q) -> { if (f[0] == null) f[0] = of(s); });
         if (f[0] == null && Suit.at(p, EquipmentSlot.HEAD) != null) for (int i = 0; i < p.getInventory().getContainerSize() && f[0] == null; i++) f[0] = of(p.getInventory().getItem(i)); return f[0];
     }
+    /** O servidor pode ter sido levado inteiro para outro lugar: anota no proprio item onde ele esta agora. */
+    public static void follow(net.minecraft.server.level.ServerPlayer p) { java.util.function.Consumer<ItemStack> f = s -> { GlobalPos g = s.get(Reg.SERVER_LINK.get()), now = dev.exoarmors.block.Moved.now(p.server, g); if (g != null && !g.equals(now)) s.set(Reg.SERVER_LINK.get(), now); }; for (int i = 0; i < p.getInventory().getContainerSize(); i++) f.accept(p.getInventory().getItem(i)); CuriosBridge.each(p, s -> s.is(Reg.COMMUNICATOR.get()), (s, q) -> f.accept(s)); }
     private static GlobalPos of(ItemStack s) { return s.is(Reg.COMMUNICATOR.get()) ? s.get(Reg.SERVER_LINK.get()) : s.isEmpty() ? null : of(stashed(s)); }
     /** O que o Nucleo Nano ou a maleta guardou da cabeca do jogador; nulo se nada. */
     private static ItemStack stashed(ItemStack s) { ItemStack c = s.is(Reg.NANO_CORE.get()) ? s : s.has(Reg.CASE.get()) ? dev.exoarmors.CaseServer.kept(s) : ItemStack.EMPTY; return c.isEmpty() || !c.has(Reg.NANO_STORE.get()) ? ItemStack.EMPTY : dev.exoarmors.data.NanoStore.of(c).stash(0); }
@@ -38,6 +40,7 @@ public class CommunicatorItem extends Item implements Equipable {
     public static boolean curio(Player p) { boolean[] f = {false}; CuriosBridge.each(p, s -> s.is(Reg.COMMUNICATOR.get()), (s, q) -> f[0] = true); return f[0]; }
     @Override public void appendHoverText(ItemStack s, TooltipContext c, List<Component> t, TooltipFlag f) { t.add(Component.translatable("tooltip.exoarmors.communicator").withStyle(ChatFormatting.GRAY)); t.add(Component.translatable("tooltip.exoarmors.communicator.key", Component.keybind("key.exoarmors.jervis")).withStyle(ChatFormatting.DARK_GRAY));
         if (!ExoConfig.get(ExoConfig.JERVIS_SERVER)) return; GlobalPos g = s.get(Reg.SERVER_LINK.get()); if (g == null) { t.add(Component.translatable("tooltip.exoarmors.communicator.unlinked").withColor(0xFF9A5C)); return; }
+        if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient() && dev.exoarmors.compat.Ships.aboard(dev.exoarmors.compat.Ships.screen(), g.pos())) { t.add(Component.translatable("tooltip.exoarmors.communicator.ship").withColor(0x46D6C4)); return; }
         t.add(Component.translatable("tooltip.exoarmors.communicator.linked", g.pos().getX(), g.pos().getY(), g.pos().getZ(), g.dimension().location().getPath()).withColor(0x46D6C4));
     }
 }

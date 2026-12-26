@@ -31,13 +31,17 @@ public class RackBlockEntity extends BlockEntity {
     public final ItemStackHandler items = new ItemStackHandler(4) {
         @Override protected void onContentsChanged(int s) { sync(); }
         @Override public int getSlotLimit(int s) { return 1; }
-        @Override public boolean isItemValid(int s, ItemStack st) { return mode == 0 && st.getItem() instanceof ExoArmorItem a && a.suit == SuitType.MK1 && DockBlockEntity.slot(a.getEquipmentSlot()) == s; }
+        @Override public boolean isItemValid(int s, ItemStack st) { return mode == 0 && st.getItem() instanceof ExoArmorItem a && fits(a.suit) && DockBlockEntity.slot(a.getEquipmentSlot()) == s; }
         @Override public ItemStack extractItem(int s, int n, boolean sim) { return mode == 0 ? super.extractItem(s, n, sim) : ItemStack.EMPTY; }
     };
     public final Owner owner = new Owner(); public final net.neoforged.neoforge.items.IItemHandler automation = new Guarded(items, owner);
     public int mode; public long begun; public UUID wearer; public boolean linked;
     private int shownEnergy; private final ExoNet.Cache net = new ExoNet.Cache();
     public RackBlockEntity(BlockPos p, BlockState s) { super(Reg.RACK_BE.get(), p, s); }
+
+    /** A armadura guardada: a MK1, a Toupeira, ou nula com a doca vazia. Pecas das duas nao se misturam. */
+    public SuitType kind() { for (int i = 0; i < 4; i++) { SuitType t = Suit.type(items.getStackInSlot(i)); if (t != null) return t; } return null; }
+    private boolean fits(SuitType t) { return SuitType.steam(t) && (kind() == null || kind() == t); }
 
     public Direction facing() { return getBlockState().getValue(MachineBlock.FACING); }
     /** Ponto no chao a uma certa distancia a frente do centro. */
@@ -51,9 +55,13 @@ public class RackBlockEntity extends BlockEntity {
         };
     }
     /** Em cima da base da doca. */
-    public boolean over(net.minecraft.world.entity.player.Player p) { return Math.abs(p.getX() - worldPosition.getX() - .5) < .5 && Math.abs(p.getZ() - worldPosition.getZ() - .5) < .5 && p.getY() - worldPosition.getY() > -.1 && p.getY() - worldPosition.getY() < .7; }
+    public boolean over(net.minecraft.world.entity.player.Player p) { Vec3 q = here(p); return Math.abs(q.x - worldPosition.getX() - .5) < .5 && Math.abs(q.z - worldPosition.getZ() - .5) < .5 && q.y - worldPosition.getY() > -.1 && q.y - worldPosition.getY() < .7; }
+    /** O jogador nas coordenadas da doca, que pode estar num navio. */
+    private Vec3 here(net.minecraft.world.entity.player.Player p) { return dev.exoarmors.compat.Ships.inside(level, worldPosition, p.position()); }
+    /** Um ponto da doca no mundo. */
+    public Vec3 real(Vec3 v) { return dev.exoarmors.compat.Ships.real(level, v); }
 
-    boolean receive(ItemStack s, java.util.UUID who) { if (mode != 0 || !owner.admits(who) || !(s.getItem() instanceof ExoArmorItem a) || a.suit != SuitType.MK1) return false; int i = DockBlockEntity.slot(a.getEquipmentSlot()); if (!items.getStackInSlot(i).isEmpty()) return false; items.setStackInSlot(i, s.copy()); play(SoundEvents.ARMOR_EQUIP_IRON.value(), .8f, 1); return true; }
+    boolean receive(ItemStack s, java.util.UUID who) { if (mode != 0 || !owner.admits(who) || !(s.getItem() instanceof ExoArmorItem a) || !fits(a.suit)) return false; int i = DockBlockEntity.slot(a.getEquipmentSlot()); if (!items.getStackInSlot(i).isEmpty()) return false; items.setStackInSlot(i, s.copy()); play(SoundEvents.ARMOR_EQUIP_IRON.value(), .8f, 1); return true; }
     public void sync() { setChanged(); if (level != null && !level.isClientSide) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3); }
     private void play(SoundEvent s, float v, float p) { level.playSound(null, worldPosition, s, SoundSource.BLOCKS, v, p); }
     private void tell(ServerPlayer p, String k) { p.displayClientMessage(Component.translatable("message.exoarmors.fail." + k).withColor(0xFF6B5A), true); }
@@ -82,9 +90,9 @@ public class RackBlockEntity extends BlockEntity {
         boolean worn = false, stored = false, other = false, full = false;
         for (int i = 0; i < 4; i++) {
             SuitType t = Suit.at(p, Suit.SLOTS[i]); boolean s = !items.getStackInSlot(i).isEmpty();
-            worn |= t == SuitType.MK1; other |= t != null && t != SuitType.MK1; stored |= s; full |= t == SuitType.MK1 && s;
+            worn |= SuitType.steam(t); other |= t != null && !SuitType.steam(t); stored |= s; full |= SuitType.steam(t) && (s || !fits(t));
         }
-        String no = other ? "rack_mk1" : full ? "dock_full" : !worn && !stored ? "rack_empty" : energy.getEnergyStored() < ExoConfig.get(ExoConfig.RACK_USE_COST) ? linked ? "dock_energy" : "dock_offline" : null;
+        String no = stored && !worn && !kind().enabled() ? "suit_disabled" : other ? "rack_mk1" : full ? "dock_full" : !worn && !stored ? "rack_empty" : energy.getEnergyStored() < ExoConfig.get(ExoConfig.RACK_USE_COST) ? linked ? "dock_energy" : "dock_offline" : null;
         if (no != null) { tell(p, no); return; }
         if (worn && !over(p)) { awaited = p.getUUID(); awaitUntil = level.getGameTime() + WAIT; note(p, "rack_step"); return; } // guarda assim que ele subir
         if (worn) { begin(p, UNDRESS); return; }
@@ -107,7 +115,7 @@ public class RackBlockEntity extends BlockEntity {
             boolean go = p.getUUID().equals(awaited) || p.isShiftKeyDown() && ready.contains(p.getUUID());
             if (!p.isShiftKeyDown()) ready.add(p.getUUID());
             if (!go) continue;
-            ready.remove(p.getUUID()); awaited = null; boolean mk1 = false; for (EquipmentSlot e : Suit.SLOTS) mk1 |= Suit.at(p, e) == SuitType.MK1;
+            ready.remove(p.getUUID()); awaited = null; boolean mk1 = false; for (EquipmentSlot e : Suit.SLOTS) mk1 |= SuitType.steam(Suit.at(p, e));
             if (mk1) { use(p); return; }
         }
     }
@@ -129,24 +137,24 @@ public class RackBlockEntity extends BlockEntity {
     private void sequence() {
         ServerPlayer p = wearer == null ? null : (ServerPlayer) level.getPlayerByUUID(wearer);
         int t = (int) (level.getGameTime() - begun);
-        if (p == null || !p.isAlive() || p.isSpectator() || t < 0 || p.position().distanceToSqr(spot(0)) > 36) { finish(p); return; }
+        if (p == null || !p.isAlive() || p.isSpectator() || t < 0 || here(p).distanceToSqr(spot(0)) > 36) { finish(p); return; }
         hold(p);
         boolean dress = mode == DRESS;
         int move = dress ? 9 : UNDRESS_SWAP + 4; if (t == move) hinge(false); if (t == move + 10) hinge(true); // quando as placas de fato se mexem
         if (dress && t == DRESS_END - 6) play(SoundEvents.FIRE_EXTINGUISH, .5f, .7f); // valvulas soltando pressao
         if (t == (dress ? DRESS_SWAP : UNDRESS_SWAP)) {
             // garante que o jogador esta mesmo dentro, ainda que algo tenha atrapalhado o caminho
-            Vec3 in = spot(HANG); if (p.position().distanceToSqr(in) > .1) SuitServer.place(p, in);
+            Vec3 in = real(spot(HANG)); if (p.position().distanceToSqr(in) > .1) SuitServer.place(p, in);
             for (int i = 0; i < 4; i++) {
                 EquipmentSlot es = Suit.SLOTS[i]; ItemStack here = items.getStackInSlot(i).copy(), on = p.getItemBySlot(es).copy();
                 if (dress) { if (here.isEmpty()) continue; items.setStackInSlot(i, ItemStack.EMPTY); Suit.swap(p, es, here); if (!on.isEmpty()) p.getInventory().placeItemBackInInventory(on); }
-                else if (Suit.type(on) == SuitType.MK1 && here.isEmpty()) { p.setItemSlot(es, ItemStack.EMPTY); items.setStackInSlot(i, on); }
+                else if (SuitType.steam(Suit.type(on)) && here.isEmpty()) { p.setItemSlot(es, ItemStack.EMPTY); items.setStackInSlot(i, on); }
             }
         }
         if (t < (dress ? DRESS_END : UNDRESS_END)) return;
         finish(p);
         if (!dress) { // direto para o bloco da frente, se houver espaco; a armadura se fecha atras dele
-            Vec3 out = spot(OUT); if (level.noCollision(p, p.getDimensions(Pose.STANDING).makeBoundingBox(out))) SuitServer.place(p, out);
+            Vec3 out = real(spot(OUT)); if (level.noCollision(p, p.getDimensions(Pose.STANDING).makeBoundingBox(out))) SuitServer.place(p, out);
             shut();
         }
     }

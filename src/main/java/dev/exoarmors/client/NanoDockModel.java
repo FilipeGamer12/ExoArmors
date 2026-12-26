@@ -82,7 +82,7 @@ final class NanoDockModel {
         if (rise > 0) for (int i = 0; i < (moves && d.bag ? 1 : 2); i++) DockModel.arm(ps, buf, root, TEX, GLOW, l, i, ax(i), AZ, rise, grip[i], hold[i], weld[i], clock, d.arms, dt * 2);
         if (nest > 0) { // jatos dos quatro cantos ate o corpo
             if (takes) absorb(d, ps, buf, t, end, clock, nest);
-            Paint c = paints && d.paint != null ? d.paint : Paint.of(d.face(d.selected)); if (moves && level.getNearestPlayer(d.stand().x, d.stand().y, d.stand().z, 1.5, false) instanceof net.minecraft.world.entity.player.Player w && Suit.core(w) == SuitType.MK4) c = Paint.of(w.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST));
+            Paint c = paints && d.paint != null ? d.paint : Paint.of(d.face(d.selected)); Vec3 on = dev.exoarmors.compat.Ships.real(level, d.stand()); if (moves && level.getNearestPlayer(on.x, on.y, on.z, 1.5, false) instanceof net.minecraft.world.entity.player.Player w && Suit.core(w) == SuitType.MK4) c = Paint.of(w.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST));
             float flow = Mth.clamp((t - from - 6) / 10, 0, 1) * Mth.clamp((end - 14 - t) / 10, 0, 1), k = Mth.clamp((t - from - 6) / Math.max(1, end - from - 24), 0, 1);
             if (!takes) for (int i = 0; i < 4; i++) { float x = i % 2 == 0 ? -NEST : NEST, zz = i < 2 ? -NEST : NEST, y = moves ? Mth.lerp(dress ? k : 1 - k, -.15f, -1.75f) : -1 + .7f * Mth.sin(clock * .12f + i * 1.6f); NanoFx.stream(ps, buf, new Vec3(x / 16, .15, zz / 16), new Vec3(Math.signum(x) * .2, y, Math.signum(zz) * .14), flow, clock, c.light(), i * 20, d.mode == DockBlockEntity.UNDRESS); ShieldFx.glowWell(ps, buf, x, zz, 2.9f, 2.9f, 13, MINT, .45f * nest); }
         }

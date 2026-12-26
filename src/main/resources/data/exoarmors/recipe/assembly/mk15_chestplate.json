@@ -1,0 +1,105 @@
+{
+ "type": "exoarmors:assembly",
+ "ingredients": [
+  {
+   "choose": [
+    {
+     "mod": "create",
+     "items": [
+      {
+       "item": "exoarmors:reinforced_plate",
+       "count": 5
+      },
+      {
+       "tag": "c:plates/brass",
+       "count": 6
+      }
+     ]
+    },
+    {
+     "mod": "mekanism",
+     "items": [
+      {
+       "item": "exoarmors:reinforced_plate",
+       "count": 5
+      },
+      {
+       "tag": "c:ingots/steel",
+       "count": 3
+      }
+     ]
+    },
+    {
+     "mod": "immersiveengineering",
+     "items": [
+      {
+       "item": "exoarmors:reinforced_plate",
+       "count": 5
+      },
+      {
+       "tag": "c:plates/steel",
+       "count": 3
+      }
+     ]
+    },
+    {
+     "items": [
+      {
+       "item": "exoarmors:reinforced_plate",
+       "count": 8
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "item": "exoarmors:pressure_core",
+   "count": 1
+  },
+  {
+   "item": "exoarmors:servo_motor",
+   "count": 4
+  },
+  {
+   "item": "exoarmors:control_circuit",
+   "count": 2
+  },
+  {
+   "choose": [
+    {
+     "mod": "create",
+     "items": [
+      {
+       "item": "create:mechanical_drill",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "items": [
+      {
+       "item": "minecraft:iron_pickaxe",
+       "count": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "item": "minecraft:tripwire_hook",
+   "count": 3
+  },
+  {
+   "item": "minecraft:leather",
+   "count": 4
+  }
+ ],
+ "result": {
+  "id": "exoarmors:mk15_chestplate",
+  "count": 1
+ },
+ "energy": 11000,
+ "time": 280,
+ "order": 10,
+ "research": "exoarmors:mk15_frame"
+}

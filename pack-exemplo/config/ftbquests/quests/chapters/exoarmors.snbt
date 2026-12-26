@@ -1,0 +1,391 @@
+{
+	default_hide_dependency_lines: false
+	default_quest_shape: ""
+	filename: "exoarmors"
+	group: ""
+	icon: { id: "exoarmors:mk2_helmet" }
+	id: "0E0A45E11CC9E4F3"
+	order_index: 0
+	quest_links: [ ]
+	quests: [
+		{
+			id: "0E0A0360BCAF6F34"
+			rewards: [{ id: "0E0AE28A1DEAF742", type: "xp", xp: 25 }]
+			tasks: [{ advancement: "exoarmors:root", criterion: "", id: "0E0A7A199CBAEBA4", type: "advancement" }]
+			x: 0.0d
+			y: 0.0d
+		}
+		{
+			dependencies: ["0E0A0360BCAF6F34"]
+			id: "0E0A1B23978E1BFC"
+			rewards: [{ id: "0E0A756773F33DA9", type: "xp", xp: 25 }]
+			tasks: [{ advancement: "exoarmors:collector", criterion: "", id: "0E0AF44C4D47B423", type: "advancement" }]
+			x: 1.5d
+			y: -1.25d
+		}
+		{
+			dependencies: ["0E0A0360BCAF6F34"]
+			id: "0E0A626892BCE51D"
+			shape: "hexagon"
+			size: 1.25d
+			rewards: [{ id: "0E0AB3F2422E8949", type: "xp", xp: 75 }]
+			tasks: [{ advancement: "exoarmors:mk1", criterion: "", id: "0E0A158012B9E3B4", type: "advancement" }]
+			x: 1.5d
+			y: 0.0d
+		}
+		{
+			dependencies: ["0E0A0360BCAF6F34"]
+			id: "0E0AF1918311C354"
+			rewards: [{ id: "0E0A0EA5639523DA", type: "xp", xp: 25 }]
+			tasks: [{ advancement: "exoarmors:generator", criterion: "", id: "0E0AC7DA366AA9AA", type: "advancement" }]
+			x: 1.5d
+			y: 1.25d
+		}
+		{
+			dependencies: ["0E0A626892BCE51D"]
+			id: "0E0AE279E1AA7DF9"
+			rewards: [{ id: "0E0A48051F1AE189", type: "xp", xp: 25 }]
+			tasks: [{ advancement: "exoarmors:rack", criterion: "", id: "0E0AB3094936F43F", type: "advancement" }]
+			x: 3.0d
+			y: 0.0d
+		}
+		{
+			dependencies: ["0E0A626892BCE51D"]
+			id: "0E0A1FEDB7A39388"
+			shape: "hexagon"
+			size: 1.25d
+			rewards: [{ id: "0E0AAB4C95F1F4DB", type: "xp", xp: 75 }]
+			tasks: [{ advancement: "exoarmors:mk15", criterion: "", id: "0E0ADBF6B7D5DB81", type: "advancement" }]
+			x: 3.0d
+			y: 12.5d
+		}
+		{
+			dependencies: ["0E0AE279E1AA7DF9"]
+			id: "0E0A9FC41B2168EF"
+			shape: "hexagon"
+			size: 1.25d
+			rewards: [{ id: "0E0A636D89293867", type: "xp", xp: 75 }]
+			tasks: [{ advancement: "exoarmors:dock", criterion: "", id: "0E0A780CF159B2E1", type: "advancement" }]
+			x: 4.5d
+			y: 0.0d
+		}
+		{
+			dependencies: ["0E0AE279E1AA7DF9"]
+			id: "0E0A18E03B772F03"
+			rewards: [{ id: "0E0ADB1334601A73", type: "xp", xp: 25 }]
+			tasks: [{ advancement: "exoarmors:module", criterion: "", id: "0E0A616BDA5C86E8", type: "advancement" }]
+			x: 4.5d
+			y: 11.25d
+		}
+		{
+			dependencies: ["0E0A1FEDB7A39388"]
+			id: "0E0A79D033C17B1D"
+			rewards: [{ id: "0E0AACFB5805F675", type: "xp", xp: 25 }]
+			tasks: [{ advancement: "exoarmors:zipline", criterion: "", id: "0E0A78A82CF7E9C2", type: "advancement" }]
+			x: 4.5d
+			y: 12.5d
+		}
+		{
+			dependencies: ["0E0A9FC41B2168EF"]
+			id: "0E0AA9AEA5D011FF"
+			rewards: [{ id: "0E0AB828C05A74CF", type: "xp", xp: 25 }]
+			tasks: [{ advancement: "exoarmors:paint", criterion: "", id: "0E0A659771333BB7", type: "advancement" }]
+			x: 6.0d
+			y: -1.25d
+		}
+		{
+			dependencies: ["0E0A9FC41B2168EF"]
+			id: "0E0AD4BF136E4F75"
+			shape: "hexagon"
+			size: 1.25d
+			rewards: [{ id: "0E0A8E0A0DAD3898", type: "xp", xp: 75 }]
+			tasks: [{ advancement: "exoarmors:mk2", criterion: "", id: "0E0AAB23BC0B8ABE", type: "advancement" }]
+			x: 6.0d
+			y: 0.0d
+		}
+		{
+			dependencies: ["0E0A9FC41B2168EF"]
+			id: "0E0AF33835942F5D"
+			rewards: [{ id: "0E0AA137944E0FCF", type: "xp", xp: 25 }]
+			tasks: [{ advancement: "exoarmors:fab", criterion: "", id: "0E0AFA6482754F00", type: "advancement" }]
+			x: 6.0d
+			y: 8.75d
+		}
+		{
+			dependencies: ["0E0A9FC41B2168EF"]
+			id: "0E0A9DA06E73E076"
+			rewards: [{ id: "0E0A813B46754F58", type: "xp", xp: 25 }]
+			tasks: [{ advancement: "exoarmors:coupler", criterion: "", id: "0E0AB4CE65632E62", type: "advancement" }]
+			x: 6.0d
+			y: 10.0d
+		}
+		{
+			dependencies: ["0E0A18E03B772F03"]
+			id: "0E0A0CB6D89B3211"
+			shape: "hexagon"
+			size: 1.25d
+			rewards: [{ id: "0E0A532A874D69D1", type: "xp", xp: 75 }]
+			tasks: [{ advancement: "exoarmors:space", criterion: "", id: "0E0A33286EF03386", type: "advancement" }]
+			x: 6.0d
+			y: 11.25d
+		}
+		{
+			dependencies: ["0E0A18E03B772F03"]
+			id: "0E0ADDAEAD2EA17B"
+			shape: "hexagon"
+			size: 1.25d
+			rewards: [{ id: "0E0A09A6117AC949", type: "xp", xp: 75 }]
+			tasks: [{ advancement: "exoarmors:module_full", criterion: "", id: "0E0A54EE17243079", type: "advancement" }]
+			x: 6.0d
+			y: 12.5d
+		}
+		{
+			dependencies: ["0E0AD4BF136E4F75"]
+			id: "0E0AC6AF973792F9"
+			shape: "gear"
+			size: 1.25d
+			rewards: [{ id: "0E0A34AE9E58C45B", type: "xp", xp: 200 }]
+			tasks: [{ advancement: "exoarmors:beam", criterion: "", id: "0E0A06100E098C2E", type: "advancement" }]
+			x: 7.5d
+			y: -2.5d
+		}
+		{
+			dependencies: ["0E0AD4BF136E4F75"]
+			id: "0E0AB1279867F04D"
+			shape: "hexagon"
+			size: 1.25d
+			rewards: [{ id: "0E0A52FC1EE2C0F2", type: "xp", xp: 75 }]
+			tasks: [{ advancement: "exoarmors:mk26", criterion: "", id: "0E0A7152ACDFCF3C", type: "advancement" }]
+			x: 7.5d
+			y: -1.25d
+		}
+		{
+			dependencies: ["0E0AD4BF136E4F75"]
+			id: "0E0A1B250D2B10F7"
+			shape: "hexagon"
+			size: 1.25d
+			rewards: [{ id: "0E0A472A549BE9DD", type: "xp", xp: 75 }]
+			tasks: [{ advancement: "exoarmors:mk3", criterion: "", id: "0E0A7170DF583C1D", type: "advancement" }]
+			x: 7.5d
+			y: 0.0d
+		}
+		{
+			dependencies: ["0E0AD4BF136E4F75"]
+			id: "0E0A98D601F2DA44"
+			rewards: [{ id: "0E0A91A632D53959", type: "xp", xp: 25 }]
+			tasks: [{ advancement: "exoarmors:flight", criterion: "", id: "0E0A7B61D3DE53F0", type: "advancement" }]
+			x: 7.5d
+			y: 6.25d
+		}
+		{
+			dependencies: ["0E0AD4BF136E4F75"]
+			id: "0E0AE94E8DCFCED3"
+			shape: "hexagon"
+			size: 1.25d
+			rewards: [{ id: "0E0AA1CE1F561B21", type: "xp", xp: 75 }]
+			tasks: [{ advancement: "exoarmors:mk25", criterion: "", id: "0E0AA81B31CF1631", type: "advancement" }]
+			x: 7.5d
+			y: 7.5d
+		}
+		{
+			dependencies: ["0E0AF33835942F5D"]
+			id: "0E0A945A01E08B79"
+			shape: "hexagon"
+			size: 1.25d
+			rewards: [{ id: "0E0AB177DA3A9E4B", type: "xp", xp: 75 }]
+			tasks: [{ advancement: "exoarmors:fab2", criterion: "", id: "0E0ABD6389D07A9C", type: "advancement" }]
+			x: 7.5d
+			y: 8.75d
+		}
+		{
+			dependencies: ["0E0A1B250D2B10F7"]
+			id: "0E0AAFC6C9CF5279"
+			shape: "gear"
+			size: 1.25d
+			rewards: [{ id: "0E0A49F66E65141C", type: "xp", xp: 200 }]
+			tasks: [{ advancement: "exoarmors:all_research", criterion: "", id: "0E0A0C3C8BE68398", type: "advancement" }]
+			x: 9.0d
+			y: -2.5d
+		}
+		{
+			dependencies: ["0E0A1B250D2B10F7"]
+			id: "0E0A314619C2C02B"
+			shape: "hexagon"
+			size: 1.25d
+			rewards: [{ id: "0E0AAAA9BCCA2FF5", type: "xp", xp: 75 }]
+			tasks: [{ advancement: "exoarmors:mk36", criterion: "", id: "0E0AA2127C43E503", type: "advancement" }]
+			x: 9.0d
+			y: -1.25d
+		}
+		{
+			dependencies: ["0E0A1B250D2B10F7"]
+			id: "0E0A156217CD2187"
+			rewards: [{ id: "0E0A364D2B30443C", type: "xp", xp: 25 }]
+			tasks: [{ advancement: "exoarmors:call", criterion: "", id: "0E0A6EEAFD1170EA", type: "advancement" }]
+			x: 9.0d
+			y: 0.0d
+		}
+		{
+			dependencies: ["0E0A1B250D2B10F7"]
+			id: "0E0AFD318840E1E0"
+			rewards: [{ id: "0E0A62C0270AB79F", type: "xp", xp: 25 }]
+			tasks: [{ advancement: "exoarmors:jervis", criterion: "", id: "0E0A5288ACD3F511", type: "advancement" }]
+			x: 9.0d
+			y: 3.75d
+		}
+		{
+			dependencies: ["0E0A1B250D2B10F7"]
+			id: "0E0AE1F0BB766CE5"
+			rewards: [{ id: "0E0A69C1AE2C779F", type: "xp", xp: 25 }]
+			tasks: [{ advancement: "exoarmors:shield_break", criterion: "", id: "0E0A04B611273C55", type: "advancement" }]
+			x: 9.0d
+			y: 5.0d
+		}
+		{
+			dependencies: ["0E0A98D601F2DA44"]
+			id: "0E0A50E761C4DADB"
+			rewards: [{ id: "0E0A30856E75E45A", type: "xp", xp: 25 }]
+			tasks: [{ advancement: "exoarmors:landing", criterion: "", id: "0E0A7BED6580D8CE", type: "advancement" }]
+			x: 9.0d
+			y: 6.25d
+		}
+		{
+			dependencies: ["0E0A314619C2C02B"]
+			id: "0E0A8EC7A2D33F6A"
+			shape: "hexagon"
+			size: 1.25d
+			rewards: [{ id: "0E0A3504BD813BDA", type: "xp", xp: 75 }]
+			tasks: [{ advancement: "exoarmors:worker", criterion: "", id: "0E0A659CD9F2C860", type: "advancement" }]
+			x: 10.5d
+			y: -1.25d
+		}
+		{
+			dependencies: ["0E0A156217CD2187"]
+			id: "0E0AAEDE4BA9477E"
+			shape: "hexagon"
+			size: 1.25d
+			rewards: [{ id: "0E0A0779FEADDDF5", type: "xp", xp: 75 }]
+			tasks: [{ advancement: "exoarmors:nano_dock", criterion: "", id: "0E0AA87D9A480CCC", type: "advancement" }]
+			x: 10.5d
+			y: 0.0d
+		}
+		{
+			dependencies: ["0E0A156217CD2187"]
+			id: "0E0A3AD4C750F092"
+			rewards: [{ id: "0E0ACD7E6F1F24A2", type: "xp", xp: 25 }]
+			tasks: [{ advancement: "exoarmors:homecoming", criterion: "", id: "0E0A30CBEB048DED", type: "advancement" }]
+			x: 10.5d
+			y: 1.25d
+		}
+		{
+			dependencies: ["0E0AFD318840E1E0"]
+			id: "0E0A19E43DABD184"
+			rewards: [{ id: "0E0AB8A6CC51B276", type: "xp", xp: 25 }]
+			tasks: [{ advancement: "exoarmors:butler", criterion: "", id: "0E0A03789DA37241", type: "advancement" }]
+			x: 10.5d
+			y: 2.5d
+		}
+		{
+			dependencies: ["0E0AFD318840E1E0"]
+			id: "0E0A105F1FFAE4BD"
+			shape: "hexagon"
+			size: 1.25d
+			rewards: [{ id: "0E0A0AA2A22C8E06", type: "xp", xp: 75 }]
+			tasks: [{ advancement: "exoarmors:server", criterion: "", id: "0E0AE27C96D8425E", type: "advancement" }]
+			x: 10.5d
+			y: 3.75d
+		}
+		{
+			dependencies: ["0E0AFD318840E1E0"]
+			id: "0E0A6526886423CF"
+			shape: "hexagon"
+			size: 1.25d
+			rewards: [{ id: "0E0ADA6E9226CCEC", type: "xp", xp: 75 }]
+			tasks: [{ advancement: "exoarmors:lifesaver", criterion: "", id: "0E0ABBE490159258", type: "advancement" }]
+			x: 10.5d
+			y: 5.0d
+		}
+		{
+			dependencies: ["0E0AAEDE4BA9477E"]
+			id: "0E0AAA788833C0E1"
+			shape: "gear"
+			size: 1.25d
+			rewards: [{ id: "0E0A365A1A1039D5", type: "xp", xp: 200 }]
+			tasks: [{ advancement: "exoarmors:mk4", criterion: "", id: "0E0A1529B40B7385", type: "advancement" }]
+			x: 12.0d
+			y: 0.0d
+		}
+		{
+			dependencies: ["0E0A105F1FFAE4BD"]
+			id: "0E0A99DE84374118"
+			shape: "gear"
+			size: 1.25d
+			rewards: [{ id: "0E0A641F8259BF0F", type: "xp", xp: 200 }]
+			tasks: [{ advancement: "exoarmors:server_full", criterion: "", id: "0E0A2C5A6E86BF22", type: "advancement" }]
+			x: 12.0d
+			y: 3.75d
+		}
+		{
+			dependencies: ["0E0A105F1FFAE4BD"]
+			id: "0E0AD215573327B0"
+			shape: "gear"
+			size: 1.25d
+			rewards: [{ id: "0E0AE84EDB8EAB97", type: "xp", xp: 200 }]
+			tasks: [{ advancement: "exoarmors:booster", criterion: "", id: "0E0A417E2C834E39", type: "advancement" }]
+			x: 12.0d
+			y: 5.0d
+		}
+		{
+			dependencies: ["0E0AAA788833C0E1"]
+			id: "0E0A249AA61F8B58"
+			shape: "gear"
+			size: 1.25d
+			rewards: [{ id: "0E0AFD628729BBD1", type: "xp", xp: 200 }]
+			tasks: [{ advancement: "exoarmors:godus", criterion: "", id: "0E0AF8E408BD3FC1", type: "advancement" }]
+			x: 13.5d
+			y: -2.5d
+		}
+		{
+			dependencies: ["0E0AAA788833C0E1"]
+			id: "0E0A86161DF008A7"
+			rewards: [{ id: "0E0A9ADEC2AEAD5D", type: "xp", xp: 25 }]
+			tasks: [{ advancement: "exoarmors:sculpt", criterion: "", id: "0E0A9C3CC9C92EAD", type: "advancement" }]
+			x: 13.5d
+			y: -1.25d
+		}
+		{
+			dependencies: ["0E0AAA788833C0E1"]
+			id: "0E0A3F006F661FD2"
+			rewards: [{ id: "0E0AEC8B0519E591", type: "xp", xp: 25 }]
+			tasks: [{ advancement: "exoarmors:nano", criterion: "", id: "0E0AD23A57064329", type: "advancement" }]
+			x: 13.5d
+			y: 0.0d
+		}
+		{
+			dependencies: ["0E0AAA788833C0E1"]
+			id: "0E0A747A6F7C1A78"
+			rewards: [{ id: "0E0A0A5C81F6DB77", type: "xp", xp: 25 }]
+			tasks: [{ advancement: "exoarmors:shift", criterion: "", id: "0E0AFE30D0EE1C8A", type: "advancement" }]
+			x: 13.5d
+			y: 1.25d
+		}
+		{
+			dependencies: ["0E0AAA788833C0E1"]
+			id: "0E0AE2D1EAEC3C12"
+			rewards: [{ id: "0E0A4DF7A8A98F10", type: "xp", xp: 25 }]
+			tasks: [{ advancement: "exoarmors:scram", criterion: "", id: "0E0A2ABB2253553D", type: "advancement" }]
+			x: 13.5d
+			y: 2.5d
+		}
+		{
+			dependencies: ["0E0A3F006F661FD2"]
+			id: "0E0A5260F5D62017"
+			shape: "hexagon"
+			size: 1.25d
+			rewards: [{ id: "0E0A4CA61E18AA78", type: "xp", xp: 75 }]
+			tasks: [{ advancement: "exoarmors:rescue", criterion: "", id: "0E0AB4E3B6839FD9", type: "advancement" }]
+			x: 15.0d
+			y: 0.0d
+		}
+	]
+}
