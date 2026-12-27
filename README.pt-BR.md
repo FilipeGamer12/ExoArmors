@@ -39,7 +39,7 @@ Tudo começa na **Bancada Exo**, que ocupa 2 blocos: junte dados, pesquise e mon
 - Fábrica Exo: com energia própria, os braços montam a peça ao vivo e, se você quiser, a entregam direto na doca
 - Servidor do Jervis: funções compradas uma a uma e um painel da rede inteira
 - Range Booster: até três no servidor, para o Jervis alcançar o Overworld, o Nether e, por fim, todas as dimensões, inclusive de mods
-- Cabo Exo de 100 kFE/t, configurável lado a lado com a Chave Exo, com janela que mostra a energia passando e fachadas que copiam qualquer bloco
+- Cabo Exo: abastece sozinho qualquer máquina encostada, de qualquer mod, e reparte a energia por igual; 100 kFE/t por ligação, uma reserva dividida pela rede inteira, cada lado ajustável com a Chave Exo, com janela que mostra a energia passando e fachadas que copiam qualquer bloco
 - Docas com nome e armadura favorita; uma tecla própria para cada habilidade
 - Comunicador: o Jervis sem armadura, na cabeça ou no Curios, vinculado ao seu servidor
 - Reator da MK4 com grade própria: a posição das varetas e do resfriamento conta

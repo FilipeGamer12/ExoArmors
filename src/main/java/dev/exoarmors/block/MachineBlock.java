@@ -25,13 +25,13 @@ public abstract class MachineBlock extends BaseEntityBlock {
     @Override protected BlockState mirror(BlockState s, Mirror m) { return s.rotate(m.getRotation(s.getValue(FACING))); }
     @Override protected RenderShape getRenderShape(BlockState s) { return RenderShape.MODEL; }
 
-    @Override protected void onPlace(BlockState s, Level l, BlockPos p, BlockState o, boolean moved) { super.onPlace(s, l, p, o, moved); if (!s.is(o.getBlock())) ExoNet.changed(); }
+    @Override protected void onPlace(BlockState s, Level l, BlockPos p, BlockState o, boolean moved) { super.onPlace(s, l, p, o, moved); if (!s.is(o.getBlock())) ExoNet.machine(l, p); }
     protected abstract IItemHandler drops(BlockEntity be);
 
     @Override protected void tick(BlockState s, net.minecraft.server.level.ServerLevel l, BlockPos p, net.minecraft.util.RandomSource r) { Moved.orphan(s, l, p); }
     @Override protected void onRemove(BlockState s, Level l, BlockPos p, BlockState n, boolean moved) {
         if (!s.is(n.getBlock())) {
-            ExoNet.changed();
+            ExoNet.machine(l, p);
             BlockEntity be = moved ? null : l.getBlockEntity(p); // levada por um navio ou trem: o que ha dentro vai junto
             if (be != null) {
                 IItemHandler h = drops(be);

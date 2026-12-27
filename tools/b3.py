@@ -52,20 +52,22 @@ A armadura vestida não sai pelo inventário: use a doca ou [{2}].''', '''- [{0}
 - Double jump: take off with MK2, MK3 and MK4. Sprint while flying to boost. Fly into the ground for a heavy landing.
 - MK1: sneak and jump for the steam leap.
 A worn suit cannot be taken off in the inventory: use the dock or [{2}].''')
-    extra.GUIDE['network'] = ('Cabos e redes', 'Cables and networks', '''O Cabo Exo liga a bancada às docas e leva até {0} FE/t. Ele também carrega máquinas de outros mods.
+    extra.GUIDE['network'] = ('Cabos e redes', 'Cables and networks', '''O Cabo Exo liga a bancada às docas e abastece sozinho qualquer máquina encostada, também as de outros mods. Cada ligação passa até {0} FE/t.
+A rede inteira divide uma reserva: o que sobra fica nos cabos até alguém precisar. De mãos vazias, clique num cabo para ver o que entra, o que sai e a reserva.
 A Chave Exo configura cada lado do cabo. Clique num braço, ou na face do miolo:
-- Automático: aceita energia de quem mandar.
+- Automático: recebe de quem manda energia e entrega a quem precisa, em partes iguais. É o que você quer quase sempre.
 - Puxar: tira energia do bloco vizinho, como uma bateria. Gola azul.
-- Enviar: entrega ao vizinho o que sobrar das docas e da bancada. Gola laranja.
+- Enviar: só entrega ao vizinho, sem aceitar nada dele. Gola laranja.
 - Desligado: nada passa por ali.
 - Agachado, a chave recolhe o cabo. Chaves de outros mods também configuram.
 O Acoplador de Rede faz o papel do cabo num cabo do Applied Energistics 2 ou do Refined Storage:
 - Use um acoplador no cabo ao lado da bancada e outro no cabo ao lado da doca, na mesma rede.
-- Use o acoplador de novo no cabo para retirar.''', '''Exo Cable links the bench to docks and carries up to {0} FE/t. It also powers machines from other mods.
+- Use o acoplador de novo no cabo para retirar.''', '''Exo Cable links the bench to docks and powers any machine it touches by itself, other mods' included. Each connection passes up to {0} FE/t.
+The whole network shares one reserve: what is left over stays in the cables until something needs it. With empty hands, click a cable to see what goes in, what goes out and the reserve.
 The Exo Wrench sets each side of the cable. Click an arm, or a face of the core:
-- Automatic: accepts power from whoever sends it.
+- Automatic: takes power from whoever sends it and delivers it to whoever needs it, in equal shares. This is what you want almost every time.
 - Pull: takes power from the block next to it, such as a battery. Blue collar.
-- Send: gives that block what is left over from docks and bench. Orange collar.
+- Send: only gives power to that block and accepts none from it. Orange collar.
 - Off: nothing goes through.
 - While sneaking, the wrench picks up the cable. Wrenches from other mods can set it too.
 The Network Coupler does the cable's job on an Applied Energistics 2 or Refined Storage cable:
@@ -96,7 +98,7 @@ def lang(t):
     def many(pre, rows): [t(pre+k, a, b) for k, a, b in rows]
     t('item.exoarmors.exo_wrench', 'Chave Exo', 'Exo Wrench'); t('entity.exoarmors.open_suit', 'MK1 aberta', 'Open MK1')
     many('tooltip.exoarmors.', (('exo_wrench.0', 'Clique num lado do Cabo Exo para configurar', 'Click a side of the Exo Cable to set it'), ('exo_wrench.1', 'Agachado: recolhe o cabo', 'Sneaking: picks up the cable'), ('off.mk1', '%s: abre e deixa a armadura parada no lugar', '%s: opens and leaves the suit standing there'), ('off.call', 'Só sai na doca ou com %s', 'Only comes off at the dock or with %s'), ('off.dock', 'Só sai na doca', 'Only comes off at the dock'), ('favorite', 'Favorita: vem com um toque na tecla de chamar', 'Favorite: comes with a tap of the call key')))
-    many('cable.exoarmors.', (('set', 'Lado %s: %s', '%s side: %s'), ('auto', 'automático', 'automatic'), ('cut', 'desligado', 'off'), ('pull', 'puxar energia', 'pull power'), ('push', 'enviar energia', 'send power'), ('side.north', 'norte', 'North'), ('side.south', 'sul', 'South'), ('side.east', 'leste', 'East'), ('side.west', 'oeste', 'West'), ('side.up', 'de cima', 'Top'), ('side.down', 'de baixo', 'Bottom')))
+    many('cable.exoarmors.', (('set', 'Lado %s: %s', '%s side: %s'), ('net', '%s cabos, %s ligações · entram %s FE/t, saem %s FE/t · reserva %s%%', '%s cables, %s connections · %s FE/t in, %s FE/t out · reserve %s%%'), ('auto', 'automático', 'automatic'), ('cut', 'desligado', 'off'), ('pull', 'puxar energia do vizinho', 'pull power from it'), ('push', 'só enviar energia', 'only send power'), ('side.north', 'norte', 'North'), ('side.south', 'sul', 'South'), ('side.east', 'leste', 'East'), ('side.west', 'oeste', 'West'), ('side.up', 'de cima', 'Top'), ('side.down', 'de baixo', 'Bottom')))
     many('message.exoarmors.', (('thermal.on', 'Visão térmica ligada', 'Thermal vision on'), ('thermal.off', 'Visão térmica desligada', 'Thermal vision off'), ('favorite.on', 'Favorita: %s', 'Favorite: %s'), ('favorite.off', '%s não é mais a favorita', '%s is no longer the favorite'),
         ('fail.need_thermal', 'Requer o capacete da MK3, ou o módulo Visão Térmica na MK2', 'Requires the MK3 helmet, or the Thermal Vision module on the MK2'), ('fail.favorite_mk3', 'Só armaduras que vêm quando chamadas, da MK3 em diante', 'Only suits that come when called, MK3 and up'), ('fail.many_suits', 'Há mais de uma armadura: segure %s para escolher, ou marque uma favorita na doca', 'More than one suit: hold %s to choose, or star a favorite at the dock'), ('fail.dock_out', 'Esta armadura só sai na doca', 'This suit only comes off at the dock'),
         ('fail.locked_on', 'Tire a armadura na doca antes', 'Take the suit off at the dock first'), ('fail.mk1_ground', 'Fique parado no chão para sair da armadura', 'Stand on the ground to leave the suit'), ('fail.already_worn', 'Você já está vestindo uma armadura', 'You are already wearing a suit'), ('fail.not_here', 'Esta armadura não faz isso agora', 'This suit cannot do that right now'), ('fail.module_builtin', 'A MK3 e a MK4 já têm visão térmica', 'The MK3 and MK4 already have thermal vision')))

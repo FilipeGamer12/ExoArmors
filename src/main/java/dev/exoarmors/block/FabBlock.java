@@ -50,7 +50,7 @@ public class FabBlock extends MachineBlock {
     ItemInteractionResult use(ItemStack st, Level l, BlockPos p, Player pl) {
         if (!st.is(Reg.FAB_KIT.get()) || !(l.getBlockEntity(p) instanceof FabBlockEntity f)) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION; if (!(pl instanceof ServerPlayer sp)) return ItemInteractionResult.SUCCESS;
         String no = f.tier() == 2 ? "fab_done" : !f.job.isEmpty() ? "busy" : !Research.unlocked(sp, ExoArmors.id("nano_theory")) ? "need_nano" : null; if (no != null) { sp.displayClientMessage(Component.translatable("message.exoarmors.fail." + no).withColor(0xFF6B5A), true); return ItemInteractionResult.CONSUME; }
-        l.setBlock(p, l.getBlockState(p).setValue(TIER, 2), 3); ExoNet.changed(); st.consume(1, pl); l.playSound(null, p, Reg.NANO.get(), SoundSource.BLOCKS, 1, .8f); Awards.give(sp, "fab2"); return ItemInteractionResult.CONSUME;
+        l.setBlock(p, l.getBlockState(p).setValue(TIER, 2), 3); ExoNet.machine(l, p); st.consume(1, pl); l.playSound(null, p, Reg.NANO.get(), SoundSource.BLOCKS, 1, .8f); Awards.give(sp, "fab2"); return ItemInteractionResult.CONSUME;
     }
     InteractionResult status(Level l, BlockPos p, Player pl) {
         if (pl instanceof ServerPlayer sp && l.getBlockEntity(p) instanceof FabBlockEntity f) sp.displayClientMessage(f.status(), true); return InteractionResult.sidedSuccess(l.isClientSide);

@@ -77,7 +77,7 @@ TEXT = {
  'dockCapacity': ('FE que a Doca MK2 guarda', 'FE the MK2 Dock holds'),
  'dockRate': ('FE/t que a doca envia a cada peça', 'FE/t the dock sends to each piece'),
  'dockUseCost': ('FE por operação da Doca MK2: vestir, guardar, baú, pintura e chamada', 'FE per MK2 Dock operation: suiting up, storing, crate, painting and calling'),
- 'cableRate': ('FE/t que passam pelo Cabo Exo e da bancada para cada doca ligada a ela', 'FE/t through the Exo Cable, and from the bench to each dock linked to it'),
+ 'cableRate': ('FE/t por ligação do Cabo Exo, e da bancada para cada doca ligada a ela', 'FE/t per Exo Cable connection, and from the bench to each dock linked to it'),
  'benchReserve': ('Fração da energia que a bancada guarda para si antes de abastecer docas', 'Share of its energy the bench keeps before supplying docks'),
  'heroLanding': ('Pouso pesado ao voar contra o chão', 'Heavy landing when flying into the ground'),
  'rackCapacity': ('FE que a Doca MK1 guarda', 'FE the MK1 Dock holds'),

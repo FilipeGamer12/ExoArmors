@@ -117,7 +117,7 @@ public final class ExoConfig {
         DOCK_CAPACITY = b.comment("FE the MK2 Dock holds").defineInRange("dockCapacity", 1_000_000, 1000, Integer.MAX_VALUE);
         DOCK_RATE = b.comment("FE/t the dock sends to each piece").defineInRange("dockRate", 5_000, 1, Integer.MAX_VALUE);
         DOCK_USE_COST = b.comment("FE per MK2 Dock operation: suiting up, storing, crate, painting and calling").defineInRange("dockUseCost", 5_000, 0, Integer.MAX_VALUE);
-        CABLE_RATE = b.comment("FE/t through the Exo Cable, and from the bench to each dock linked to it").defineInRange("cableRate", 100_000, 0, Integer.MAX_VALUE);
+        CABLE_RATE = b.comment("FE/t per Exo Cable connection, and from the bench to each dock linked to it").defineInRange("cableRate", 100_000, 0, Integer.MAX_VALUE);
         BENCH_RESERVE = b.comment("Share of its energy the bench keeps before supplying docks").defineInRange("benchReserve", .25, 0, 1);
         HERO_LANDING = b.comment("Heavy landing when flying into the ground").define("heroLanding", true);
         RACK_CAPACITY = b.comment("FE the MK1 Dock holds").defineInRange("rackCapacity", 60_000, 1000, Integer.MAX_VALUE);

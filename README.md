@@ -39,7 +39,7 @@ It all starts at the **Exo Bench**, which takes up 2 blocks: gather data, resear
 - Exo Factory: running on its own power, its arms build each piece in front of you and, if you like, deliver it straight to a dock
 - Jervis Server: functions bought one by one, and a panel of the whole network
 - Range Booster: up to three per server, so Jervis reaches the Overworld, then the Nether, and finally every dimension, including modded ones
-- Exo Cable at 100 kFE/t, set side by side with the Exo Wrench, with a window that shows power flowing through, and facades that copy any full block
+- Exo Cable: powers any machine it touches by itself, from any mod, and splits the power evenly; 100 kFE/t per connection, one reserve shared by the whole network, each side set with the Exo Wrench, with a window that shows power flowing through, and facades that copy any full block
 - Docks with a name and a favorite suit; a key of its own for each ability
 - Communicator: Jervis without a suit, on your head or in Curios, linked to your server
 - MK4 reactor with its own grid: where you place the rods and the cooling matters

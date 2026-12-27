@@ -26,7 +26,7 @@ public final class LinkData extends SavedData {
     public List<BlockPos> all() { List<BlockPos> l = new ArrayList<>(); for (long p : ports) l.add(BlockPos.of(p)); return l; }
     public void set(ServerLevel l, BlockPos p, boolean on) {
         if (on ? !ports.add(p.asLong()) : !ports.remove(p.asLong())) return;
-        setDirty(); ExoNet.changed(); for (ServerPlayer q : l.players()) Net.sendLinks(q);
+        setDirty(); ExoNet.cable(l, p); for (ServerPlayer q : l.players()) Net.sendLinks(q);
     }
     @SubscribeEvent static void tick(LevelTickEvent.Post e) { // o cabo foi quebrado: devolve o acoplador
         if (!(e.getLevel() instanceof ServerLevel l) || l.getGameTime() % 10 != 0) return;

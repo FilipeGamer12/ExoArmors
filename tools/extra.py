@@ -283,7 +283,7 @@ JEI = dict(
  coupler=('Faz um cabo do Applied Energistics 2 ou do Refined Storage funcionar como Cabo Exo. Use um acoplador no cabo ao lado da bancada e outro no cabo ao lado da doca. Use de novo no mesmo cabo para retirar.', 'Makes an Applied Energistics 2 or Refined Storage cable work as Exo Cable. Use one coupler on the cable next to the bench and another on the cable next to the dock. Use it again on the same cable to take it back.'),
  rack=('Guarda, recarrega e veste a MK1. Clique com as peças para pendurar. De mão vazia, a armadura abre: suba na base para vestir. Para guardar, suba vestido e agache. Agache e clique de fora para módulos e acesso.', 'Stores, recharges and puts on the MK1. Click with the pieces to hang them. Empty-handed, the suit opens: step on the base to wear it. To store it, step on wearing it and sneak. Sneak and click from outside for modules and access.'),
  bench=('Pesquisa e montagem do mod. Precisa de energia FE. O botão ? na tela abre o guia.', 'Research and assembly for the mod. Needs FE power. The ? button on its screen opens the guide.'),
- cable=('Liga a bancada às docas e leva energia entre elas.', 'Links the bench to the docks and carries power between them.'),
+ cable=('Liga a bancada às docas e abastece sozinho qualquer máquina encostada, dividindo a energia por igual.', 'Links the bench to the docks and powers any machine it touches by itself, splitting the power evenly.'),
  generator=('Queima combustível e produz FE. Encoste-o na bancada, numa doca ou num cabo.', 'Burns fuel and makes FE. Place it against the bench, a dock or a cable.'))
 
 # ---------------------------------------------------------------- estruturas (.nbt) das cenas

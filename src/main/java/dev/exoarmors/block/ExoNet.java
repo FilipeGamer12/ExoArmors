@@ -9,7 +9,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.*;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -19,8 +19,13 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
 public final class ExoNet {
     public static final TagKey<Block> LINKABLE = TagKey.create(Registries.BLOCK, ExoArmors.id("linkable_cables"));
     public record View(List<BenchBlockEntity> benches, List<DockBlockEntity> docks, List<RackBlockEntity> racks, List<Tap> taps, List<FabBlockEntity> fabs, List<ServerBlockEntity> servers) {}
-    /** Lado de um cabo posto para empurrar energia ao vizinho. */
-    public record Tap(BlockPos cable, Direction side, boolean pulls) {}
+    /** Num Exoconduto: um lado que recebe e entrega, e um que so entrega a rede (quem puxa e o proprio conduto). */
+    static final int BOTH = 4, DRAWN = 5;
+    /** Lado de um cabo que encosta num bloco de fora do mod, e o que ele faz ali. */
+    public record Tap(BlockPos cable, Direction side, int mode) {}
+    record Touch(BlockPos cable, BlockPos face) {}
+    /** O que uma volta pela rede encontrou alem das maquinas. */
+    static final class Walk { final LongOpenHashSet seen = new LongOpenHashSet(); final List<CableBlockEntity> cables = new ArrayList<>(); final Map<BlockPos, Touch> touch = new HashMap<>(); /** Passa por dentro de uma rede de outro mod. */ boolean foreign; }
     /** Ponta de um conduto: o bloco onde ele esta, o lado, e se ali ele empurra e puxa energia. */
     public record Port(BlockPos pos, Direction side, boolean push, boolean pull) {}
     /** Condutos de outro mod que levam a rede exo por dentro (Ender IO). */
@@ -33,36 +38,43 @@ public final class ExoNet {
     }
     public static Bridge conduits;
     public static boolean conduit(BlockGetter l, BlockPos p, Direction side) { return conduits != null && conduits.is(l.getBlockState(p)) && conduits.joins(l, p, side); }
-    private static final int LIMIT = 2048;
+    private static final int LIMIT = 65_536;
     private static int version;
     /** Algo mudou no mundo: as redes guardadas sao refeitas no proximo uso. */
-    public static void changed() { version++; }
+    public static void changed() { version++; ExoGrid.outside(); }
+    /** Mudou um cabo ou acoplador aqui. */
+    static void cable(Level l, BlockPos p) { version++; if (l instanceof ServerLevel s) ExoGrid.near(s, p); }
+    /** Mudou uma maquina aqui. */
+    static void machine(Level l, BlockPos p) { version++; if (l instanceof ServerLevel s) ExoGrid.around(s, p); }
 
-    /** Guarda a rede de uma maquina e so refaz a busca quando algo muda, ou a cada 2 segundos. */
+    /** Guarda o que uma maquina alcanca, da mais perto a mais longe, e so refaz a busca quando a rede dela muda. */
     static final class Cache {
-        private View view; private int seen; private long until;
+        private View view; private ExoGrid seen;
         View get(ServerLevel l, BlockPos p) {
-            if (view == null || seen != version || l.getGameTime() >= until || l.getGameTime() < until - 40) { view = scan(l, p); seen = version; until = l.getGameTime() + 40; }
+            ExoGrid g = ExoGrid.of(l, p); if (g == null || g.stale()) { seen = null; return view = scan(l, p); } if (view == null || g != seen) { view = scan(l, p); seen = g; }
             return view;
         }
     }
-    private static final Map<ServerLevel, Long2ObjectMap<Cache>> CABLES = new WeakHashMap<>();
-    private static View at(ServerLevel l, BlockPos p) {
-        var m = CABLES.computeIfAbsent(l, k -> new Long2ObjectOpenHashMap<>()); if (m.size() > 4096) m.clear();
-        return m.computeIfAbsent(p.asLong(), k -> new Cache()).get(l, p);
-    }
 
-    public static View scan(ServerLevel l, BlockPos from) {
+    public static View scan(ServerLevel l, BlockPos from) { return scan(l, from, new Walk()); }
+    static View scan(ServerLevel l, BlockPos from, Walk w) {
         View v = new View(new ArrayList<>(), new ArrayList<>(), new ArrayList<>(), new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
-        LongOpenHashSet seen = new LongOpenHashSet(); ArrayDeque<BlockPos> open = new ArrayDeque<>();
-        enter(l, from, null, v, seen, open);
-        while (!open.isEmpty() && seen.size() < LIMIT) { BlockPos p = open.poll(); for (Direction d : Direction.values()) { BlockPos n = p.relative(d); if (!l.isLoaded(n) || CableBlock.cut(l, p, d) || CableBlock.cut(l, n, d.getOpposite())) continue; if (l.getBlockState(p).getBlock() instanceof CableBlock && CableBlock.mode(l, p, d) == CableBlock.PUSH && !conduit(l, n, d.getOpposite())) v.taps.add(new Tap(p, d, false)); enter(l, n, d.getOpposite(), v, seen, open); } }
+        LongOpenHashSet seen = w.seen; ArrayDeque<BlockPos> open = new ArrayDeque<>();
+        enter(l, from, null, v, w, open);
+        while (!open.isEmpty() && seen.size() < LIMIT) {
+            BlockPos p = open.poll(); BlockState s = l.getBlockState(p); CableBlockEntity c = s.getBlock() instanceof CableBlock && l.getBlockEntity(p) instanceof CableBlockEntity k ? k : null; if (c != null) w.cables.add(c);
+            for (Direction d : Direction.values()) {
+                BlockPos n = p.relative(d); if (c != null && c.mode(d) == CableBlock.CUT || !l.isLoaded(n) || c == null && seen.contains(n.asLong())) continue; BlockState t = l.getBlockState(n); if (t.isAir() || t.getBlock() instanceof CableBlock && CableBlock.cut(l, n, d.getOpposite())) continue;
+                if (c != null && !(t.getBlock() instanceof CableBlock)) { if (machine(t)) { BlockPos h = home(l, n); if (h != null) w.touch.putIfAbsent(h.immutable(), new Touch(p, n)); } else if (s.getValue(net.minecraft.world.level.block.PipeBlock.PROPERTY_BY_DIRECTION.get(d)) && !t.is(LINKABLE) && !conduit(l, n, d.getOpposite())) { v.taps.add(new Tap(p, d, c.mode(d))); continue; } }
+                enter(l, n, d.getOpposite(), v, w, open);
+            }
+        }
         return v;
     }
     /** Blocos em que um acoplador se conecta. */
     public static boolean machine(BlockState s) { return s.getBlock() instanceof ServerBlock || s.getBlock() instanceof FabBlock || FabPartBlock.port(s) || s.getBlock() instanceof CableBlock || s.getBlock() instanceof BenchBlock || s.getBlock() instanceof DockBlock || s.getBlock() instanceof DockPartBlock || s.getBlock() instanceof RackBlock; }
-    private static void enter(ServerLevel l, BlockPos p, Direction from, View v, LongOpenHashSet seen, ArrayDeque<BlockPos> open) {
-        if (seen.contains(p.asLong()) || !l.isLoaded(p)) return;
+    private static void enter(ServerLevel l, BlockPos p, Direction from, View v, Walk w, ArrayDeque<BlockPos> open) {
+        LongOpenHashSet seen = w.seen; if (seen.contains(p.asLong()) || !l.isLoaded(p)) return;
         BlockState s = l.getBlockState(p); Block b = s.getBlock(); if (b instanceof FabPartBlock && !FabPartBlock.port(s)) return; // o vidro nao tem tomada
         if (b instanceof CableBlock) add(p, seen, open);
         else if (b instanceof DockBlock || b instanceof DockPartBlock) {
@@ -80,12 +92,12 @@ public final class ExoNet {
             if (l.getBlockEntity(c) instanceof BenchBlockEntity k) { v.benches.add(k); add(c, seen, open); BlockState m = l.getBlockState(c); if (BenchBlock.whole(l, c, m)) add(BenchBlock.other(m, c), seen, open); }
         }
         else if (conduits != null && conduits.is(s)) {
-            List<Port> ports = conduits.ports(l, p, from); if (ports.isEmpty()) return; seen.add(p.asLong()); for (Port q : ports) seen.add(q.pos.asLong());
-            for (Port q : ports) { BlockPos n = q.pos.relative(q.side); Direction back = q.side.getOpposite(); if (!l.isLoaded(n) || CableBlock.cut(l, n, back)) continue; if (machine(l.getBlockState(n))) enter(l, n, back, v, seen, open); else if (q.push) v.taps.add(new Tap(q.pos, q.side, q.pull)); }
+            List<Port> ports = conduits.ports(l, p, from); if (ports.isEmpty()) return; w.foreign = true; seen.add(p.asLong()); for (Port q : ports) seen.add(q.pos.asLong());
+            for (Port q : ports) { BlockPos n = q.pos.relative(q.side); Direction back = q.side.getOpposite(); if (!l.isLoaded(n) || CableBlock.cut(l, n, back)) continue; if (machine(l.getBlockState(n))) enter(l, n, back, v, w, open); else if (q.push || q.pull) v.taps.add(new Tap(q.pos, q.side, !q.pull ? CableBlock.PUSH : q.push ? BOTH : DRAWN)); }
         }
         else if (s.is(LINKABLE)) {
             LinkData links = LinkData.get(l); if (!links.has(p)) return;
-            add(p, seen, open);
+            w.foreign = true; add(p, seen, open);
             Object net = ForeignNet.of(l, p); if (net == null) return;
             for (BlockPos q : links.all()) if (!seen.contains(q.asLong()) && l.isLoaded(q) && l.getBlockState(q).is(LINKABLE) && net.equals(ForeignNet.of(l, q))) add(q, seen, open); // a outra ponta da mesma rede
         }
@@ -101,33 +113,19 @@ public final class ExoNet {
             if (rate <= 0) return;
         }
     }
-    /** Energia que entra por um cabo: enche as bancadas primeiro, depois docas e suportes. */
-    public static IEnergyStorage sink(ServerLevel l, BlockPos p, Direction from) { return sink(l, p, from, false); }
-    private static final Set<View> BUSY = Collections.newSetFromMap(new IdentityHashMap<>());
-    /** pulled: a energia foi puxada de um vizinho, entao nao volta para quem tambem e puxado (duas baterias ficariam trocando para sempre). */
-    private static IEnergyStorage sink(ServerLevel l, BlockPos p, Direction from, boolean pulled) {
+    /** Energia que entra por um cabo: vai para a reserva da rede, que a reparte no fim do tick. */
+    public static IEnergyStorage sink(ServerLevel l, BlockPos p, Direction from) {
         return new IEnergyStorage() {
-            private List<ExoEnergy> all() { View v = at(l, p); List<ExoEnergy> e = new ArrayList<>(); v.benches.forEach(b -> e.add(b.energy)); v.docks.forEach(d -> e.add(d.energy)); v.racks.forEach(r -> e.add(r.energy)); v.servers.forEach(r -> e.add(r.energy)); v.fabs.forEach(r -> e.add(r.energy)); return e; }
-            public int receiveEnergy(int max, boolean sim) { if (sim) return take(max, true); View v = at(l, p); List<ExoEnergy> e = all(); int[] was = e.stream().mapToInt(ExoEnergy::room).toArray(); int n = take(max, false); if (n <= 0) return n;
-                List<BlockEntity> who = new ArrayList<>(v.benches); who.addAll(v.docks); who.addAll(v.racks); who.addAll(v.servers); who.addAll(v.fabs); for (int i = 0; i < was.length; i++) { int got = was[i] - e.get(i).room(); if (got > 0) pulse(l, p, who.get(i).getBlockPos(), force(got), ItemStack.EMPTY); } return n; // acende o caminho de quem recebeu
-            }
-            private int take(int max, boolean sim) {
-                int n = Math.min(max, ExoConfig.get(ExoConfig.CABLE_RATE)), left = n; for (ExoEnergy e : all()) { left -= e.insert(left, sim); if (left <= 0) return n; }
-                View v = at(l, p); if (v.taps.isEmpty() || !BUSY.add(v)) return n - left; // cabos de outros mods podem trazer a energia de volta para ca
-                try { for (Tap t : v.taps) { if (left <= 0) break; if (t.cable.equals(p) && t.side == from || pulled && t.pulls) continue; IEnergyStorage e = l.getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK, t.cable.relative(t.side), t.side.getOpposite()); if (e != null && e.canReceive()) left -= e.receiveEnergy(left, sim); } } finally { BUSY.remove(v); } return n - left; // o que sobra das maquinas do mod vai para os lados que empurram
-            }
+            public int receiveEnergy(int max, boolean sim) { ExoGrid g = ExoGrid.of(l, p); return g == null ? 0 : g.receive(g.end(p, from), max, sim); }
             public int extractEnergy(int n, boolean sim) { return 0; }
-            public int getEnergyStored() { long t = 0; for (ExoEnergy e : all()) t += e.getEnergyStored(); return (int) Math.min(Integer.MAX_VALUE, t); }
-            public int getMaxEnergyStored() { long t = 0; for (ExoEnergy e : all()) t += e.getMaxEnergyStored(); return (int) Math.min(Integer.MAX_VALUE, t); }
+            public int getEnergyStored() { ExoGrid g = ExoGrid.of(l, p); return g == null ? 0 : (int) Math.min(Integer.MAX_VALUE, g.stored()); }
+            public int getMaxEnergyStored() { ExoGrid g = ExoGrid.of(l, p); return g == null ? 0 : (int) Math.min(Integer.MAX_VALUE, g.capacity()); }
             public boolean canExtract() { return false; }
             public boolean canReceive() { return true; }
         };
     }
-    /** Puxa energia do vizinho daquele lado para a rede. */
-    public static void draw(ServerLevel l, BlockPos p, Direction d) {
-        IEnergyStorage from = l.getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK, p.relative(d), d.getOpposite()); if (from == null || !from.canExtract()) return;
-        IEnergyStorage to = sink(l, p, d, true); int n = to.receiveEnergy(from.extractEnergy(ExoConfig.get(ExoConfig.CABLE_RATE), true), true); if (n > 0) to.receiveEnergy(from.extractEnergy(n, false), false);
-    }
+    /** Um conduto puxa energia do vizinho daquele lado para a rede. */
+    public static void draw(ServerLevel l, BlockPos p, Direction d) { ExoGrid g = ExoGrid.of(l, p); if (g != null) { ExoGrid.End e = g.end(p, d); g.draw(e, e.mode == BOTH); } }
     // ------------------------------------------------------------------ cabos vivos
     private record Trip(BlockPos from, BlockPos to) {} private record Route(int version, List<BlockPos> path) {}
     private static final Map<ServerLevel, Map<Trip, Route>> ROUTES = new WeakHashMap<>(); private static final Map<ServerLevel, Map<Trip, Long>> LAST = new WeakHashMap<>();
