@@ -118,8 +118,10 @@ public final class ExoNet {
         return new IEnergyStorage() {
             public int receiveEnergy(int max, boolean sim) { ExoGrid g = ExoGrid.of(l, p); return g == null ? 0 : g.receive(g.end(p, from), max, sim); }
             public int extractEnergy(int n, boolean sim) { return 0; }
-            public int getEnergyStored() { ExoGrid g = ExoGrid.of(l, p); return g == null ? 0 : (int) Math.min(Integer.MAX_VALUE, g.stored()); }
-            public int getMaxEnergyStored() { ExoGrid g = ExoGrid.of(l, p); return g == null ? 0 : (int) Math.min(Integer.MAX_VALUE, g.capacity()); }
+            public int getEnergyStored() { if (from == null) return one(0); ExoGrid g = ExoGrid.of(l, p); return g == null ? 0 : (int) Math.min(Integer.MAX_VALUE, g.stored()); }
+            public int getMaxEnergyStored() { if (from == null) return one(1); ExoGrid g = ExoGrid.of(l, p); return g == null ? 0 : (int) Math.min(Integer.MAX_VALUE, g.capacity()); }
+            /** Sem lado, quem pergunta e um mostrador (Jade, The One Probe): conta so a parte deste cabo. */
+            private int one(int i) { long[] v = ExoGrid.info(l, p); return v == null ? 0 : (int) Math.min(Integer.MAX_VALUE, v[i]); }
             public boolean canExtract() { return false; }
             public boolean canReceive() { return true; }
         };

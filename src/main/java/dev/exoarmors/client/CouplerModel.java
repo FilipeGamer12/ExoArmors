@@ -3,7 +3,7 @@ package dev.exoarmors.client;
 import com.mojang.blaze3d.vertex.*;
 import dev.exoarmors.ExoArmors;
 import dev.exoarmors.block.*;
-import java.util.List;
+import java.util.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.*;
 import net.minecraft.client.renderer.texture.*;
@@ -39,30 +39,33 @@ final class CouplerModel {
         TextureAtlasSprite pipe = tex("cable_duct"), dark = tex("metal_dark"), pale = tex("metal_light");
         float[] a = anchor(s, d); // ponto em que o duto toca a maquina, em pixels a partir do canto do cabo
         float[] c = {8, 8, 8}; int x = d.getAxis().ordinal(), sg = d.getAxisDirection().getStep();
-        float turn = 8 + sg * 5.6f; boolean bent = false; for (int i = 0; i < 3; i++) bent |= i != x && Math.abs(a[i] - 8) > .1f; if (bent) r = bend;
+        float turn = 8 + sg * 5.15f; boolean bent = false; for (int i = 0; i < 3; i++) bent |= i != x && Math.abs(a[i] - 8) > .1f; if (bent) r = bend; float end = a[x] - sg * (Math.min(a[3], a[4]) > r + .1f ? .1f : 1.6f); // para dentro da flange, ou onde ela comeca se for fina: duas faces no mesmo plano piscariam
         float[] g = c.clone(); g[x] = 8 + sg * start; box(out, g, x, 1, r + .6f, r + .6f, collar);
-        if (!bent) run(out, c, x, a[x], r, pipe);
+        if (!bent) run(out, c, x, end, r, pipe);
         else {
-            run(out, c, x, turn, r, pipe); c[x] = turn; joint(out, c, r, dark);
-            for (int i = 0; i < 3; i++) if (i != x && Math.abs(a[i] - c[i]) > .1f) { run(out, c, i, a[i], r, pipe); c[i] = a[i]; joint(out, c, r, dark); }
-            run(out, c, x, a[x], r, pipe);
+            run(out, c, x, turn, r, pipe); c[x] = turn; float k = r + .42f; float[] from = c.clone(); // from ate c: o joelho em curso
+            for (int i = 0; i < 3; i++) if (i != x && Math.abs(a[i] - c[i]) > .1f) {
+                float[] was = c.clone(); c[i] = a[i]; if (Math.abs(c[i] - was[i]) <= 2 * k + .2f && Arrays.equals(from, was)) continue; // desnivel pequeno: um joelho so, em vez de dois que se cruzam
+                joint(out, from, was, k, dark); if (Math.abs(c[i] - was[i]) > 2 * k + .2f) { run(out, was, i, c[i], r, pipe); from = c.clone(); } else from = was; k -= .06f;
+            }
+            joint(out, from, c, k, dark); if ((end - turn) * sg > 0) run(out, c, x, end, r, pipe);
         }
         // flange presa na maquina e o plugue que entra nela
         float h = a[3], w = a[4]; float[] f = {a[0], a[1], a[2]}; f[x] = a[x] - sg * .8f; int up = x == 1 ? 2 : 1, side = 3 - x - up;
         float[] half = new float[3]; half[x] = .8f; half[up] = Math.max(h, bent ? 0 : r + .4f); half[side] = w; out.cube(f[0] - half[0], f[1] - half[1], f[2] - half[2], f[0] + half[0], f[1] + half[1], f[2] + half[2], pale);
-        f[x] = a[x] + sg * .55f; half[x] = .6f; half[up] = Math.max(.7f, h - 1); half[side] = w - 1.2f; out.cube(f[0] - half[0], f[1] - half[1], f[2] - half[2], f[0] + half[0], f[1] + half[1], f[2] + half[2], dark);
+        f[x] = a[x] + sg * .55f; half[x] = .6f; half[up] = Math.max(.7f, h - 1.05f); half[side] = w - 1.25f; out.cube(f[0] - half[0], f[1] - half[1], f[2] - half[2], f[0] + half[0], f[1] + half[1], f[2] + half[2], dark);
     }
     /** {x, y, z, meia altura, meia largura} da flange. Cada maquina tem a sua superficie mais proxima. */
     private static float[] anchor(BlockState s, Direction d) {
         float ex = 8 + d.getStepX() * 8, ey = 8 + d.getStepY() * 8, ez = 8 + d.getStepZ() * 8; boolean flat = d.getAxis().isHorizontal();
         if (s.getBlock() instanceof BenchBlock) return flat ? new float[]{ex, 10, ez, 1.7f, 3.4f} : d == Direction.DOWN ? new float[]{8, -5, 8, 2.6f, 2.6f} : new float[]{8, 25, 8, 2.6f, 2.6f}; // tampo da mesa
-        if (s.getBlock() instanceof DockBlock || s.getBlock() instanceof DockPartBlock) return flat ? new float[]{ex - d.getStepX() * .3f, 2.4f, ez - d.getStepZ() * .3f, 2, 3.6f} : d == Direction.DOWN ? new float[]{8, -11, 8, 2.8f, 2.8f} : new float[]{ex, ey, ez, 2.8f, 2.8f};
+        if (s.getBlock() instanceof DockBlock || s.getBlock() instanceof DockPartBlock) return flat ? new float[]{ex - d.getStepX() * .3f, 2.4f, ez - d.getStepZ() * .3f, 2, 3.6f} : d == Direction.DOWN ? new float[]{8, -11.06f, 8, 2.8f, 2.8f} : new float[]{ex, ey, ez, 2.8f, 2.8f};
         if (s.getBlock() instanceof RackBlock) {
             Direction back = s.getValue(MachineBlock.FACING).getOpposite(); int part = s.getValue(RackBlock.PART);
             if (d == back.getOpposite()) return new float[]{ex, part == 0 ? 5.5f : 8, ez, 2.8f, 2.8f}; // pelas costas, direto no poste
             if (!flat) return new float[]{8 + back.getStepX() * 5, d == Direction.DOWN ? -.8f : 16, 8 + back.getStepZ() * 5, 2, 2.6f};
             if (part == 0) return new float[]{ex, 1.1f, ez, 1, 3.4f}; // pelos lados, na chapa da base
-            if (d != back) { float in = 5.2f; return new float[]{ex + d.getStepX() * in + back.getStepX() * 6.2f, 8, ez + d.getStepZ() * in + back.getStepZ() * 6.2f, 2, 1.6f}; } // de lado, contorna ate o poste
+            if (d != back) { float in = 5.2f; return new float[]{ex + d.getStepX() * in + back.getStepX() * 6.2f, 8, ez + d.getStepZ() * in + back.getStepZ() * 6.2f, 1.9f, 1.6f}; } // de lado, contorna ate o poste
         }
         if (s.getBlock() instanceof FabPartBlock) { // base e teto recuam um pouco da borda do bloco, e mais nos cantos
             int i = s.getValue(FabPartBlock.CELL), cx = i % 3 - 1, cz = i / 3 % 3 - 1; boolean low = i < 9, edge = cx != 0 && cz != 0; float out = edge ? 3.3f - (low ? 0 : .6f) : 0, in = low ? edge ? 2.9f : 1.4f : edge ? 3 : .8f;
@@ -71,7 +74,7 @@ final class CouplerModel {
         return new float[]{ex, ey, ez, 2.9f, 2.9f};
     }
 
-    private static void joint(Cubes out, float[] c, float w, TextureAtlasSprite t) { float r = w + .42f; out.cube(c[0] - r, c[1] - r, c[2] - r, c[0] + r, c[1] + r, c[2] + r, t); }
+    private static void joint(Cubes out, float[] a, float[] b, float r, TextureAtlasSprite t) { out.cube(Math.min(a[0], b[0]) - r, Math.min(a[1], b[1]) - r, Math.min(a[2], b[2]) - r, Math.max(a[0], b[0]) + r, Math.max(a[1], b[1]) + r, Math.max(a[2], b[2]) + r, t); }
     private static void run(Cubes out, float[] from, int axis, float to, float r, TextureAtlasSprite t) { float[] m = from.clone(); m[axis] = (from[axis] + to) / 2; box(out, m, axis, Math.abs(to - from[axis]) / 2, r, r, t); }
     static void box(Cubes out, float[] c, int axis, float along, float h, float w, TextureAtlasSprite t) { float[] r = {h, h, w}; r[axis] = along; for (int i = 0; i < 3; i++) if (i != axis) r[i] = h; out.cube(c[0] - r[0], c[1] - r[1], c[2] - r[2], c[0] + r[0], c[1] + r[1], c[2] + r[2], t); }
     private static void cube(PoseStack ps, VertexConsumer v, int light, float x0, float y0, float z0, float x1, float y1, float z1, TextureAtlasSprite t) {

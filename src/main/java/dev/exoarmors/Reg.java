@@ -80,7 +80,7 @@ public final class Reg {
             SHIELD_UP = sound("shield_up"), SHIELD_DOWN = sound("shield_down"), SHIELD_HIT = sound("shield_hit"), SHIELD_BREAK = sound("shield_break"), NANO = sound("nano"), JERVIS_ON = sound("jervis"), JERVIS_ALERT = sound("jervis_alert"), SHIFT = sound("space_shift"), LOCK = sound("lock"), SERVO_SOUND = sound("servo"), HATCH = sound("hatch"),
             FLIGHT_START = sound("flight_start"), FLIGHT_STOP = sound("flight_stop"), FLIGHT_LOOP = sound("flight_loop"), STEP_STEAM = sound("step_steam"), STEP_SERVO = sound("step_servo"), STEP_NANO = sound("step_nano"), PUNCH = sound("punch_servo"),
             PUNCH_PISTON = sound("punch_piston"), MK1_BOOT = sound("mk1_boot"), THERMAL_ON = sound("thermal_on"), THERMAL_OFF = sound("thermal_off"), SHIFT_END = sound("shift_end"), DRONE_LOCK = sound("drone_lock"), DRILL = sound("drill"), SONAR = sound("sonar"), OVERHEAT = sound("overheat"), VENT = sound("vent"), SEISMIC = sound("seismic"), LAMP = sound("lamp"), TICK = sound("tick"), AIR_LOW = sound("air_low"), STEP_STEAM_WET = sound("step_steam_wet"), STEP_SERVO_WET = sound("step_servo_wet"), STEP_NANO_WET = sound("step_nano_wet"), HARPOON_FIRE = sound("harpoon_fire"), HARPOON_HIT = sound("harpoon_hit"),
-            ZIP_FIRE = sound("zip_fire"), ZIP_HOOK = sound("zip_hook"), ZIP_GRAB = sound("zip_grab"), ZIP_SLIDE = sound("zip_slide"), ZIP_BREAK = sound("zip_break"), BEE_LOOP = sound("bee_loop"), BEE_OUT = sound("bee_out"), BEE_IN = sound("bee_in"), BEE_DROP = sound("bee_drop"), BEE_TAKE = sound("bee_take"), HIVE_COPY = sound("hive_copy");
+            ZIP_FIRE = sound("zip_fire"), ZIP_HOOK = sound("zip_hook"), ZIP_GRAB = sound("zip_grab"), ZIP_SLIDE = sound("zip_slide"), ZIP_BREAK = sound("zip_break"), BEE_LOOP = sound("bee_loop"), BEE_OUT = sound("bee_out"), BEE_IN = sound("bee_in"), BEE_DROP = sound("bee_drop"), BEE_TAKE = sound("bee_take"), HIVE_COPY = sound("hive_copy"), GENERATOR_CHUG = sound("generator_chug"), GENERATOR_HUM = sound("generator_hum");
     private static Supplier<SoundEvent> sound(String n) { return SOUNDS.register(n, () -> SoundEvent.createVariableRangeEvent(ExoArmors.id(n))); }
 
     // ---- Componentes ----
@@ -88,7 +88,7 @@ public final class Reg {
     public static final DeferredItem<Item> REINFORCED_PLATE = part("reinforced_plate"), SERVO = part("servo_motor"), PRESSURE_CORE = part("pressure_core"),
             CIRCUIT = part("control_circuit"), CERAMIC = part("ceramic_plate"), THRUSTER = part("ion_thruster"), ION_CELL = part("ion_cell"),
             HEXALLOY = part("hexalloy_scale"), ION_CIRCUIT = part("ion_circuit"), SWARM_CIRCUIT = part("swarm_circuit"), NANO_LINK = part("nano_link"), SWARM_CORE = part("swarm_core"), KIT = tip("dock_kit"), BAY = tip("dock_bay"),
-            AI_CHIP = part("ai_chip"), NANO_BRAIN = part("nano_brain"), FUEL_ROD = own("fuel_rod", dev.exoarmors.item.FuelRodItem::new), NANO_KIT = tip("nano_kit"), FAB_KIT = tip("fab_kit"), BOOSTER = own("range_booster", p -> new dev.exoarmors.item.BoosterItem(p.stacksTo(16).rarity(Rarity.RARE)));
+            AI_CHIP = part("ai_chip"), NANO_BRAIN = part("nano_brain"), FUEL_ROD = own("fuel_rod", dev.exoarmors.item.FuelRodItem::new), NANO_KIT = tip("nano_kit"), FAB_KIT = tip("fab_kit"), GENERATOR_KIT2 = tip("generator_kit_mk2"), GENERATOR_KIT3 = tip("generator_kit_mk3"), GENERATOR_KIT4 = tip("generator_kit_mk4"), BOOSTER = own("range_booster", p -> new dev.exoarmors.item.BoosterItem(p.stacksTo(16).rarity(Rarity.RARE)));
     public static final DeferredItem<dev.exoarmors.item.CellItem> COOLANT_CELL = cell("coolant_cell", Reactor.COOLANT, 400), FUEL_CELL = cell("fuel_cell", Reactor.WATER, 25);
     private static DeferredItem<dev.exoarmors.item.CellItem> cell(String n, int size, int rate) { var i = ITEMS.registerItem(n, p -> new dev.exoarmors.item.CellItem(size, rate, p.stacksTo(1))); PARTS.add(i); return i; }
     public static final DeferredItem<Item> DATA_COLLECTOR = own("data_collector", p -> new dev.exoarmors.item.DataCollectorItem(p.stacksTo(1)));
@@ -135,7 +135,10 @@ public final class Reg {
     public static final DeferredBlock<DockPartBlock> DOCK_PART = BLOCKS.register("suit_dock_part", () -> new DockPartBlock(metal().lightLevel(s -> 5).noLootTable().pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
     public static final DeferredBlock<DockBlock> NANO_DOCK = BLOCKS.register("nano_dock", () -> new DockBlock(metal().lightLevel(s -> 8).pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK), true));
     public static final DeferredBlock<DockPartBlock> NANO_DOCK_PART = BLOCKS.register("nano_dock_part", () -> new DockPartBlock(metal().lightLevel(s -> 8).noLootTable().pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK), true));
-    public static final DeferredBlock<GeneratorBlock> GENERATOR = BLOCKS.register("steam_generator", () -> new GeneratorBlock(metal().lightLevel(s -> s.getValue(GeneratorBlock.LIT) ? 13 : 0)));
+    public static final DeferredBlock<GeneratorBlock> GENERATOR = generator("steam_generator", 1);
+    /** Do MK1, a vapor, ao MK4; cada um vira o seguinte com o kit dele. */
+    public static final List<DeferredBlock<GeneratorBlock>> GENERATORS = List.of(GENERATOR, generator("generator_mk2", 2), generator("generator_mk3", 3), generator("generator_mk4", 4));
+    private static DeferredBlock<GeneratorBlock> generator(String n, int tier) { return BLOCKS.register(n, () -> new GeneratorBlock(metal().lightLevel(s -> s.getValue(GeneratorBlock.LIT) ? 13 : 0), tier)); }
     public static final DeferredBlock<RackBlock> RACK = BLOCKS.register("suit_rack", () -> new RackBlock(metal().lightLevel(s -> s.getValue(RackBlock.PART) == 2 ? 6 : 0).pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
     public static final DeferredBlock<CableBlock> CABLE = BLOCKS.register("exo_cable", () -> new CableBlock(BlockBehaviour.Properties.of().strength(1, 4).sound(SoundType.COPPER).noOcclusion()));
     public static final DeferredBlock<FacadeBlock> FACADE = BLOCKS.register("facade", () -> new FacadeBlock(BlockBehaviour.Properties.of().strength(1, 4).sound(SoundType.COPPER).noOcclusion().isRedstoneConductor((s, l, p) -> false)));
@@ -145,7 +148,7 @@ public final class Reg {
     static {
         ITEMS.registerItem("facade", p -> new dev.exoarmors.item.FacadeItem(FACADE.get(), p));
         for (var b : List.of(SERVER, FAB)) ITEMS.registerItem(b.getId().getPath(), p -> new BlockItem(b.get(), p) { @Override public void appendHoverText(ItemStack s, TooltipContext c, List<Component> t, TooltipFlag f) { t.add(Component.translatable("tooltip.exoarmors." + b.getId().getPath()).withStyle(net.minecraft.ChatFormatting.GRAY)); int n = s.getOrDefault(JERVIS_FNS.get(), 0); if (n != 0) t.add(Component.translatable("tooltip.exoarmors.jervis_server.fns", Integer.bitCount(n), JervisFn.values().length).withColor(0xFFD27A)); } });
-        for (var b : List.of(RACK, DOCK, NANO_DOCK, GENERATOR)) ITEMS.registerSimpleBlockItem(b);
+        for (var b : List.of(RACK, DOCK, NANO_DOCK)) ITEMS.registerSimpleBlockItem(b); GENERATORS.forEach(ITEMS::registerSimpleBlockItem);
         for (var b : List.of(BENCH, CABLE)) ITEMS.registerItem(b.getId().getPath(), p -> new BlockItem(b.get(), p) { @Override public void appendHoverText(ItemStack s, TooltipContext c, List<Component> t, TooltipFlag f) { t.add(Component.translatable("tooltip.exoarmors." + b.getId().getPath()).withStyle(net.minecraft.ChatFormatting.GRAY)); } });
     }
 
@@ -157,7 +160,7 @@ public final class Reg {
     public static final Supplier<BlockEntityType<FabBlockEntity>> FAB_BE = BES.register("fab_station", () -> BlockEntityType.Builder.of(FabBlockEntity::new, FAB.get()).build(null));
     public static final Supplier<BlockEntityType<RackBlockEntity>> RACK_BE = BES.register("suit_rack", () -> BlockEntityType.Builder.of(RackBlockEntity::new, RACK.get()).build(null));
     public static final Supplier<BlockEntityType<CableBlockEntity>> CABLE_BE = BES.register("exo_cable", () -> BlockEntityType.Builder.of(CableBlockEntity::new, CABLE.get()).build(null));
-    public static final Supplier<BlockEntityType<GeneratorBlockEntity>> GENERATOR_BE = BES.register("steam_generator", () -> BlockEntityType.Builder.of(GeneratorBlockEntity::new, GENERATOR.get()).build(null));
+    public static final Supplier<BlockEntityType<GeneratorBlockEntity>> GENERATOR_BE = BES.register("steam_generator", () -> BlockEntityType.Builder.of(GeneratorBlockEntity::new, GENERATORS.stream().map(DeferredBlock::get).toArray(net.minecraft.world.level.block.Block[]::new)).build(null));
 
     public static final Supplier<MenuType<BenchMenu>> BENCH_MENU = MENUS.register("exo_bench", () -> IMenuTypeExtension.create((id, inv, buf) -> new BenchMenu(id, inv, buf.readBlockPos())));
     public static final Supplier<MenuType<DockMenu>> DOCK_MENU = MENUS.register("suit_dock", () -> IMenuTypeExtension.create((id, inv, buf) -> new DockMenu(id, inv, buf.readBlockPos())));
@@ -179,7 +182,7 @@ public final class Reg {
     static {
         TABS.register("main", () -> CreativeModeTab.builder().title(Component.translatable("itemGroup.exoarmors"))
                 .icon(() -> new ItemStack(SUITS.get(SuitType.MK2).get(Type.HELMET).get())).displayItems((p, out) -> {
-                    out.accept(BENCH.get()); out.accept(SERVER.get()); out.accept(FAB.get()); out.accept(RACK.get()); out.accept(DOCK.get()); out.accept(NANO_DOCK.get()); out.accept(CABLE.get()); out.accept(FACADE.get()); out.accept(GENERATOR.get());
+                    out.accept(BENCH.get()); out.accept(SERVER.get()); out.accept(FAB.get()); out.accept(RACK.get()); out.accept(DOCK.get()); out.accept(NANO_DOCK.get()); out.accept(CABLE.get()); out.accept(FACADE.get()); GENERATORS.forEach(g -> out.accept(g.get()));
                     PARTS.forEach(i -> out.accept(i.get()));
                     MODULE.forEach((m, i) -> { if (m.available()) out.accept(i.get()); });
                     if (SuitType.MK25.enabled()) { out.accept(SUITCASE.get()); out.accept(dev.exoarmors.item.SuitcaseItem.charged()); } if (SuitType.MK4.enabled()) { out.accept(NANO_CORE.get()); out.accept(dev.exoarmors.item.NanoCoreItem.charged()); } out.accept(COOLANT_CELL.get().full()); out.accept(FUEL_CELL.get().full());

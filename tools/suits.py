@@ -71,11 +71,11 @@ def mk2():
     h.child('visor', (0, -6.6, -3.8)).box(-3.6, 0, -.7, 7.2, 3.1, .9, 'glass', north=('glass', CYAN)).box(-4.15, .1, -.3, .5, 2.9, 2.6, 'glass', west=('glass', CYAN)).box(3.65, .1, -.3, .5, 2.9, 2.6, 'glass', east=('glass', CYAN))
     c = m['body'].child('chest')
     c.box(-4.1, 0, -2.1, 8.2, 5.8, 4.2, 'grey', west='vents', east='vents').box(-3.3, -.6, -2.6, 6.6, 1, 5.2, 'cobalt', north=B)
-    q = c.child('right_pec', (0, .5, -2.5), (0, 7, 0)); q.box(-4.4, 0, -.4, 4, 3.4, 1.1, 'white', north=[('seam', .3), B]).box(-3.9, 1.5, -.55, 1.9, .4, .3, 'cyan').box(-4.1, 3.55, -.2, 3.6, 1.6, .9, 'white', north=[SV])
+    q = c.child('right_pec', (0, .5, -2.5), (0, 7, 0)); q.box(-4.4, 0, -.4, 4, 3.4, 1.1, 'white', north=[('seam', .3), B]).box(-3.9, 1.5, -.55, 1.9, .4, .3, 'cyan').box(-4.1, 3.55, -.2, 3.75, 1.6, .75, 'white', north=[SV])
     m.twin('right_pec')
-    c.box(-.5, .7, -3, 1, 4.8, .8, 'cobalt', north=SH).box(2.1, 4.5, -2.75, 1, .35, .3, 'dark')
+    c.box(-.5, .7, -3, 1, 4.8, .8, 'cobalt', north=SH).box(-.375, 4.4, -3.12, .75, .4, .25, 'dark')  # fecho no pe da faixa, no centro
     c.box(-3.1, 5.5, -1.6, 6.2, 4.8, 3.2, 'dark')  # miolo do abdomen, atras das frestas
-    for i in range(3): c.box(-3.4+i*.12, 5.8+i*1.3, -1.9, 6.8-i*.24, 1.1, 3.8, 'dark').box(-1.9+i*.15, 5.8+i*1.3, -2.35, 3.8-i*.3, 1.1, .6, 'white', north=SV)
+    for i in range(3): c.box(-3.4+i*.12, 5.8+i*1.3, -1.9, 6.8-i*.24, 1.1, 3.8, 'dark').box(-1.875+i*.25, 5.8+i*1.3, -2.35, 3.75-i*.5, 1.1, .5, 'white', north=SV)  # larguras de numero impar de pixels: o risco cai bem no meio
     j = c.child('pack', (0, .6, 2)); j.box(-3, 0, 0, 6, 5.8, 1.5, 'white', south=[SH, B]).box(-.8, .5, 1.4, 1.6, 4.8, .3, 'cobalt', south=('vline', CYAN, .5, 1))
     for x in (-2.5, .8): j.box(x, 5.7, .1, 1.7, .7, 1.2, 'dark').box(x+.35, 6.2, .3, 1, .4, .8, 'cyan')
     for i, ln in enumerate((6.6, 5.8)):   # recolhidas: duas laminas chatas rente a mochila

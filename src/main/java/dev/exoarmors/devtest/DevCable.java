@@ -28,16 +28,16 @@ final class DevCable {
         public int getEnergyStored() { return have; } public int getMaxEnergyStored() { return cap; } public boolean canExtract() { return out; } public boolean canReceive() { return in; }
     }
     static final Map<BlockPos, Cell> CELLS = new HashMap<>();
-    @SubscribeEvent static void caps(RegisterCapabilitiesEvent e) { if (PART.startsWith("19")) e.registerBlock(Capabilities.EnergyStorage.BLOCK, (l, p, s, b, d) -> CELLS.get(p), Blocks.IRON_BLOCK, Blocks.GOLD_BLOCK, Blocks.DIAMOND_BLOCK, Blocks.BARREL); }
+    @SubscribeEvent static void caps(RegisterCapabilitiesEvent e) { if (PART.startsWith("19") || PART.startsWith("20")) e.registerBlock(Capabilities.EnergyStorage.BLOCK, (l, p, s, b, d) -> CELLS.get(p), Blocks.IRON_BLOCK, Blocks.GOLD_BLOCK, Blocks.DIAMOND_BLOCK, Blocks.BARREL); }
     static Cell cell(ServerPlayer p, BlockPos b, Block k, int have, int cap) { Cell c = new Cell(have, cap, k != Blocks.DIAMOND_BLOCK, k != Blocks.IRON_BLOCK); CELLS.put(b.immutable(), c); p.level().setBlock(b, k.defaultBlockState(), 3); return c; }
     static IEnergyStorage port(ServerPlayer p, BlockPos b, Direction d) { return p.serverLevel().getCapability(Capabilities.EnergyStorage.BLOCK, b, d); }
     static int give(ServerPlayer p, BlockPos b, Direction d, int n) { var e = port(p, b, d); return e == null ? 0 : e.receiveEnergy(n, false); }
     static BlockPos at3(int x, int y, int z) { return new BlockPos(x, y, z); }
 
     // ------------------------------------------------------------------ 190: peso
-    private static final int W = 40, H = 40; private static final BlockPos O = new BlockPos(20, -60, 40); private static final List<BlockPos> SRC = new ArrayList<>(); private static long spent, ticks, worst, moved; private static boolean feeding, poke; private static long grid, gridT, gridMax; private static BlockPos spot; private static final BlockPos FAR = new BlockPos(80, -58, 20);
+    private static final int W = 40, H = 40; static final BlockPos O = new BlockPos(20, -60, 40); private static final List<BlockPos> SRC = new ArrayList<>(); private static long spent, ticks, worst, moved; private static boolean feeding, poke; private static long grid, gridT, gridMax; private static BlockPos spot; private static final BlockPos FAR = new BlockPos(80, -58, 20);
     /** Serpentina de cabos com fontes de um lado e consumidores do outro. */
-    private static void maze(ServerPlayer p) {
+    static void maze(ServerPlayer p) {
         for (int z = 0; z < H; z++) for (int x = 0; x < W; x++) if (z % 2 == 0 || x == (z % 4 == 1 ? W - 1 : 0)) p.level().setBlock(O.offset(x, 0, z), Reg.CABLE.get().defaultBlockState(), 2);
         for (int i = 0; i < 20; i++) { BlockPos s = O.offset(-1, 0, i * 2); p.level().setBlock(s, Blocks.DIAMOND_BLOCK.defaultBlockState(), 3); CELLS.put(s, new Cell(0, 1, false, true)); SRC.add(s); cell(p, O.offset(W, 0, i * 2), Blocks.IRON_BLOCK, 0, Integer.MAX_VALUE); }
         for (int z = 0; z < H; z++) for (int x = 0; x < W; x++) { BlockPos b = O.offset(x, 0, z); if (p.level().getBlockState(b).getBlock() instanceof CableBlock) p.level().neighborChanged(b, Blocks.AIR, b); }
@@ -58,7 +58,7 @@ final class DevCable {
 
     // ------------------------------------------------------------------ 191: regras
     private static final BlockPos A = new BlockPos(24, -60, 24), Z = new BlockPos(600, -60, 24); private static long n0, n1; private static BlockPos hold; private static int rate;
-    private static void line(ServerPlayer p, BlockPos a, int n) { for (int i = 0; i < n; i++) p.level().setBlock(a.east(i), Reg.CABLE.get().defaultBlockState(), 3); for (int i = 0; i < n; i++) p.level().neighborChanged(a.east(i), Blocks.AIR, a.east(i)); }
+    static void line(ServerPlayer p, BlockPos a, int n) { for (int i = 0; i < n; i++) p.level().setBlock(a.east(i), Reg.CABLE.get().defaultBlockState(), 3); for (int i = 0; i < n; i++) p.level().neighborChanged(a.east(i), Blocks.AIR, a.east(i)); }
     private static void reset(ServerPlayer p) { wipe(p); CELLS.clear(); hold = null; }
     private static long saved(ServerPlayer p, BlockPos a, int n) { long t = 0; for (int i = 0; i < n; i++) if (p.level().getBlockEntity(a.east(i)) instanceof CableBlockEntity c) t += c.saveWithoutMetadata(p.registryAccess()).getLong("fe"); return t; }
     static void rules() {

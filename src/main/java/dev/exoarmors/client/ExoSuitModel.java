@@ -37,6 +37,7 @@ public class ExoSuitModel extends HumanoidModel<LivingEntity> {
     private static Path at(String mod, String file) { return net.neoforged.fml.ModList.get().getModFileById(mod).getFile().findResource("assets", mod, file); }
     private static LayerDefinition build(SuitType t, List<String[]> tree) { return build(t.key.getNamespace(), t.id, tree); }
     static LayerDefinition build(String file, List<String[]> tree) { return build(ExoArmors.ID, file, tree); }
+    private static final net.minecraft.core.Direction[] HIDDEN = {net.minecraft.core.Direction.DOWN, net.minecraft.core.Direction.UP, net.minecraft.core.Direction.WEST, net.minecraft.core.Direction.NORTH, net.minecraft.core.Direction.EAST, net.minecraft.core.Direction.SOUTH};
     private static LayerDefinition build(String mod, String file, List<String[]> tree) {
         try (var in = Files.newBufferedReader(at(mod, "exo_models/" + file + ".json"), StandardCharsets.UTF_8)) {
             JsonObject o = JsonParser.parseReader(in).getAsJsonObject();
@@ -49,7 +50,7 @@ public class ExoSuitModel extends HumanoidModel<LivingEntity> {
                 for (JsonElement ce : p.getAsJsonArray("cubes")) {
                     JsonObject c = ce.getAsJsonObject();
                     float[] q = f(c.getAsJsonArray("o")), s = f(c.getAsJsonArray("s")), uv = f(c.getAsJsonArray("uv"));
-                    b.texOffs((int) uv[0], (int) uv[1]).addBox(q[0], q[1], q[2], s[0], s[1], s[2]);
+                    b.texOffs((int) uv[0], (int) uv[1]); int hide = c.has("hide") ? c.get("hide").getAsInt() : 0; if (hide == 0) b.addBox(q[0], q[1], q[2], s[0], s[1], s[2]); else { var show = EnumSet.allOf(net.minecraft.core.Direction.class); for (int i = 0; i < 6; i++) if ((hide >> i & 1) != 0) show.remove(HIDDEN[i]); b.addBox(q[0], q[1], q[2], s[0], s[1], s[2], show); } // faces que nenhuma camera ve: tools/slim.py
                 }
                 String name = p.get("name").getAsString(), parent = p.get("parent").isJsonNull() ? null : p.get("parent").getAsString();
                 float[] v = f(p.getAsJsonArray("pivot")), r = f(p.getAsJsonArray("rot"));

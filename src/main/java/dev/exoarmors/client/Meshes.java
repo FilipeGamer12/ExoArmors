@@ -29,7 +29,7 @@ public final class Meshes {
     /** A camera esta a menos de d blocos? Detalhes miudos (leds, textos) so valem de perto. */
     static boolean near(net.minecraft.core.BlockPos p, double d) { return !world || dev.exoarmors.compat.Ships.distanceSqr(net.minecraft.client.Minecraft.getInstance().level, p, eye) < d * d; }
     /** Modelos e texturas mudam ao trocar de pacote de recursos. */
-    static void reset() { Canvas.clear(); NODES.clear(); TEX.clear(); INDEX.clear(); IMAGES.values().forEach(i -> { if (i != null) i.close(); }); IMAGES.clear(); }
+    static void reset() { Canvas.clear(); MeshModel.reset(); NODES.clear(); TEX.clear(); INDEX.clear(); IMAGES.values().forEach(i -> { if (i != null) i.close(); }); IMAGES.clear(); }
     static void frame(boolean on) { world = on; if (on) eye = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition(); packs = ShaderSun.active(); cull = on; if (on) Energy.frame(); }
     private static Node node(ModelPart p) { Node n = NODES.get(p); if (n == null) { n = new Node(p); NODES.put(p, n); } return n; }
 

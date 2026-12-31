@@ -41,7 +41,7 @@ public final class EnergyTips {
         else if (i == Reg.SERVER.get().asItem()) { l.add(t("store", n(ExoConfig.SERVER_CAPACITY))); l.add(t("always", n(ExoConfig.SERVER_COST))); for (int k = 1; k <= Signal.MAX; k++) l.add(t("server.boost", k, n(Signal.cost(k, worlds())))); }
         else if (i == Reg.DOCK.get().asItem() || i == Reg.NANO_DOCK.get().asItem()) { l.add(t("store", n(i == Reg.DOCK.get().asItem() ? ExoConfig.DOCK_CAPACITY : ExoConfig.NANO_DOCK_CAPACITY))); l.add(t("dock.charge", n(ExoConfig.DOCK_RATE))); l.add(t("dock.use", n(ExoConfig.DOCK_USE_COST))); l.add(t("dock.repair", n(500))); }
         else if (i == Reg.RACK.get().asItem()) { l.add(t("store", n(ExoConfig.RACK_CAPACITY))); l.add(t("dock.charge", n(ExoConfig.RACK_RATE))); l.add(t("rack.use", n(ExoConfig.RACK_USE_COST))); }
-        else if (i == Reg.CABLE.get().asItem()) l.add(t("cable", n(ExoConfig.CABLE_RATE))); else if (i == Reg.GENERATOR.get().asItem()) { l.add(t("make", n(ExoConfig.GENERATOR_RATE))); l.add(t("store", n(50_000))); }
+        else if (i == Reg.CABLE.get().asItem()) l.add(t("cable", n(ExoConfig.CABLE_RATE))); else if (i instanceof net.minecraft.world.item.BlockItem q && q.getBlock() instanceof dev.exoarmors.block.GeneratorBlock g) { l.add(t("make", n(ExoConfig.GENERATOR_RATES[g.tier - 1]))); l.add(t("store", n(ExoConfig.GENERATOR_CAPACITIES[g.tier - 1]))); if (g.tier > 1) l.add(t("yield", g.yield())); }
         else if (i == Reg.COMMUNICATOR.get()) l.add(t("communicator")); return l;
     }
     /** Os gastos desta peca, ja com o multiplicador da armadura. */

@@ -102,11 +102,15 @@ As peças prontas ficam em Estoque.''', '''Building uses items from the bench, y
 - Shift + click Build to order 5.
 Finished pieces wait in Storage.'''),
  energy=('Energia', 'Power', '''Tudo usa FE, a energia comum dos mods.
-- O Gerador a Vapor queima combustível e produz {0} FE/t. Encoste-o na bancada.
+- O Gerador a Vapor queima qualquer combustível de fornalha e produz {0} FE/t. Encoste-o na bancada, numa doca ou num Cabo Exo.
+- Ele reparte a energia entre os vizinhos e, com o depósito cheio, para de queimar até haver espaço.
+- A vaga de baixo da tela dele carrega um item, como uma peça de armadura.
 - A bancada repassa até {1} FE/t para cada doca encostada nela ou ligada por Cabo Exo.
 - Cabos e geradores de outros mods também servem.
 - As armaduras recarregam na doca, ou em qualquer carregador de itens.''', '''Everything runs on FE, the common mod energy.
-- The Steam Generator burns fuel and makes {0} FE/t. Place it against the bench.
+- The Steam Generator burns any furnace fuel and makes {0} FE/t. Place it against the bench, a dock or an Exo Cable.
+- It splits the power among its neighbors and, when full, stops burning until there is room.
+- The lower slot on its screen charges an item, such as a suit piece.
 - The bench passes up to {1} FE/t to each dock touching it or linked by Exo Cable.
 - Cables and generators from other mods work too.
 - Suits recharge at the dock, or in any item charger.'''),
@@ -284,7 +288,7 @@ JEI = dict(
  rack=('Guarda, recarrega e veste a MK1. Clique com as peças para pendurar. De mão vazia, a armadura abre: suba na base para vestir. Para guardar, suba vestido e agache. Agache e clique de fora para módulos e acesso.', 'Stores, recharges and puts on the MK1. Click with the pieces to hang them. Empty-handed, the suit opens: step on the base to wear it. To store it, step on wearing it and sneak. Sneak and click from outside for modules and access.'),
  bench=('Pesquisa e montagem do mod. Precisa de energia FE. O botão ? na tela abre o guia.', 'Research and assembly for the mod. Needs FE power. The ? button on its screen opens the guide.'),
  cable=('Liga a bancada às docas e abastece sozinho qualquer máquina encostada, dividindo a energia por igual.', 'Links the bench to the docks and powers any machine it touches by itself, splitting the power evenly.'),
- generator=('Queima combustível e produz FE. Encoste-o na bancada, numa doca ou num cabo.', 'Burns fuel and makes FE. Place it against the bench, a dock or a cable.'))
+ generator=('Queima combustível e produz FE. Encoste-o na bancada, numa doca ou num cabo. Só gasta combustível quando há espaço para a energia, e também carrega um item.', 'Burns fuel and makes FE. Place it against the bench, a dock or a cable. It only uses fuel when there is room for the power, and it also charges an item.'))
 
 # ---------------------------------------------------------------- estruturas (.nbt) das cenas
 def nbt(v): # dict, str, int, list
@@ -331,6 +335,9 @@ def lang(t):
     many('exoarmors.configuration.', (('moduleEnabled', 'Permitido', 'Allowed'), ('moduleMax', 'Nível máximo', 'Max level'), ('moduleCost', 'Custo (FE)', 'Cost (FE)'), ('modulePower', 'Potência por nível', 'Power per level'), ('modules', 'Módulos', 'Modules'), ('moduleSlots', 'Tipos de módulos por peça', 'Module kinds per piece'),
         ('shieldLimit', 'Dano que quebra o escudo', 'Damage that breaks the shield'), ('shieldWindow', 'Janela do escudo (ticks)', 'Shield window (ticks)'), ('shieldRestore', 'Volta do escudo (ticks)', 'Shield restore (ticks)'), ('returnOnDeath', 'Voltar à doca ao morrer', 'Return to dock on death'), ('benchAutoParts', 'Fabricar peças que faltam', 'Build missing parts')))
     many('hud.exoarmors.', (('shield_left', 'Escudo %s%%', 'Shield %s%%'), ('shield_broken', 'Escudo volta em %ss', 'Shield back in %ss'), ('alert.shield', 'ESCUDO QUEBRADO: %ss', 'SHIELD BROKEN: %ss')))
+    many('screen.exoarmors.generator.', (('burning', 'Queimando', 'Burning'), ('full', 'Depósito cheio', 'Storage full'), ('empty', 'Sem combustível', 'Out of fuel'), ('time', 'Fogo por %s', 'Fire for %s'),
+        ('fuel', 'Combustível: tudo o que serve na fornalha', 'Fuel: anything a furnace accepts'), ('charge', 'Item para carregar, como uma peça de armadura', 'Item to charge, such as a suit piece')))
+    t('subtitles.exoarmors.generator_chug', 'Gerador a Vapor sopra', 'Steam Generator puffs'); t('exoarmors.configuration.generatorCapacity', 'Capacidade do gerador', 'Generator capacity')
     many('ability.exoarmors.', (('modules.info', 'Liga e desliga os módulos instalados', 'Switch installed modules on and off'),)); t('subtitles.exoarmors.shield_break', 'Escudo quebra', 'Shield breaks')
     many('screen.exoarmors.', (('modules', 'Módulos', 'Modules'), ('guide', 'Guia do mod', 'Mod guide'), ('suit', 'Conjunto', 'Full suit'), ('suit.tip', 'Encomenda as quatro peças desta armadura', 'Orders all four pieces of this suit'), ('build.tip', 'Shift: monta 5', 'Shift: build 5'), ('steps', '+ %s etapas de peças', '+ %s part steps'),
         ('queue', 'Fila vazia', 'Queue empty'), ('queue.steps', 'Etapas que faltam: %s', 'Steps left: %s'), ('queue.cancel', 'Clique para cancelar', 'Click to cancel'),

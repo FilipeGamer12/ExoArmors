@@ -1,0 +1,16 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "misc",
+ "ingredients": [
+  {
+   "item": "exoarmors:steam_generator"
+  },
+  {
+   "item": "exoarmors:generator_kit_mk2"
+  }
+ ],
+ "result": {
+  "id": "exoarmors:generator_mk2",
+  "count": 1
+ }
+}

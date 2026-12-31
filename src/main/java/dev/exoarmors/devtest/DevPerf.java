@@ -58,6 +58,17 @@ final class DevPerf {
         server(3, p -> { for (int i = 0; i < 16; i++) { ArmorStand a = new ArmorStand(p.level(), 26.5 + i * 1.5, -60, 21.5); a.setYRot(180); p.level().addFreshEntity(a); wear(a, new SuitType[]{SuitType.MK1, SuitType.MK2, SuitType.MK3, SuitType.MK4}[i % 4]); } }); at(40, () -> {}); begin(); end("base + 16 armaduras");
         server(3, p -> { wear(p, SuitType.MK4); }); at(40, () -> {}); begin(); end("vestindo a MK4, com HUD"); shot(2, "b_cheia"); server(1, p -> { SuitServer.input(p, Net.Key.THERMAL, true); }); at(20, () -> {}); begin(); end("visao termica"); server(1, p -> SuitServer.input(p, Net.Key.THERMAL, false));
     }
+    // ------------------------------------------------------------------ 202: a Fabrica Exo, de perto e de longe
+    private static boolean bare;
+    static void fab() {
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.RenderFrameEvent.Post e) -> { count++; long t = System.nanoTime(); slow = Math.max(slow, t - mark); mark = t; });
+        start(); server(3, DevSix::wipe); server(3, p -> { clean(p); p.setGameMode(GameType.CREATIVE); put(p, new BlockPos(27, -60, 32), "exoarmors:fab_station"); put(p, new BlockPos(33, -60, 32), "exoarmors:fab_station"); p.level().setBlock(new BlockPos(33, -60, 32), p.level().getBlockState(new BlockPos(33, -60, 32)).setValue(FabBlock.TIER, 2), 3); put(p, new BlockPos(41, -60, 32), "exoarmors:suit_dock"); put(p, new BlockPos(47, -60, 32), "exoarmors:jervis_server"); put(p, new BlockPos(24, -60, 41), "exoarmors:nano_dock"); put(p, new BlockPos(30, -60, 41), "exoarmors:suit_rack"); put(p, new BlockPos(35, -60, 41), "exoarmors:exo_bench"); put(p, new BlockPos(40, -60, 41), "exoarmors:generator_mk4"); for (int x = 27; x < 34; x += 6) ((FabBlockEntity) p.level().getBlockEntity(new BlockPos(x, -60, 32))).energy.set(50_000); look(p, 30.5, -60, 21, 180, 0); });
+        at(20, () -> { mc.getWindow().setWindowed(1600, 900); mc.options.enableVsync().set(false); mc.options.framerateLimit().set(260); mc.getWindow().setFramerateLimit(260); sampler(Thread.currentThread(), mc.getSingleplayerServer().getRunningThread()); }); at(50, () -> {}); gauge("de costas", 30, 0, true);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, (net.neoforged.neoforge.client.event.RenderHighlightEvent.Block e) -> { if (bare) e.setCanceled(true); });
+        Object[][] v = {{"fabrica MK1", 27.5, 27.5}, {"fabrica MK2", 33.5, 27.5}, {"doca MK1", 30.5, 38.}, {"bancada", 35.5, 38.}, {"gerador MK4", 40.5, 38.}}; server(1, p -> look(p, 27.5, -60, 27.5, 0, 12)); at(60, () -> {});
+        for (Object[] k : v) { server(1, p -> look(p, (double) k[1], -60, (double) k[2], 0, 12)); at(8, () -> {}); for (int m = 0; m < 3; m++) { int n = m; at(1, () -> { bare = n == 1; mc.options.hideGui = n == 2; }); at(3, () -> {}); gauge(k[0] + new String[]{", completo", ", sem contorno", ", sem contorno nem Jade"}[m], 22, 0, false); } at(1, () -> bare = mc.options.hideGui = false); shot(2, ((String) k[0]).replace(' ', '_')); }
+        server(1, p -> check("medicao completa", true));
+    }
     // ------------------------------------------------------------------ 180 e 181: as novidades da 1.3, cada uma contra a mesma cena sem ela
     private static final List<String> ROWS = new ArrayList<>(); private static double before;
     /** Mede n ticks; spin gira a camera, como quem olha em volta. */

@@ -1,9 +1,8 @@
 {
- "render_type": "minecraft:cutout",
+ "render_type": "minecraft:solid",
  "textures": {
   "cable": "exoarmors:block/cable",
   "cable_core": "exoarmors:block/cable_core",
-  "cable_in": "exoarmors:block/cable_in",
   "particle": "exoarmors:block/cable_core"
  },
  "elements": [
@@ -21,100 +20,41 @@
    "faces": {
     "east": {
      "uv": [
+      10.2,
       0,
-      2,
-      5.4,
-      14
+      0,
+      10
      ],
      "texture": "#cable"
     },
     "west": {
      "uv": [
       0,
-      2,
-      5.4,
-      14
+      0,
+      10.2,
+      10
      ],
      "texture": "#cable"
     },
     "up": {
      "uv": [
       0,
-      2,
-      5.4,
-      14
+      0,
+      10.2,
+      10
      ],
      "texture": "#cable",
      "rotation": 90
     },
     "down": {
      "uv": [
+      10.2,
       0,
-      2,
-      5.4,
-      14
+      0,
+      10
      ],
      "texture": "#cable",
      "rotation": 90
-    }
-   }
-  },
-  {
-   "from": [
-    5.66,
-    5.66,
-    0
-   ],
-   "to": [
-    10.34,
-    10.34,
-    5.1
-   ],
-   "faces": {
-    "north": {
-     "uv": [
-      5.66,
-      5.66,
-      10.34,
-      10.34
-     ],
-     "texture": "#cable_in"
-    },
-    "east": {
-     "uv": [
-      0,
-      5.66,
-      5.1,
-      10.34
-     ],
-     "texture": "#cable_in"
-    },
-    "west": {
-     "uv": [
-      0,
-      5.66,
-      5.1,
-      10.34
-     ],
-     "texture": "#cable_in"
-    },
-    "up": {
-     "uv": [
-      5.66,
-      0,
-      10.34,
-      5.1
-     ],
-     "texture": "#cable_in"
-    },
-    "down": {
-     "uv": [
-      5.66,
-      0,
-      10.34,
-      5.1
-     ],
-     "texture": "#cable_in"
     }
    }
   }

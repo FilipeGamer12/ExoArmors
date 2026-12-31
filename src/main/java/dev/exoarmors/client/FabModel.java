@@ -26,8 +26,14 @@ public final class FabModel implements BlockEntityRenderer<FabBlockEntity> {
     /** Apontando para qualquer parte, o contorno e o da maquina inteira. */
     static void outline(net.neoforged.neoforge.client.event.RenderHighlightEvent.Block e) {
         var l = Minecraft.getInstance().level; if (l == null) return; var p = e.getTarget().getBlockPos(); var s = l.getBlockState(p); var c = s.getBlock() instanceof FabPartBlock ? FabPartBlock.center(s, p) : p; var m = l.getBlockState(c); if (!(m.getBlock() instanceof FabBlock)) return; e.setCanceled(true);
-        Vec3 o = Vec3.atLowerCornerOf(c).subtract(e.getCamera().getPosition()); var v = e.getMultiBufferSource().getBuffer(RenderType.lines()); var q = e.getPoseStack().last(); FabPartBlock.whole(m.getValue(MachineBlock.FACING)).forAllEdges((x0, y0, z0, x1, y1, z1) -> { Vec3 n = new Vec3(x1 - x0, y1 - y0, z1 - z0).normalize(); v.addVertex(q, (float) (x0 + o.x), (float) (y0 + o.y), (float) (z0 + o.z)).setColor(0, 0, 0, .4f).setNormal(q, (float) n.x, (float) n.y, (float) n.z); v.addVertex(q, (float) (x1 + o.x), (float) (y1 + o.y), (float) (z1 + o.z)).setColor(0, 0, 0, .4f).setNormal(q, (float) n.x, (float) n.y, (float) n.z); });
+        Vec3 o = Vec3.atLowerCornerOf(c).subtract(e.getCamera().getPosition()); var v = e.getMultiBufferSource().getBuffer(RenderType.lines()); var q = e.getPoseStack().last(); float x = (float) o.x, y = (float) o.y, z = (float) o.z;
+        for (float[] f : edges(m.getValue(MachineBlock.FACING))) { v.addVertex(q, f[0] + x, f[1] + y, f[2] + z).setColor(0, 0, 0, .4f).setNormal(q, f[6], f[7], f[8]); v.addVertex(q, f[3] + x, f[4] + y, f[5] + z).setColor(0, 0, 0, .4f).setNormal(q, f[6], f[7], f[8]); }
     }
+    /** As linhas do contorno: dois pontos e o rumo. Acha-las custa milissegundos, entao isso so acontece uma vez por direcao. */
+    private static float[][] edges(net.minecraft.core.Direction d) {
+        int k = d.get2DDataValue(); if (EDGES[k] == null) { var l = new java.util.ArrayList<float[]>(); FabPartBlock.whole(d).forAllEdges((x0, y0, z0, x1, y1, z1) -> { Vec3 n = new Vec3(x1 - x0, y1 - y0, z1 - z0).normalize(); l.add(new float[]{(float) x0, (float) y0, (float) z0, (float) x1, (float) y1, (float) z1, (float) n.x, (float) n.y, (float) n.z}); }); EDGES[k] = l.toArray(float[][]::new); } return EDGES[k];
+    }
+    private static final float[][][] EDGES = new float[4][][];
     @Override public void render(FabBlockEntity f, float pt, PoseStack ps, MultiBufferSource buf, int light0, int overlay) {
         var l = f.getLevel(); if (l == null || !(f.getBlockState().getBlock() instanceof FabBlock)) return; int k = f.tier() - 1, c = LIGHT[k]; ModelPart root = roots[k]; lit = f.on; float part = SuitAnim.part(l, pt); long now = SuitAnim.now(l); float t = now % 72000 + part; int light = LevelRenderer.getLightColor(l, f.getBlockPos().above());
         float dt = f.lastTime < 0 ? 99 : Mth.clamp(t - f.lastTime, 0, 4); f.lastTime = t; boolean busy = !f.job.isEmpty(); float done = busy ? Math.min(1, f.done + Math.max(0, l.getGameTime() - f.at + pt) / Math.max(1, f.time)) : 0;

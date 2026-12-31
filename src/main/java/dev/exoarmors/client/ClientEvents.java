@@ -64,7 +64,7 @@ public final class ClientEvents {
     public ClientEvents(IEventBus bus, ModContainer c) {
         c.registerExtensionPoint(IConfigScreenFactory.class, (IConfigScreenFactory) ConfigurationScreen::new);
         bus.addListener((RegisterKeyMappingsEvent e) -> { e.register(MENU); e.register(USE); e.register(CALL); e.register(JERVIS); e.register(CONFIG); BINDS.values().forEach(e::register); });
-        bus.addListener(Meshes::lots); bus.addListener(ThermalFx::shaders); bus.addListener((ModelEvent.ModifyBakingResult e) -> e.getModels().replaceAll(Covers::wrap));
+        bus.addListener((ModelEvent.RegisterGeometryLoaders e) -> e.register(ExoArmors.id("mesh"), MeshModel.LOADER)); bus.addListener(Meshes::lots); bus.addListener(ThermalFx::shaders); bus.addListener((ModelEvent.ModifyBakingResult e) -> e.getModels().replaceAll(Covers::wrap));
         bus.addListener((RegisterColorHandlersEvent.Block e) -> Covers.colors(e)); bus.addListener((RegisterColorHandlersEvent.Item e) -> Covers.colors(e));
         bus.addListener((net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent e) -> e.registerItem(new net.neoforged.neoforge.client.extensions.common.IClientItemExtensions() { @Override public BlockEntityWithoutLevelRenderer getCustomRenderer() { return NanoToolRenderer.get(); } }, Reg.NANO_TOOL.get()));
         bus.addListener((net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent e) -> e.registerItem(new net.neoforged.neoforge.client.extensions.common.IClientItemExtensions() { @Override public BlockEntityWithoutLevelRenderer getCustomRenderer() { return CaseFx.Item.get(); } }, Reg.SUITCASE.get()));
@@ -75,6 +75,7 @@ public final class ClientEvents {
             e.registerEntityRenderer(Reg.BOLT.get(), Renderers.Bolt::new);
             e.registerEntityRenderer(Reg.PIECE.get(), Renderers.Piece::new); e.registerEntityRenderer(Reg.OPEN_SUIT.get(), Renderers.OpenSuit::new); e.registerEntityRenderer(Reg.HARPOON.get(), SpecialFx.Harpoon::new); e.registerEntityRenderer(Reg.BEE.get(), SpecialFx.Bee::new); e.registerEntityRenderer(Reg.ZIPLINE.get(), ZipClient.Render::new);
             e.registerBlockEntityRenderer(Reg.SERVER_BE.get(), x -> new ServerModel(x.bakeLayer(ServerModel.LAYER))); e.registerBlockEntityRenderer(Reg.FAB_BE.get(), x -> new FabModel(x.bakeLayer(FabModel.ONE), x.bakeLayer(FabModel.TWO)));
+            e.registerBlockEntityRenderer(Reg.GENERATOR_BE.get(), GeneratorModel::new);
             e.registerBlockEntityRenderer(Reg.BENCH_BE.get(), x -> new BenchModel());
             e.registerBlockEntityRenderer(Reg.DOCK_BE.get(), x -> new DockModel(x.bakeLayer(DockModel.LAYER), x.bakeLayer(DockModel.NANO))); e.registerBlockEntityRenderer(Reg.RACK_BE.get(), x -> new RackModel(x.bakeLayer(RackModel.FRAME), x.bakeLayer(RackModel.OPEN), x.bakeLayer(RackModel.OPEN_MOLE)));
         });
@@ -83,10 +84,12 @@ public final class ClientEvents {
         Net.client = new Net.ClientHandler() {
             public void scan(Net.ScanReply r) { Hud.scan = r; }
             public void supply(Net.Supply s) { if (Minecraft.getInstance().player.containerMenu instanceof dev.exoarmors.block.BenchMenu m) { m.supply.clear(); m.supply.putAll(s.items()); m.queue = s.queue(); m.craftable.clear(); m.craftable.addAll(s.craftable()); } }
+            public void suits(Net.Suits s) { if (Minecraft.getInstance().player.containerMenu instanceof dev.exoarmors.block.BenchMenu m) m.suits = s; }
             public void state(Net.StateSync s) { if (Minecraft.getInstance().level.getEntity(s.entity()) instanceof Player p) Suit.state(p).flags = s.flags(); }
             public void modules(net.minecraft.core.BlockPos p) { var mc = Minecraft.getInstance(); mc.setScreen(mc.level.getBlockEntity(p) instanceof dev.exoarmors.block.ServerBlockEntity ? new ServerScreen(p) : new ModuleScreen(p)); }
             public void server(Net.ServerView v) { if (Minecraft.getInstance().screen instanceof ServerScreen s) s.view(v); }
             public void pulse(Net.Pulse p) { Pulses.add(p); }
+            public void charge(Net.Charge p) { Pulses.charge(p); }
             public void docks(Net.DockList d) { ClientEvents.wheel(d); }
             public void gain(Net.Gain x) { Hud.gain(x); }
             public void links(Net.LinkSync l) { ports = l.ports(); }

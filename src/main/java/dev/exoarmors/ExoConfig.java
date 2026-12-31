@@ -26,7 +26,9 @@ public final class ExoConfig {
     public static final DoubleValue DATA_MULTIPLIER, STEAM_JUMP_POWER, STEAM_JUMP_REACH, BEAM_DAMAGE, BEAM3_DAMAGE, BEAM_RADIUS, BEAM_HARDNESS, BENCH_RESERVE, PUNCH_ARMED, SHIELD_LIMIT, COLLECTOR_BONUS, SWIM_POWER, HARPOON_DAMAGE, WORKER_SHIELD, MOLE_DEPTH;
     public static final BooleanValue REQUIRE_RESEARCH, COLLECTOR_REQUIRED, CROSS_DIMENSION_CALL, CALL_SURFACE, BENCH_USES_NEIGHBORS, ABILITIES_BREAK_BLOCKS, BEAM_BREAKS, FLAMES_IGNITE, MK1_DOCK_ONLY, MK2_DOCK_ONLY, DEATH_RETURN, BENCH_AUTO_PARTS, BENCH_ASKS, HERO_LANDING, VEIN_TO_PLAYER;
     public static final BooleanValue BULLETPROOF; public static final ConfigValue<List<? extends String>> CALIBERS;
-    public static final IntValue DATA_PER_ORE, DATA_PER_CRAFT, DATA_PER_KILL, DATA_PER_SCAN, DATA_FLIGHT_SECONDS, DATA_BLOCKS, BENCH_CAPACITY, DOCK_CAPACITY, DOCK_RATE, DOCK_USE_COST, CABLE_RATE, RACK_CAPACITY, RACK_RATE, RACK_USE_COST, GENERATOR_RATE, SCAN_RANGE;
+    /** Um valor por nivel do gerador, do MK1 ao MK4. */
+    public static final IntValue[] GENERATOR_RATES, GENERATOR_CAPACITIES;
+    public static final IntValue DATA_PER_ORE, DATA_PER_CRAFT, DATA_PER_KILL, DATA_PER_SCAN, DATA_FLIGHT_SECONDS, DATA_BLOCKS, BENCH_CAPACITY, DOCK_CAPACITY, DOCK_RATE, DOCK_USE_COST, CABLE_RATE, RACK_CAPACITY, RACK_RATE, RACK_USE_COST, GENERATOR_RATE, GENERATOR_CAPACITY, SCAN_RANGE;
     public static final IntValue ROD_TICKS, SHIFT_FISSION, SHIFT_FUSION, RESCUE_WAIT, CASE_CELL, CLOAK_COST, REPAIR_COST, DOME_COST, NANO_DOCK_CAPACITY, ORE_RANGE, CHEST_RANGE, BUTLER_RANGE, GUARD_COST, CHARGER_RANGE, CHARGER_BLOCKS;
     public static final DoubleValue GUARD_DAMAGE, DOME_RADIUS, DOME_LIMIT; public static final BooleanValue MELTDOWN, SHIFT_CROSS, SEE_CONTAINERS, NANO_TOOLS;
     public static final IntValue FAB_CAPACITY, FAB_COST, FAB_COST2; public static final IntValue[] BOOST_COST = new IntValue[3]; public static final ConfigValue<List<? extends String>> BOOST_1, BOOST_2; public static final BooleanValue BOOST_SCALES;
@@ -124,6 +126,9 @@ public final class ExoConfig {
         RACK_RATE = b.comment("FE/t the MK1 Dock sends to each piece").defineInRange("rackRate", 250, 1, Integer.MAX_VALUE);
         RACK_USE_COST = b.comment("FE to open the suit at the MK1 Dock").defineInRange("rackUseCost", 500, 0, Integer.MAX_VALUE);
         GENERATOR_RATE = b.comment("FE/t of the Steam Generator").defineInRange("generatorRate", 60, 1, Integer.MAX_VALUE);
+        GENERATOR_CAPACITY = b.comment("FE the Steam Generator stores").defineInRange("generatorCapacity", 50_000, 1_000, Integer.MAX_VALUE);
+        GENERATOR_RATES = new IntValue[]{GENERATOR_RATE, b.comment("FE/t of the MK2 Generator. It burns fuel 3 times as fast as the Steam Generator").defineInRange("generatorMk2Rate", 270, 1, Integer.MAX_VALUE), b.comment("FE/t of the MK3 Generator. It burns fuel 6 times as fast").defineInRange("generatorMk3Rate", 720, 1, Integer.MAX_VALUE), b.comment("FE/t of the MK4 Generator. It burns fuel 12 times as fast").defineInRange("generatorMk4Rate", 2_160, 1, Integer.MAX_VALUE)};
+        GENERATOR_CAPACITIES = new IntValue[]{GENERATOR_CAPACITY, b.comment("FE the MK2 Generator stores").defineInRange("generatorMk2Capacity", 250_000, 1_000, Integer.MAX_VALUE), b.comment("FE the MK3 Generator stores").defineInRange("generatorMk3Capacity", 1_000_000, 1_000, Integer.MAX_VALUE), b.comment("FE the MK4 Generator stores").defineInRange("generatorMk4Capacity", 4_000_000, 1_000, Integer.MAX_VALUE)};
         NANO_DOCK_CAPACITY = b.comment("FE the MK3 Dock holds").defineInRange("nanoDockCapacity", 10_000_000, 1000, Integer.MAX_VALUE);
         NEED_STATION = b.comment("Suits from the MK2 onward are only built with an Exo Factory linked to the bench").define("suitsNeedStation", true);
         FAB_CAPACITY = b.comment("FE the Exo Factory holds; at MK2 level it holds five times this").defineInRange("factoryCapacity", 200_000, 1000, 400_000_000);

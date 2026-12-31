@@ -1,4 +1,16 @@
 {
+ "generator_chug": {
+  "subtitle": "subtitles.exoarmors.generator_chug",
+  "sounds": [
+   "exoarmors:generator_chug"
+  ]
+ },
+ "generator_hum": {
+  "subtitle": "subtitles.exoarmors.generator_hum",
+  "sounds": [
+   "exoarmors:generator_hum"
+  ]
+ },
  "step_steam_wet": {
   "subtitle": "subtitles.exoarmors.step_steam_wet",
   "sounds": [

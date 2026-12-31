@@ -12,6 +12,8 @@ public final class SuitState {
     public int flags;
     // Somente servidor
     public transient int fireTicks, flightTicks, minedBlocks, pinged, charge, grace, dockTicks;
+    /** Tick do servidor do ultimo tiro: a espera vale tambem para quem solta e aperta de novo. queued: um clique dado durante a espera, que sai assim que ela acabar. */
+    public transient int shotAt = Integer.MIN_VALUE; public transient boolean queued;
     /** Descida: altura do ultimo tick, maior velocidade recente e quanto ja desceu. */
     public transient double lastY = Double.NaN, dive, drop, rush, lastX, lastZ; public transient int still, dash; public transient boolean aloft; public transient int off;
     /** Escudo: golpes recentes {tick, dano}, ultimo golpe contado e ticks ate ele voltar. */

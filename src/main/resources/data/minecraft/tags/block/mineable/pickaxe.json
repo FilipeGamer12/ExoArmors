@@ -11,6 +11,9 @@
   "exoarmors:facade",
   "exoarmors:jervis_server",
   "exoarmors:fab_station",
-  "exoarmors:fab_station_part"
+  "exoarmors:fab_station_part",
+  "exoarmors:generator_mk2",
+  "exoarmors:generator_mk3",
+  "exoarmors:generator_mk4"
  ]
 }

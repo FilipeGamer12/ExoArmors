@@ -90,6 +90,7 @@ ServerEvents.recipes(event => {
 - `station`: 0 builds at the bench, 1 needs an Exo Factory, 2 needs an MK2 factory. Without it, MK2 and MK3 pieces need a factory and MK4 pieces need an MK2 factory.
 - Recipe ids follow the item: `exoarmors:assembly/mk2_chestplate`, `exoarmors:assembly/module_battery`, `exoarmors:assembly/suitcase`.
 - The bench, the MK1 Dock, the cable, the wrench and the generator are normal crafting recipes: `exoarmors:exo_bench`, `exoarmors:suit_rack` and so on.
+- If your pack adds a normal crafting recipe for an item the bench builds, it also shows up in the bench as an alternative, with no research and no energy cost.
 
 Without KubeJS, the same recipes work in a datapack, in `data/exoarmors/recipe/assembly/<name>.json`. The format is in [ADDONS.md](ADDONS.md#4-recipes-and-research).
 

@@ -1,0 +1,29 @@
+{
+ "type": "exoarmors:assembly",
+ "ingredients": [
+  {
+   "item": "exoarmors:nano_brain",
+   "count": 1
+  },
+  {
+   "item": "exoarmors:swarm_core",
+   "count": 1
+  },
+  {
+   "item": "exoarmors:hexalloy_scale",
+   "count": 8
+  },
+  {
+   "item": "exoarmors:ion_cell",
+   "count": 6
+  }
+ ],
+ "result": {
+  "id": "exoarmors:generator_kit_mk4",
+  "count": 1
+ },
+ "energy": 250000,
+ "time": 320,
+ "order": 49,
+ "research": "exoarmors:nano_theory"
+}

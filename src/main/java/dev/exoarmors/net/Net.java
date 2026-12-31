@@ -34,7 +34,7 @@ public final class Net {
     }
     /** arg: quantidade em CRAFT, posicao na fila em CANCEL. */
     public record BenchAction(int action, ResourceLocation id, int arg) implements CustomPacketPayload {
-        public static final int CRAFT = 0, RESEARCH = 1, SUIT = 2, CANCEL = 3, TO_DOCK = 4;
+        public static final int CRAFT = 0, RESEARCH = 1, SUIT = 2, CANCEL = 3, TO_DOCK = 4, PICK = 5;
         public static final Type<BenchAction> TYPE = Net.type("bench");
         static final StreamCodec<RegistryFriendlyByteBuf, BenchAction> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, BenchAction::action, ResourceLocation.STREAM_CODEC, BenchAction::id, ByteBufCodecs.VAR_INT, BenchAction::arg, BenchAction::new);
         public Type<BenchAction> type() { return TYPE; }
@@ -83,6 +83,17 @@ public final class Net {
         public Type<OpenModules> type() { return TYPE; }
     }
     /** craftable: o que as redes encostadas sabem fabricar. */
+    /** Uma armadura guardada numa doca ligada a bancada. bay: a vaga, a partir de 1, ou 0 na Doca MK1. */
+    public record Stored(net.minecraft.network.chat.Component dock, int bay, List<net.minecraft.world.item.ItemStack> pieces) {
+        static final StreamCodec<RegistryFriendlyByteBuf, Stored> CODEC = StreamCodec.composite(net.minecraft.network.chat.ComponentSerialization.STREAM_CODEC, Stored::dock, ByteBufCodecs.VAR_INT, Stored::bay, net.minecraft.world.item.ItemStack.OPTIONAL_STREAM_CODEC.apply(ByteBufCodecs.list()), Stored::pieces, Stored::new);
+        boolean same(Stored o) { if (bay != o.bay || !dock.equals(o.dock)) return false; for (int i = 0; i < 4; i++) if (!net.minecraft.world.item.ItemStack.matches(pieces.get(i), o.pieces.get(i))) return false; return true; }
+    }
+    public record Suits(List<Stored> list, int docks) implements CustomPacketPayload {
+        public static final Type<Suits> TYPE = Net.type("suits");
+        static final StreamCodec<RegistryFriendlyByteBuf, Suits> CODEC = StreamCodec.composite(Stored.CODEC.apply(ByteBufCodecs.list()), Suits::list, ByteBufCodecs.VAR_INT, Suits::docks, Suits::new);
+        public Type<Suits> type() { return TYPE; }
+        public boolean same(Suits o) { if (o == null || docks != o.docks || list.size() != o.list.size()) return false; for (int i = 0; i < list.size(); i++) if (!list.get(i).same(o.list.get(i))) return false; return true; }
+    }
     public record Supply(Map<Item, Integer> items, List<Step> queue, List<Item> craftable) implements CustomPacketPayload {
         public static final Type<Supply> TYPE = Net.type("supply");
         static final StreamCodec<RegistryFriendlyByteBuf, Supply> CODEC = StreamCodec.composite(ByteBufCodecs.<RegistryFriendlyByteBuf, Item, Integer, Map<Item, Integer>>map(HashMap::new, ByteBufCodecs.registry(Registries.ITEM), ByteBufCodecs.VAR_INT), Supply::items, Step.CODEC.apply(ByteBufCodecs.list()), Supply::queue, ByteBufCodecs.registry(Registries.ITEM).apply(ByteBufCodecs.list()), Supply::craftable, Supply::new);
@@ -251,6 +262,12 @@ public final class Net {
         public Type<Build> type() { return TYPE; }
     }
     /** Energia enchendo os Cabos Exo do caminho (power, 0 a 1), ou um item passando por eles. */
+    /** Quanto a reserva de uma rede de cabos esta cheia, de 0 a 24. Os cabos so vao junto na primeira vez. */
+    public record Charge(int net, byte level, long[] cables) implements CustomPacketPayload {
+        public static final Type<Charge> TYPE = Net.type("charge");
+        static final StreamCodec<RegistryFriendlyByteBuf, Charge> CODEC = StreamCodec.of((b, c) -> { b.writeVarInt(c.net); b.writeByte(c.level); b.writeLongArray(c.cables); }, b -> new Charge(b.readVarInt(), b.readByte(), b.readLongArray(null, 2048)));
+        public Type<Charge> type() { return TYPE; }
+    }
     public record Pulse(List<BlockPos> path, float power, ItemStack item) implements CustomPacketPayload {
         public static final Type<Pulse> TYPE = Net.type("pulse");
         static final StreamCodec<RegistryFriendlyByteBuf, Pulse> CODEC = StreamCodec.composite(BlockPos.STREAM_CODEC.apply(ByteBufCodecs.list(256)), Pulse::path, ByteBufCodecs.FLOAT, Pulse::power, ItemStack.OPTIONAL_STREAM_CODEC, Pulse::item, Pulse::new);
@@ -258,7 +275,7 @@ public final class Net {
     }
 
     /** Preenchido pelo cliente; no servidor dedicado fica vazio. */
-    public interface ClientHandler { void scan(ScanReply r); void supply(Supply s); void fx(Fx f); void state(StateSync s); void docks(DockList d); void modules(BlockPos p); void gain(Gain g); void links(LinkSync l); void design(DesignData d); void say(JervisSay s); void blips(Blips b); void places(Places p); void flee(Flee f); void server(ServerView v); void pulse(Pulse p); }
+    public interface ClientHandler { void charge(Charge c); void scan(ScanReply r); void supply(Supply s); void suits(Suits s); void fx(Fx f); void state(StateSync s); void docks(DockList d); void modules(BlockPos p); void gain(Gain g); void links(LinkSync l); void design(DesignData d); void say(JervisSay s); void blips(Blips b); void places(Places p); void flee(Flee f); void server(ServerView v); void pulse(Pulse p); }
     public static ClientHandler client;
 
     public static void register(RegisterPayloadHandlersEvent e) {
@@ -266,7 +283,7 @@ public final class Net {
         r.playToServer(Input.TYPE, Input.CODEC, (p, c) -> { if (c.player() instanceof ServerPlayer sp && p.key >= 0 && p.key < Key.values().length) SuitServer.input(sp, Key.values()[p.key], p.on); });
         r.playToServer(BenchAction.TYPE, BenchAction.CODEC, (p, c) -> {
             if (c.player() instanceof ServerPlayer sp && sp.containerMenu instanceof BenchMenu m && m.stillValid(sp) && m.bench() != null) {
-                switch (p.action) { case BenchAction.CRAFT -> m.bench().craft(sp, p.id, p.arg); case BenchAction.RESEARCH -> m.bench().research(sp, p.id); case BenchAction.SUIT -> m.bench().suit(sp, p.id); case BenchAction.CANCEL -> m.bench().cancel(sp, p.arg); case BenchAction.TO_DOCK -> { m.bench().toDock = !m.bench().toDock; m.bench().setChanged(); } default -> {} }
+                switch (p.action) { case BenchAction.CRAFT -> m.bench().craft(sp, p.id, p.arg); case BenchAction.RESEARCH -> m.bench().research(sp, p.id); case BenchAction.SUIT -> m.bench().suit(sp, p.id); case BenchAction.CANCEL -> m.bench().cancel(sp, p.arg); case BenchAction.TO_DOCK -> { m.bench().toDock = !m.bench().toDock; m.bench().setChanged(); } case BenchAction.PICK -> { dev.exoarmors.data.Variants.pick(sp.level(), Research.of(sp), p.id); syncData(sp); } default -> {} }
             }
         });
         r.playToServer(CallFrom.TYPE, CallFrom.CODEC, (p, c) -> { if (c.player() instanceof ServerPlayer sp) SuitServer.callFrom(sp, p.pos, p.bay); });
@@ -291,11 +308,12 @@ public final class Net {
         r.playToClient(DockList.TYPE, DockList.CODEC, (p, c) -> client.docks(p));
         r.playToClient(Gain.TYPE, Gain.CODEC, (p, c) -> client.gain(p));
         r.playToServer(ServerDo.TYPE, ServerDo.CODEC, (p, c) -> { if (c.player() instanceof ServerPlayer sp && sp.distanceToSqr(p.pos.getCenter()) < 100 && sp.level().isLoaded(p.pos) && sp.level().getBlockEntity(p.pos) instanceof ServerBlockEntity k && k.owner.allows(sp)) { if (p.fn == ServerDo.BOOST || p.fn == ServerDo.UNBOOST) k.boost(sp, p.fn == ServerDo.BOOST); else if (p.fn >= 0) k.unlock(sp, p.fn); PacketDistributor.sendToPlayer(sp, k.panel(sp)); } });
-        r.playToClient(ServerView.TYPE, ServerView.CODEC, (p, c) -> client.server(p)); r.playToClient(Pulse.TYPE, Pulse.CODEC, (p, c) -> client.pulse(p));
+        r.playToClient(ServerView.TYPE, ServerView.CODEC, (p, c) -> client.server(p)); r.playToClient(Pulse.TYPE, Pulse.CODEC, (p, c) -> client.pulse(p)); r.playToClient(Charge.TYPE, Charge.CODEC, (p, c) -> client.charge(p));
         r.playToServer(Scan.TYPE, Scan.CODEC, Net::scan); r.playToClient(Air.TYPE, Air.CODEC, (p, c) -> { SuitState s = c.player().getData(Reg.SUIT_STATE); s.air = p.used; s.airMax = p.max; }); r.playToServer(Zip.TYPE, Zip.CODEC, (p, c) -> { if (c.player() instanceof ServerPlayer sp) dev.exoarmors.entity.ZiplineEntity.hold(sp, p.entity, p.on); }); r.playToServer(Build.TYPE, Build.CODEC, (p, c) -> { if (c.player() instanceof ServerPlayer sp) Hive.ask(sp, p.mode, p.a, p.b, p.turns, p.clear); });
         r.playToClient(DataSync.TYPE, DataSync.CODEC, (p, c) -> c.player().setData(Reg.PLAYER_DATA, p.data));
         r.playToClient(StateSync.TYPE, StateSync.CODEC, (p, c) -> client.state(p));
         r.playToClient(Supply.TYPE, Supply.CODEC, (p, c) -> client.supply(p));
+        r.playToClient(Suits.TYPE, Suits.CODEC, (p, c) -> client.suits(p));
         r.playToClient(ScanReply.TYPE, ScanReply.CODEC, (p, c) -> client.scan(p));
         r.playToClient(Fx.TYPE, Fx.CODEC, (p, c) -> client.fx(p));
     }
@@ -336,7 +354,7 @@ public final class Net {
     /** Envia so os itens que alguma montagem ou pesquisa usa, para o pacote ficar pequeno mesmo com redes enormes. */
     public static void sendSupply(ServerPlayer p, BenchBlockEntity be) {
         Set<Item> used = new HashSet<>();
-        dev.exoarmors.data.AssemblyRecipe.all(p.level()).forEach(h -> h.value().ingredients().forEach(i -> add(used, i.ingredient())));
+        dev.exoarmors.data.AssemblyRecipe.all(p.level()).forEach(h -> h.value().ingredients().forEach(i -> add(used, i.ingredient()))); dev.exoarmors.data.Variants.ingredients(p.level(), i -> add(used, i));
         dev.exoarmors.data.Research.tree(p.registryAccess()).values().forEach(n -> n.items().forEach(i -> add(used, i.ingredient())));
         Map<Item, Integer> all = be.supply(p), out = new HashMap<>();
         for (Item i : used) { int n = all.getOrDefault(i, 0); if (n > 0) out.put(i, n); }

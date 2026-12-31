@@ -56,6 +56,20 @@ public final class ExoGrid {
         view.benches().forEach(b -> own.add(new Own(b, b.energy, walk.touch.get(b.getBlockPos())))); view.docks().forEach(b -> own.add(new Own(b, b.energy, walk.touch.get(b.getBlockPos())))); view.racks().forEach(b -> own.add(new Own(b, b.energy, walk.touch.get(b.getBlockPos())))); view.servers().forEach(b -> own.add(new Own(b, b.energy, walk.touch.get(b.getBlockPos())))); view.fabs().forEach(b -> own.add(new Own(b, b.energy, walk.touch.get(b.getBlockPos()))));
         w.grids.add(this); marked = -1; next = l.getGameTime() + pause();
     }
+    // ------------------------------------------------------------------ carga vista de fora
+    private static int ids; private final int id = ++ids; private final Set<UUID> watching = new HashSet<>(); private long peak, born = -1; private int shown = -1; /** Passos da luz: de vazia a cheia. */ public static final int STEPS = 24;
+    /** Conta aos jogadores por perto o quanto a rede esta cheia: os cabos na primeira vez, depois so o numero, quando ele muda. */
+    private void tell(long now) {
+        if (born < 0) born = now; peak = Math.max(peak, stored); if ((now + id) % 10 != 0 || now - born < 5 || cables.isEmpty()) return; int step = peak <= 0 ? 0 : (int) Mth.clamp(Math.ceil((double) STEPS * peak / capacity()), 1, STEPS); peak = 0; if (!ExoConfig.get(ExoConfig.LIVE_CABLES)) return;
+        boolean news = step != shown || (now + id) % 100 == 0; shown = step; List<long[]> all = null;
+        for (net.minecraft.server.level.ServerPlayer p : level.players()) {
+            boolean near = false; for (BlockPos c : chunks) if (dev.exoarmors.compat.Ships.real(level, c).distanceToSqr(p.position()) < 80 * 80) { near = true; break; } if (!near) { watching.remove(p.getUUID()); continue; }
+            if (watching.add(p.getUUID())) { if (all == null) { all = new ArrayList<>(); long[] c = cables.stream().mapToLong(k -> k.getBlockPos().asLong()).toArray(); for (int i = 0; i < c.length && i < 16_384; i += 2048) all.add(Arrays.copyOfRange(c, i, Math.min(c.length, i + 2048))); } for (long[] c : all) net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, new dev.exoarmors.net.Net.Charge(id, (byte) step, c)); }
+            else if (news) net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, new dev.exoarmors.net.Net.Charge(id, (byte) step, new long[0]));
+        }
+    }
+    /** Para os mostradores: energia deste cabo e quanto cabe nele, energia e tamanho da rede, quanto entra e quanto sai por tick. Nulo sem rede. */
+    public static long[] info(ServerLevel l, BlockPos p) { ExoGrid g = of(l, p); if (g == null) return null; int n = Math.max(1, g.cables.size()); return new long[]{g.stored / n, Math.max(1, g.capacity() / n), g.stored, g.capacity(), g.inflow(), g.outflow()}; }
     private int pause() { return 40 + cells.size() / 8; }
     /** Desfaz a rede: cada cabo leva a sua parte e espera ser ligado de novo. */
     private void drop() {
@@ -98,7 +112,7 @@ public final class ExoGrid {
     private void tick() {
         long now = level.getGameTime(); if (now >= next) { next = now + pause(); if (!check()) { dirty = true; return; } }
         for (End e : tips) if (e.mode == CableBlock.PULL) draw(e, false);
-        if (stored > 0) emit(now); else demand = 0;
+        tell(now); if (stored > 0) emit(now); else demand = 0;
         if (came > 0 || went > 0 || inflow > 0 || outflow > 0) { inflow += (came - inflow) * .1; outflow += (went - outflow) * .1; if (inflow < .5) inflow = 0; if (outflow < .5) outflow = 0; for (End e : tips) { e.in *= .95; e.out *= .95; } for (Own o : own) o.out *= .95; if (went > 0) glow(now); came = went = 0; }
         if (now % 20 == 0 && stored != marked) { marked = stored; mark(); }
     }

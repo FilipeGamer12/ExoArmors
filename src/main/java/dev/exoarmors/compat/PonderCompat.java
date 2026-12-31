@@ -24,7 +24,7 @@ public final class PonderCompat implements PonderPlugin {
 
     @Override public void registerScenes(PonderSceneRegistrationHelper<ResourceLocation> h) {
         h.forComponents(ExoArmors.id("exo_bench")).addStoryBoard("bench", PonderCompat::bench);
-        h.forComponents(ExoArmors.id("steam_generator"), ExoArmors.id("exo_cable"), ExoArmors.id("exo_bench")).addStoryBoard("energy", PonderCompat::energy);
+        h.forComponents(ExoArmors.id("steam_generator"), ExoArmors.id("generator_mk2"), ExoArmors.id("generator_mk3"), ExoArmors.id("generator_mk4"), ExoArmors.id("exo_cable"), ExoArmors.id("exo_bench")).addStoryBoard("energy", PonderCompat::energy);
         h.forComponents(ExoArmors.id("suit_rack")).addStoryBoard("rack", PonderCompat::rack);
         h.forComponents(ExoArmors.id("suit_dock"), ExoArmors.id("dock_kit"), ExoArmors.id("suit_rack")).addStoryBoard("dock", PonderCompat::kit);
         h.forComponents(ExoArmors.id("suit_dock"), ExoArmors.id("dock_bay")).addStoryBoard("dock", PonderCompat::dock);
@@ -41,7 +41,7 @@ public final class PonderCompat implements PonderPlugin {
         ResourceLocation tag = ExoArmors.id("machines");
         h.registerTag(tag).addToIndex().item(Reg.BENCH.get(), true, false).title("ExoArmors").description("Suits, docks and power").register();
         var t = h.addToTag(tag);
-        for (String s : new String[]{"exo_bench", "steam_generator", "exo_cable", "net_coupler", "suit_rack", "dock_kit", "suit_dock", "nano_kit", "nano_dock", "fab_station", "fab_kit", "jervis_server", "range_booster", "communicator", "facade", "suitcase"}) t.add(ExoArmors.id(s));
+        for (String s : new String[]{"exo_bench", "steam_generator", "generator_mk2", "generator_mk3", "generator_mk4", "exo_cable", "net_coupler", "suit_rack", "dock_kit", "suit_dock", "nano_kit", "nano_dock", "fab_station", "fab_kit", "jervis_server", "range_booster", "communicator", "facade", "suitcase"}) t.add(ExoArmors.id(s));
     }
 
     // ---- auxiliares

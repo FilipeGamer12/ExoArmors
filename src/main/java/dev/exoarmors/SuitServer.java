@@ -61,7 +61,7 @@ public final class SuitServer {
                 setFlight(p, s, fly); if (fly) Awards.give(p, "flight");
             }
             case BOOST -> { if (s.set(SuitState.BOOST, on && s.has(SuitState.FLIGHT) && (t == SuitType.MK26 || Research.feature(p, Research.BOOST)))) Net.syncState(p); }
-            case PRIMARY -> { if (t == SuitType.MK36) return; /* o cliente escolhe o lugar e manda Net.Build */ if (s.set(SuitState.FIRING, on)) { if (on) s.fireTicks = 0; Net.syncState(p); } }
+            case PRIMARY -> { if (t == SuitType.MK36) return; /* o cliente escolhe o lugar e manda Net.Build */ if (s.set(SuitState.FIRING, on)) { if (on) { s.fireTicks = 0; s.queued = true; } Net.syncState(p); } }
             case STEAM_JUMP -> { if (on && SuitType.like(t, SuitType.MK1) && t != SuitType.MK15) steamJump(p); }
             case SECONDARY -> {
                 if (t == SuitType.MK36) return; if (t == SuitType.MK25) { if (on) tell(p, "case_beam"); return; }
@@ -192,6 +192,12 @@ public final class SuitServer {
         return d.dot(p.getLookAngle()) < 1 ? p.getLookAngle() : d.normalize();
     }
 
+    /** Um tiro por intervalo, contado desde o ultimo: clicar depressa nao atira mais rapido que segurar. */
+    private static void trigger(ServerPlayer p, SuitType t, SuitState s) {
+        boolean held = s.has(SuitState.FIRING), tap = s.queued && !s.has(SuitState.DOCKED | SuitState.RACK | SuitState.FOLDING | SuitState.SHIFTING) && t != null && t.primary == null && !SuitType.like(t, SuitType.MK1); if (held) s.fireTicks++; if (t == null || !held && !tap) { s.queued = false; return; }
+        long since = (long) p.server.getTickCount() - s.shotAt; if (since >= 0 && since < ExoConfig.of(t).primaryCooldown.get()) return;
+        s.shotAt = p.server.getTickCount(); s.queued = false; primary(p, t, ExoConfig.of(t), s);
+    }
     private static void primary(ServerPlayer p, SuitType t, ExoConfig.Suit c, SuitState s) {
         if (t.specialist() && t.primary != null) { t.primary.use(p, t); return; } // estas cobram so quando agem
         if (!Suit.use(p, c.primaryCost.get())) { stop(p, s); return; }
@@ -588,7 +594,7 @@ public final class SuitServer {
         if (s.has(SuitState.THERMAL) && (!canThermal(p) || !payThermal(p))) { s.set(SuitState.THERMAL, false); if (head != null) tell(p, "energy"); }
         Air.tick(p, s);
         if (t != null && t.primary == null && s.has(SuitState.FIRING) && SuitType.like(t, SuitType.MK1) && Suit.energy(p) > 0) flames(p, Research.feature(p, Research.OVERPRESSURE));
-        if (t != null && s.has(SuitState.FIRING) && s.fireTicks++ % ExoConfig.of(t).primaryCooldown.get() == 0) primary(p, t, ExoConfig.of(t), s);
+        trigger(p, t, s);
         ModuleServer.tick(p, t, live); Charger.tick(p); refresh(p); NanoServer.tick(p, s, t); CaseServer.tick(p, s); Dome.tick(p, s); JervisServer.tick(p, s); Deep.tick(p, s, t, live); Hive.tick(p); ZiplineEntity.tick(p, s);
         if (p.tickCount % 40 == 0 && Suit.full(p)) Awards.give(p, t.key);
         if (s.flags != before) Net.syncState(p);

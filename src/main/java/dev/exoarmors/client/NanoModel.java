@@ -23,7 +23,7 @@ public final class NanoModel {
     private static final float[][] PIVOT = {{0, 0, 0}, {0, 0, 0}, {0, 0, 0}, {-5, 2, 0}, {5, 2, 0}, {-1.9f, 12, 0}, {1.9f, 12, 0}, {-1.9f, 12, 0}, {1.9f, 12, 0}};
 
     /** corners: 8 cantos ja girados. rank: quando se forma, de 0 (perto do peito) a 1. luck: sorteio fixo do bloco. */
-    private static final class Piece { final Vector3f[] corner = new Vector3f[8]; final Vector3f center = new Vector3f(); final Vector3f[] normal = new Vector3f[6]; float rank, luck, spread; Box box; int u, v, pw, ph, pd; }
+    private static final class Piece { final Vector3f[] corner = new Vector3f[8]; final Vector3f center = new Vector3f(); final Vector3f[] normal = new Vector3f[6]; float rank, luck, spread; Box box; int u, v, pw, ph, pd, seed; /** 0 como esta, 1 espelho do par, 2 dobrada ao meio. */ int fold; }
     private final List<Piece>[] regions; private final Skin skin; public final NanoDesign design;
 
     /** Texturas, que so mudam quando muda tamanho, material ou cor de algum bloco. */
@@ -65,8 +65,17 @@ public final class NanoModel {
     public NanoModel(NanoDesign d, Paint paint, NanoModel old) {
         design = d; regions = new List[NanoDesign.REGIONS]; for (int i = 0; i < regions.length; i++) regions[i] = new ArrayList<>(); List<Piece> all = new ArrayList<>(); int key = Objects.hash(paint.primary(), paint.secondary(), paint.light());
         for (Box b : d.boxes()) { Piece q = piece(b); regions[b.region()].add(q); all.add(q); key = key * 31 + Objects.hash(b.w(), b.h(), b.d(), b.material(), b.color()); }
-        int size = pack(all); skin = old != null && old.skin.key == key && old.skin.size == size ? old.skin : paint(all, size, key, paint); skin.users++;
+        pair(all); for (Piece q : all) key = key * 31 + q.fold; int size = pack(all); skin = old != null && old.skin.key == key && old.skin.size == size ? old.skin : paint(all, size, key, paint); skin.users++;
     }
+    /** Textura simetrica: a peca da esquerda espelha a da direita, e a do meio e o espelho dela mesma. */
+    private static void pair(List<Piece> all) {
+        for (int i = 0; i < all.size(); i++) all.get(i).seed = 1 + 6 * i;
+        for (Piece q : all) {
+            Box b = q.box; int r = b.region(); boolean limb = r > NanoDesign.WAIST, left = limb ? (r - NanoDesign.WAIST) % 2 == 0 : q.center.x > .05f; if (!limb && Math.abs(q.center.x) <= .05f && b.ry() == 0 && b.rz() == 0) { q.fold = 2; continue; } if (!left) continue; Box m = b.mirror();
+            for (Piece o : all) { Box k = o.box; if (o != q && k.region() == m.region() && k.material() == m.material() && k.color() == m.color() && near(k.x(), m.x()) && near(k.y(), m.y()) && near(k.z(), m.z()) && near(k.w(), m.w()) && near(k.h(), m.h()) && near(k.d(), m.d())) { q.fold = 1; q.seed = o.seed; break; } }
+        }
+    }
+    private static boolean near(float a, float b) { return Math.abs(a - b) < .06f; }
     private static Piece piece(Box b) {
         Piece q = new Piece(); q.box = b; float hx = b.w() / 2, hy = b.h() / 2, hz = b.d() / 2; q.center.set(b.x() + hx, b.y() + hy, b.z() + hz);
         Quaternionf r = new Quaternionf().rotationZYX(b.rz() * Mth.DEG_TO_RAD, b.ry() * Mth.DEG_TO_RAD, b.rx() * Mth.DEG_TO_RAD);
@@ -93,18 +102,19 @@ public final class NanoModel {
     private static int rgb(int color, Paint p) { return color >= NanoDesign.OWN ? color & 0xFFFFFF : color == NanoDesign.FIRST ? p.primary() : color == NanoDesign.SECOND ? p.secondary() : color == NanoDesign.GLOW ? p.light() : 0x20232A; }
     private static float noise(int x, int y, int s) { int h = x * 374761393 + y * 668265263 + s * 1274126177; h = (h ^ h >>> 13) * 1103515245; return ((h ^ h >>> 16) & 1023) / 511.5f - 1; }
     private static Skin paint(List<Piece> all, int size, int key, Paint p) {
-        NativeImage a = new NativeImage(size, size, true), g = new NativeImage(size, size, true); int seed = 1;
+        NativeImage a = new NativeImage(size, size, true), g = new NativeImage(size, size, true);
         for (Piece q : all) {
             int c = rgb(q.box.color(), p), light = q.box.color() >= NanoDesign.OWN ? c : p.light(); int[][] f = faces(q); boolean lit = q.box.material() == NanoDesign.LIGHT || q.box.color() == NanoDesign.GLOW;
-            for (int i = 0; i < 6; i++) face(a, g, f[i][0], f[i][1], f[i][2], f[i][3], i, c, light, lit, q.box.material(), seed++);
+            for (int i = 0; i < 6; i++) face(a, g, f[i][0], f[i][1], f[i][2], f[i][3], i, c, light, lit, q.box.material(), q.seed + (q.fold == 1 && (i == 2 || i == 4) || q.fold == 2 && i == 4 ? 6 - i : i), q.fold == 2 ? i == 2 ? 0 : i == 4 ? 1 : 2 : q.fold); // os lados oeste e leste trocam entre si
         }
         return new Skin(size, key, a, g);
     }
     /** Cima, baixo, oeste, norte, leste e sul: canto e tamanho na textura. */
     private static int[][] faces(Piece q) { int u = q.u, v = q.v, w = q.pw, h = q.ph, d = q.pd; return new int[][]{{u + d, v, w, d}, {u + d + w, v, w, d}, {u, v + d, d, h}, {u + d, v + d, w, h}, {u + d + w, v + d, d, h}, {u + 2 * d + w, v + d, w, h}}; }
-    private static void face(NativeImage a, NativeImage g, int x0, int y0, int w, int h, int side, int c, int light, boolean lit, int mat, int seed) {
+    private static void face(NativeImage a, NativeImage g, int x0, int y0, int w, int h, int side, int c, int light, boolean lit, int mat, int seed, int fold) {
         float shade = new float[]{16, -26, -5, 5, -5, -9}[side]; boolean wall = side > 1, big = w > 3 && h > 3; float cx = (w - 1) / 2f;
-        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
+        for (int y = 0; y < h; y++) for (int tx = 0; tx < w; tx++) {
+            int x = mat != NanoDesign.GLASS && (fold == 1 || fold == 2 && tx > cx) ? w - 1 - tx : tx; // onde o desenho le: espelhado ou dobrado ao meio
             float v = shade + (wall ? (.5f - y / (float) Math.max(1, h - 1)) * 18 : 0) + noise(x, y, seed) * 3.5f + noise(x, 7777, seed) * 2, glow = 0, mul = 1;
             if (lit) { glow = .92f; mul = .22f; v *= .2f; }
             else {
@@ -112,7 +122,7 @@ public final class NanoModel {
                 boolean in = x > 1 && x < w - 2 && y > 1 && y < h - 2;
                 switch (mat) {
                     case NanoDesign.PANEL -> { if (big && (x == 2 || x == w - 3) && (y == 2 || y == h - 3)) v -= 44; if (wall && h > 8) { int s = Math.round(h * .62f); if (y == s) v -= 40; else if (y == s + 1) v += 15; } if (w > 14 && h > 14 && (y == 3 || y == h - 4) && x > 2 && x < w - 3) v -= 14; }
-                    case NanoDesign.HEX -> { if (hex(x, y) > 3.9f) v -= 30; else if (hex(x, y) > 3.2f) v += 8; }
+                    case NanoDesign.HEX -> { float e = hex(x - cx + 4.5f, y); if (e > 3.9f) v -= 30; else if (e > 3.2f) v += 8; }
                     case NanoDesign.VENTS -> { if (in && (y & 3) < 2) { mul = .28f; } }
                     case NanoDesign.FIBER -> { v += ((x + y) % 4 == 0 ? -13 : (x - y & 3) == 0 ? 7 : 0); }
                     case NanoDesign.GLASS -> { mul = .3f; float s = x + y * 1.4f; if (s > w * .62f && s < w * .78f) v += 34; if (wall && y == h - 3 && x > 0 && x < w - 1) glow = .85f; }
@@ -121,12 +131,12 @@ public final class NanoModel {
                 }
             }
             int r = part(c >> 16, v, mul), gr = part(c >> 8, v, mul), b = part(c, v, mul); if (glow > 0 && !lit) { r = (light >> 16 & 255) / 5; gr = (light >> 8 & 255) / 5; b = (light & 255) / 5; }
-            a.setPixelRGBA(x0 + x, y0 + y, 0xFF000000 | b << 16 | gr << 8 | r);
-            if (glow > 0) { int l = lit ? c : light; g.setPixelRGBA(x0 + x, y0 + y, 0xFF000000 | (int) ((l & 255) * glow) << 16 | (int) ((l >> 8 & 255) * glow) << 8 | (int) ((l >> 16 & 255) * glow)); }
+            a.setPixelRGBA(x0 + tx, y0 + y, 0xFF000000 | b << 16 | gr << 8 | r);
+            if (glow > 0) { int l = lit ? c : light; g.setPixelRGBA(x0 + tx, y0 + y, 0xFF000000 | (int) ((l & 255) * glow) << 16 | (int) ((l >> 8 & 255) * glow) << 8 | (int) ((l >> 16 & 255) * glow)); }
         }
     }
     private static int part(int c, float v, float mul) { return Mth.clamp(Math.round(((c & 255) + v) * mul), 0, 255); }
-    private static float hex(int x, int y) { float s = 9, k = (Math.floorDiv(y * 10, 78) & 1) * s / 2, qx = Mth.positiveModulo(x + k, s) - s / 2, qy = Mth.positiveModulo((float) y, 7.8f) - 3.9f; return Math.max(Math.abs(qx), Math.abs(qx) * .5f + Math.abs(qy) * .87f); }
+    private static float hex(float x, int y) { float s = 9, k = (Math.floorDiv(y * 10, 78) & 1) * s / 2, qx = Mth.positiveModulo(x + k, s) - s / 2, qy = Mth.positiveModulo((float) y, 7.8f) - 3.9f; return Math.max(Math.abs(qx), Math.abs(qx) * .5f + Math.abs(qy) * .87f); }
 
     // ------------------------------------------------------------------ desenho
     /** Estado do corpo no quadro: montagem (0-1), voo, combate, falhas no casco e camuflagem. */

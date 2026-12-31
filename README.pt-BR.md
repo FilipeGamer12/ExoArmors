@@ -23,7 +23,7 @@ Da MK2 em diante, as armaduras são montadas numa **Fábrica Exo** ligada à ban
 
 ![MK2 Ranger e MK3 Enxame](docs/ranger-enxame.jpg)
 
-Tudo começa na **Bancada Exo**, que ocupa 2 blocos: junte dados, pesquise e monte as peças. Cada aba tem busca. O botão **?** da bancada abre o guia completo dentro do jogo.
+Tudo começa na **Bancada Exo**, que ocupa 2 blocos: junte dados, pesquise e monte as peças. Cada aba tem busca, a janela cresce com a tela, a árvore de pesquisa tem zoom e o estoque mostra as armaduras guardadas nas docas. Quando um item tem mais de uma receita, inclusive as de bancada de trabalho de outros mods, você escolhe qual a bancada usa. O botão **?** da bancada abre o guia completo dentro do jogo.
 
 ![Bancada Exo](docs/bancada.jpg)
 
@@ -39,6 +39,7 @@ Tudo começa na **Bancada Exo**, que ocupa 2 blocos: junte dados, pesquise e mon
 - Fábrica Exo: com energia própria, os braços montam a peça ao vivo e, se você quiser, a entregam direto na doca
 - Servidor do Jervis: funções compradas uma a uma e um painel da rede inteira
 - Range Booster: até três no servidor, para o Jervis alcançar o Overworld, o Nether e, por fim, todas as dimensões, inclusive de mods
+- Geradores do MK1 ao MK4: caldeira a vapor, turbina de íons, núcleo de plasma e núcleo nano. Queimam combustível de fornalha, só quando há espaço para a energia, e os Kits de Melhoria levam o que já está colocado ao nível seguinte
 - Cabo Exo: abastece sozinho qualquer máquina encostada, de qualquer mod, e reparte a energia por igual; 100 kFE/t por ligação, uma reserva dividida pela rede inteira, cada lado ajustável com a Chave Exo, com janela que mostra a energia passando e fachadas que copiam qualquer bloco
 - Docas com nome e armadura favorita; uma tecla própria para cada habilidade
 - Comunicador: o Jervis sem armadura, na cabeça ou no Curios, vinculado ao seu servidor

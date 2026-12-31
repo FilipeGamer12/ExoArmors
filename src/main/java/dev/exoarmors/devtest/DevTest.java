@@ -61,12 +61,12 @@ public final class DevTest {
     static void store(ServerPlayer p, BlockPos b, SuitType s, int n) { int i = 0; for (ArmorItem.Type a : new ArmorItem.Type[]{ArmorItem.Type.HELMET, ArmorItem.Type.CHESTPLATE, ArmorItem.Type.LEGGINGS, ArmorItem.Type.BOOTS}) dock(p, b).items.setStackInSlot(i++, full(s, a)); }
     static BenchBlockEntity bench(ServerPlayer p) { return (BenchBlockEntity) p.serverLevel().getBlockEntity(BENCH); }
 
-    static { if (PART.equals("21")) DevNext.legacy(); else all(); }
+    static { BenchScreen.small = ON && !List.of("205", "206", "207", "210", "211", "212", "213").contains(PART); if (PART.equals("21")) DevNext.legacy(); else if (PART.equals("198")) DevGen.old(); else if (List.of("210", "211", "212", "213").contains(PART)) DevShow.run(); else all(); }
     private static void all() {
         if (PART.length() < 2 || PART.compareTo("60") < 0) at(1, () -> { ExoConfig.NEED_STATION.set(false); ExoConfig.JERVIS_SERVER.set(false); ExoConfig.MK4_SERVER.set(false); }); // provas de antes da 1.2
         server(60, p -> {
             var rm = p.server.getRecipeManager();
-            check("montagens carregadas: " + rm.getAllRecipesFor(Reg.ASSEMBLY.get()).size(), rm.getAllRecipesFor(Reg.ASSEMBLY.get()).stream().filter(h -> h.id().getNamespace().equals("exoarmors")).count() == 77 + (ModList.get().isLoaded("ad_astra") ? 1 : 0) + (ModList.get().isLoaded("avaritia") ? 1 : 0));
+            check("montagens carregadas: " + rm.getAllRecipesFor(Reg.ASSEMBLY.get()).size(), rm.getAllRecipesFor(Reg.ASSEMBLY.get()).stream().filter(h -> h.id().getNamespace().equals("exoarmors")).count() == 80 + (ModList.get().isLoaded("ad_astra") ? 1 : 0) + (ModList.get().isLoaded("avaritia") ? 1 : 0));
             check("pesquisas", p.registryAccess().registryOrThrow(ResearchNode.KEY).keySet().stream().filter(k -> k.getNamespace().equals("exoarmors")).count() == (ModList.get().isLoaded("avaritia") ? 29 : 28));
             for (String[] m : new String[][]{{"create", "create_plate"}, {"create", "create_servo"}, {"ae2", "ae2_circuit"}, {"ae2", "ae2_nano_link"}, {"refinedstorage", "rs_circuit"}, {"mekanism", "mek_circuit"}, {"mekanism", "mek_scale"}, {"mekanism", "mek_cell"}})
                 check("receita " + m[1] + " (" + (ModList.get().isLoaded(m[0]) ? "mod presente" : "mod ausente") + ")", rm.byKey(ExoArmors.id("compat/" + m[1])).isPresent() == ModList.get().isLoaded(m[0]));
@@ -349,7 +349,7 @@ public final class DevTest {
         if (PART.equals("34")) DevNew.ponder(6, 7);
         if (PART.equals("35")) DevNew.ponder(7, 8);
         if (PART.equals("90")) DevCase.scene(); if (PART.equals("94")) DevCase.docks(); if (PART.equals("96")) DevCase.reach(); if (PART.equals("105")) DevCase.recipes(); if (PART.equals("103") || PART.equals("104")) DevCase.stands(); if (PART.equals("102")) DevCase.size(); if (PART.equals("101")) DevCase.route(); if (PART.equals("100")) DevCase.hollow(); if (PART.equals("99")) DevCase.under(); if (PART.equals("98")) DevCase.screens(); if (PART.equals("97") || PART.equals("92")) DevCase.eyes(); if (PART.equals("91") || PART.equals("95")) { DevCase.recipe(); DevCase.rules(PART.equals("91")); } if (PART.equals("93")) DevNew.ponder(12, 13);
-        if (PART.equals("190")) DevCable.weight(); if (PART.equals("191")) DevCable.rules(); if (PART.equals("192")) DevCable.mekanism();
+        if (PART.equals("190")) DevCable.weight(); if (PART.equals("191")) DevCable.rules(); if (PART.equals("192")) DevCable.mekanism(); if (PART.equals("193")) DevGen.shots(); if (PART.equals("194")) DevGen.rules(); if (PART.equals("195") || PART.equals("197")) DevGen.looks(); if (PART.equals("196")) DevGen.tiers(); if (PART.equals("199")) DevGen.cables(); if (PART.equals("202")) DevPerf.fab(); if (PART.equals("205")) DevVar.screens(); if (PART.equals("206")) DevVar.recipes(); if (PART.equals("207")) DevVar.storage(); if (PART.equals("208")) DevGen.fronts(); if (PART.equals("203") || PART.equals("204")) DevSeam.run(); if (PART.equals("200") || PART.equals("201")) DevGen.gallery();
         if (PART.equals("170") || PART.equals("177")) DevSpecial.mole(); if (PART.equals("176")) DevSpecial.zip(); if (PART.equals("171") || PART.equals("174")) DevSpecial.deep(); if (PART.equals("178") || PART.equals("179")) DevSpecial.deep2(); if (PART.equals("172") || PART.equals("175")) DevSpecial.hive(); if (PART.equals("173")) DevSpecial.looks();
         if (PART.equals("160")) DevField.run(); if (PART.equals("161")) DevField.metals();
         if (PART.equals("110")) DevPack.balance(); if (PART.equals("140")) DevPack.pack(); if (PART.equals("141")) DevPack.file(); if (List.of("150", "151", "152", "153").contains(PART)) DevLang.screens(); if (PART.equals("111")) DevPack.screens(); if (PART.equals("120")) DevShip.explore(); if (PART.equals("121") || PART.equals("123")) DevShip.aboard(PART.equals("123")); if (PART.equals("125")) DevShip.tremor(); if (PART.equals("126")) DevShip.scenes(); if (PART.equals("129")) DevShip.assembler(); if (PART.equals("130")) DevShip.carried(); if (PART.equals("131")) DevShip.reopen(); if (PART.equals("132") || PART.equals("133")) DevShip.shade(); if (PART.equals("127") || PART.equals("128")) DevShip.steer(PART.equals("128")); if (PART.equals("122") || PART.equals("124")) DevShip.moving(PART.equals("124")); if (List.of("116", "117", "118").contains(PART)) DevPack.combat(); if (List.of("112", "113", "114", "115").contains(PART)) DevNext.recipes(); if (PART.equals("114") || PART.equals("115")) DevPack.emi();
@@ -362,12 +362,13 @@ public final class DevTest {
     @SubscribeEvent static void tick(ClientTickEvent.Post e) {
         if (!ON) return;
         if (!creating && mc.screen instanceof TitleScreen) {
-            creating = true; if (PART.equals("21")) { mc.createWorldOpenFlows().openWorld("velho", () -> ExoArmors.LOG.info("[DEVTEST] FAIL mundo antigo nao abriu")); return; }
+            creating = true; if (PART.equals("21") || PART.equals("198")) { mc.createWorldOpenFlows().openWorld("velho", () -> ExoArmors.LOG.info("[DEVTEST] FAIL mundo antigo nao abriu")); return; }
             mc.createWorldOpenFlows().createFreshLevel("devtest_" + System.currentTimeMillis(), new LevelSettings("devtest", GameType.SURVIVAL, false, Difficulty.NORMAL, true, new GameRules(), WorldDataConfiguration.DEFAULT), new WorldOptions(1, false, false),
                     r -> r.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.screen);
             return;
         }
         if (mc.player == null || mc.getSingleplayerServer() == null || t < 0 && mc.screen != null) return;
+        if (STEPS.isEmpty()) { mc.getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE); return; } // a demonstracao tem o proprio relogio
         Runnable r = STEPS.get(++t); if (!STEPS.isEmpty() && t > STEPS.lastKey() + 30) { mc.stop(); return; } // acabou: fecha em vez de esperar o limite
         mc.options.pauseOnLostFocus = false; mc.getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE);
         if (r != null) try { r.run(); } catch (Throwable x) { ExoArmors.LOG.error("[DEVTEST] FAIL excecao cliente", x); }

@@ -4,6 +4,7 @@ import numpy as np
 from PIL import Image
 
 S = 4  # pixels de textura por unidade de modelo
+EVEN = ('mk2', 'mk25', 'mk26', 'mk3', 'mk36')  # modelos de textura simetrica; os a vapor sao remendados de proposito
 
 class Mat:
     def __init__(self, rgb, noise=6, bevel=26, rough=0, glow=None, panels=0, zone=0, scales=None):
@@ -83,9 +84,9 @@ class Model:
     def paint(self):
         N = self.size*S; rng = random.Random(self.name)
         base = np.zeros((N, N, 4), np.float32); glow = np.zeros((N, N, 4), np.float32); zones = np.zeros((N, N), int)
-        nrng = np.random.default_rng(7)
+        nrng = np.random.default_rng(7); twins = {}; tiles = {}
         for p in self.parts.values():
-            for c in p.cubes:
+            for i, c in enumerate(p.cubes):
                 u, v = c['uv']; w, h, d = c['s']
                 rects = dict(top=(u+d, v, w, d), bottom=(u+d+w, v, w, d), west=(u, v+d, d, h),
                              north=(u+d, v+d, w, h), east=(u+d+w, v+d, d, h), south=(u+d+w+d, v+d, w, h))
@@ -93,8 +94,11 @@ class Model:
                     x0, y0 = int(math.floor(fx*S)), int(math.floor(fy*S))
                     x1, y1 = max(x0+1, int(math.ceil((fx+fw)*S))), max(y0+1, int(math.ceil((fy+fh)*S)))
                     self.z = np.full((y1-y0, x1-x0), self.mats[c['mat']].zone)
+                    self.mid = (fx+fw/2)*S-x0; left = p.name.startswith('left'); k = (p.name.replace('left', 'right', 1) if left else p.name, i, {'west': 'east', 'east': 'west'}.get(face, face) if left else face); own = x1-x0 > 14 and y1-y0 > 14; self.inner = twins.setdefault(k, own) and x1-x0 > 9 and y1-y0 > 9 if self.name in EVEN else own # o lado esquerdo repete a escolha do direito
                     tile, gl = self.face(self.mats[c['mat']], x1-x0, y1-y0, face, c['faces'].get(face), rng, nrng)
-                    base[y0:y1, x0:x1] = tile; glow[y0:y1, x0:x1] = gl; zones[y0:y1, x0:x1] = self.z
+                    tiles[p.name, i, face] = [tile, gl, self.z, self.mid, x0, y0]
+        if self.name in EVEN: self.even(tiles)
+        for tile, gl, z, _, x0, y0 in tiles.values(): h, w = z.shape; base[y0:y0+h, x0:x0+w] = tile; glow[y0:y0+h, x0:x0+w] = gl; zones[y0:y0+h, x0:x0+w] = z
         self.layers = {}
         if self.tints:
             for k in (1, 2): # camada em tons de cinza: pixel / cor padrao, para multiplicar pela cor escolhida
@@ -119,6 +123,41 @@ class Model:
         self.img = Image.fromarray(np.clip(base, 0, 255).astype(np.uint8), 'RGBA')
         self.glow = Image.fromarray(np.clip(glow, 0, 255).astype(np.uint8), 'RGBA')
 
+    def even(self, tiles):
+        """Simetria: o lado esquerdo vira o espelho do direito, e as pecas do meio, o espelho delas mesmas. Fica de fora o que so existe de um lado e os desenhos com sentido (listras, reflexo, mostrador)."""
+        SWAP = {'west': 'east', 'east': 'west'}; names = lambda c, f: [d if isinstance(d, str) else d[0] for d in ([c['faces'].get(f)] if isinstance(c['faces'].get(f), (str, tuple)) else c['faces'].get(f) or [])]
+        def copy(to, src, only=None): # cada pixel de to busca em src o que fica a mesma distancia do meio visivel, do outro lado
+            t, s = tiles[to], tiles[src]; (h, w), (sh, sw) = t[2].shape, s[2].shape; xs = np.arange(w); ys = np.arange(h); ys = np.where(ys < h/2, np.minimum(ys, sh-1), np.maximum(ys+sh-h, 0)); at = np.clip(np.round(s[3]+t[3]-1-xs).astype(int), 0, sw-1)
+            pick = xs >= 0 if only is None else (xs+.5-t[3])*only > .01; new = [a[ys][:, at] for a in s[:3]]
+            for k in range(3): v = t[k].copy(); v[:, pick] = new[k][:, pick]; t[k] = v
+        def alike(a, b): return a['mat'] == b['mat'] and abs(a['o'][0]+b['o'][0]+b['s'][0]) < .1 and all(abs(a['o'][k]-b['o'][k]) < .1 for k in (1, 2)) and all(abs(a['s'][k]-b['s'][k]) < .1 for k in range(3))
+        def side(p):
+            while p:
+                if p.name.startswith(('right', 'left')): return p.name[0]
+                p = self.parts.get(p.parent)
+        def axis(p): # a parte esta no eixo do corpo?
+            while p:
+                if p.pivot[0] or p.rot[1] or p.rot[2]: return False
+                p = self.parts.get(p.parent)
+            return True
+        FACES = ('top', 'bottom', 'west', 'east', 'north', 'south'); done = set()
+        for p in self.parts.values():
+            q = self.parts.get(p.name.replace('left', 'right', 1)) if p.name.startswith('left') else None if side(p) else p
+            if q is None or q is p and not axis(p): continue
+            for i, c in enumerate(p.cubes):
+                j = next((j for j, d in enumerate(q.cubes) if alike(c, d) and (q is not p or j <= i)), None)
+                if j is None: continue
+                d = q.cubes[j]
+                for f in FACES:
+                    g = SWAP.get(f, f)
+                    if (c['faces'].get(f) or None) != (d['faces'].get(g) or None) or {'hazard', 'glass', 'gauge'} & set(names(c, f)): continue
+                    if q is p and j == i: # peca do meio
+                        if f == 'east': copy((p.name, i, f), (p.name, i, 'west'))
+                        elif f != 'west':
+                            copy((p.name, i, f), (p.name, i, f), 1); t = tiles[p.name, i, f]
+                            for e in c['faces'].get(f) if isinstance(c['faces'].get(f), list) else [c['faces'].get(f)]:
+                                if e and e[0] == 'mark': self.z = t[2]; h, w = t[2].shape; yy, xx = np.mgrid[0:h, 0:w]; self.d_mark(t[0], t[1], w, h, xx, yy, *e[1:]) # a marca e de um lado so, de proposito
+                    else: copy((p.name, i, f), (q.name, j, g))
     def scale(self, k=3):
         """Refaz em k vezes a resolucao os materiais de escamas; o resto da folha so e ampliado, sem mudar um pixel."""
         up = lambda i: i.resize((i.width*k, i.height*k), Image.NEAREST); base = self.img; self.img, self.glow = up(base), up(self.glow); self.layers = {n: up(i) if n in ('base', 'c') else i for n, i in self.layers.items()} # as camadas de cor nao tem escamas
@@ -161,7 +200,7 @@ class Model:
                     t[py, px:-1, :3] -= d; t[min(py+1, h-1), px:-1, :3] += b*.5; t[1:py, px, :3] -= d
                 for bx, by in ((2, 2), (w-3, h-3)): t[by, bx, :3] -= d*1.3
                 for _ in range(m.panels): ex = rng.randint(1, w-2); t[0, ex, :3] += b*1.4; t[-1, rng.randint(1, w-2), :3] += b
-            elif w > 14 and h > 14:   # linha de painel interna
+            elif self.inner if hasattr(self, 'inner') else w > 14 and h > 14:   # linha de painel interna
                 t[3, 3:-3, :3] -= b*.8; t[-4, 3:-3, :3] -= b*.8; t[3:-3, 3, :3] -= b*.8; t[3:-3, -4, :3] -= b*.8
                 t[4, 4:-4, :3] += b*.35
         for dname in ([deco] if isinstance(deco, (str, tuple)) else deco or []):
@@ -170,6 +209,8 @@ class Model:
         return t, g
 
     # ---------- decoracoes ----------
+    def balanced(self): return getattr(self, 'name', '') in EVEN
+    def axis(self, w): return self.mid-.5 if self.balanced() else (w-1)/2 # a coluna do meio do que aparece
     def _put(self, t, mask, rgb, a=1.0):
         if tuple(rgb) in self.second: self.z[mask] = 2
         elif a > .85 and max(rgb)-min(rgb) > 60: self.z[mask] = 0 # detalhe colorido fixo
@@ -191,6 +232,8 @@ class Model:
         for cx in (2, w-3):
             for cy in (2, h-3): self._put(t, (xx == cx) & (yy == cy), (24, 26, 32), .75); self._put(t, (xx == cx+1) & (yy == cy+1), (240, 244, 250), .35)
     def d_seam(self, t, g, w, h, xx, yy, pos=.5, vertical=False):
+        if vertical and pos == .5 and self.balanced(): # no meio do que aparece da face: um ou dois pixels, o que ficar mais centrado, e sem brilho de um lado so
+            c = getattr(self, 'mid', w/2); one, two = math.floor(c), round(c); a = (xx == one) if abs(one+.5-c) <= abs(two-c) else (xx == two-1) | (xx == two); self._put(t, a, (18, 20, 26), .6); return
         a = (xx == int(w*pos)) if vertical else (yy == int(h*pos)); b = (xx == int(w*pos)+1) if vertical else (yy == int(h*pos)+1)
         self._put(t, a, (18, 20, 26), .6); self._put(t, b, (255, 255, 255), .16)
     def d_mark(self, t, g, w, h, xx, yy, rgb, x=.7, y=.75):
@@ -220,18 +263,18 @@ class Model:
     def d_line(self, t, g, w, h, xx, yy, rgb, pos=.5, th=2):
         self._glow(t, g, (np.abs(yy-h*pos) < th/2) & (xx > 1) & (xx < w-2), rgb)
     def d_vline(self, t, g, w, h, xx, yy, rgb, pos=.5, th=2):
-        self._glow(t, g, (np.abs(xx-w*pos) < th/2) & (yy > 1) & (yy < h-2), rgb)
+        self._glow(t, g, (np.abs(xx-(self.axis(w) if pos == .5 and self.balanced() else w*pos)) < th/2+.01*self.balanced()) & (yy > 1) & (yy < h-2), rgb)
     def d_stripe(self, t, g, w, h, xx, yy, rgb, pos=.3, th=4):
         self._put(t, np.abs(yy-h*pos) < th/2, rgb, .92)
     def d_chevron(self, t, g, w, h, xx, yy, rgb, th=3):
-        q = np.abs(yy-(h*.3+np.abs(xx-(w-1)/2)*-.7+h*.35)); self._glow(t, g, (q < th/2) & (xx > 1) & (xx < w-2), rgb)
+        q = np.abs(yy-(h*.3+np.abs(xx-self.axis(w))*-.7+h*.35)); self._glow(t, g, (q < th/2) & (xx > 1) & (xx < w-2), rgb)
     def d_edge(self, t, g, w, h, xx, yy, rgb, th=2):
         self._put(t, (yy >= h-th) | (xx < th) | (xx >= w-th), rgb, .85)
     def d_hex(self, t, g, w, h, xx, yy, rgb, a=.5):
         s = 9.0; qx = np.mod(xx+(np.floor(yy/7.8) % 2)*s/2, s)-s/2; qy = np.mod(yy, 7.8)-3.9
         q = np.maximum(np.abs(qx), np.abs(qx)*.5+np.abs(qy)*.87); self._put(t, q > 3.9, rgb, a)
     def d_ygrid(self, t, g, w, h, xx, yy, rgb):
-        cx = (w-1)/2; a = (np.abs(xx-cx) < 1.6) & (yy > h*.45) & (yy < h*.95)
+        cx = self.axis(w); a = (np.abs(xx-cx) < 1.6) & (yy > h*.45) & (yy < h*.95)
         b = (np.abs((h*.45-yy)-np.abs(xx-cx)*.75) < 1.7) & (yy > h*.04)
         self._glow(t, g, a | b, rgb)
 

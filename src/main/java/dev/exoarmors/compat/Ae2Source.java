@@ -27,12 +27,15 @@ record Ae2Source(MEStorage storage, appeng.api.networking.IGrid grid, Player pla
         return new appeng.api.networking.crafting.ICraftingSimulationRequester() { public IActionSource getActionSource() { return who; } public appeng.api.networking.IGridNode getGridNode() { return g.getPivot(); } };
     }
     @Override public void craftable(java.util.Set<Item> among, java.util.Set<Item> into) { if (grid != null) for (Item i : among) if (grid.getCraftingService().isCraftable(AEItemKey.of(i))) into.add(i); }
+    /** Todas as CPUs de fabricacao trabalhando: o pedido espera uma vaga em vez de falhar. */
+    private boolean busy() { var c = grid.getCraftingService().getCpus(); return !c.isEmpty() && c.stream().allMatch(appeng.api.networking.crafting.ICraftingCPU::isBusy); }
     @Override public java.util.function.Supplier<Boolean> request(ServerLevel l, Item it, int n) {
         if (grid == null || !grid.getCraftingService().isCraftable(AEItemKey.of(it))) return null;
-        IActionSource who = IActionSource.ofPlayer(player); var plan = grid.getCraftingService().beginCraftingCalculation(l, asker(grid, who), AEItemKey.of(it), n, appeng.api.networking.crafting.CalculationStrategy.REPORT_MISSING_ITEMS); Boolean[] done = {null};
+        IActionSource who = IActionSource.ofPlayer(player); java.util.function.Supplier<java.util.concurrent.Future<appeng.api.networking.crafting.ICraftingPlan>> sum = () -> grid.getCraftingService().beginCraftingCalculation(l, asker(grid, who), AEItemKey.of(it), n, appeng.api.networking.crafting.CalculationStrategy.REPORT_MISSING_ITEMS);
+        Boolean[] done = {null}; var plan = new Object() { java.util.concurrent.Future<appeng.api.networking.crafting.ICraftingPlan> now = sum.get(); };
         return () -> {
-            if (done[0] != null || !plan.isDone()) return done[0];
-            try { var p = plan.get(); done[0] = !p.simulation() && grid.getCraftingService().submitJob(p, null, null, false, who).successful(); } catch (InterruptedException | java.util.concurrent.ExecutionException x) { done[0] = false; }
+            if (done[0] != null || plan.now != null && !plan.now.isDone()) return done[0]; if (plan.now == null) { if (!busy()) plan.now = sum.get(); return null; }
+            try { var p = plan.now.get(); boolean ok = !p.simulation() && grid.getCraftingService().submitJob(p, null, null, false, who).successful(); if (!ok && !p.simulation() && busy()) { plan.now = null; return null; } done[0] = ok; } catch (InterruptedException | java.util.concurrent.ExecutionException x) { done[0] = false; }
             return done[0];
         };
     }

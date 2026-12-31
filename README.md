@@ -23,7 +23,7 @@ From the MK2 onward, suits are built in an **Exo Factory** connected to the benc
 
 ![MK2 Ranger and MK3 Swarm](docs/ranger-enxame.jpg)
 
-It all starts at the **Exo Bench**, which takes up 2 blocks: gather data, research, and build the pieces. Every tab has a search box. The **?** button on the bench opens the full guide inside the game.
+It all starts at the **Exo Bench**, which takes up 2 blocks: gather data, research, and build the pieces. Every tab has a search box, the window grows with your screen, the research tree zooms, and the storage tab shows the suits kept in your docks. When an item has more than one recipe, including crafting recipes from other mods, you pick which one the bench uses. The **?** button on the bench opens the full guide inside the game.
 
 ![Exo Bench](docs/bancada.jpg)
 
@@ -39,6 +39,7 @@ It all starts at the **Exo Bench**, which takes up 2 blocks: gather data, resear
 - Exo Factory: running on its own power, its arms build each piece in front of you and, if you like, deliver it straight to a dock
 - Jervis Server: functions bought one by one, and a panel of the whole network
 - Range Booster: up to three per server, so Jervis reaches the Overworld, then the Nether, and finally every dimension, including modded ones
+- Generators from MK1 to MK4: a steam boiler, an ion turbine, a plasma core and a nano core. They burn furnace fuel, only when there is room for the power, and Upgrade Kits bring a placed one to the next tier
 - Exo Cable: powers any machine it touches by itself, from any mod, and splits the power evenly; 100 kFE/t per connection, one reserve shared by the whole network, each side set with the Exo Wrench, with a window that shows power flowing through, and facades that copy any full block
 - Docks with a name and a favorite suit; a key of its own for each ability
 - Communicator: Jervis without a suit, on your head or in Curios, linked to your server

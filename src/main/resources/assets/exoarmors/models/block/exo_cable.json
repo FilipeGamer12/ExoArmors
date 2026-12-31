@@ -1,10 +1,9 @@
 {
  "parent": "minecraft:block/block",
- "render_type": "minecraft:cutout",
+ "render_type": "minecraft:solid",
  "textures": {
   "cable": "exoarmors:block/cable",
   "cable_core": "exoarmors:block/cable_core",
-  "cable_in": "exoarmors:block/cable_in",
   "particle": "exoarmors:block/cable_core"
  },
  "elements": [
@@ -24,8 +23,8 @@
      "uv": [
       0,
       0,
-      16,
-      16
+      11.5,
+      11.5
      ],
      "texture": "#cable_core"
     },
@@ -33,8 +32,8 @@
      "uv": [
       0,
       0,
-      16,
-      16
+      11.5,
+      11.5
      ],
      "texture": "#cable_core"
     },
@@ -42,8 +41,8 @@
      "uv": [
       0,
       0,
-      16,
-      16
+      11.5,
+      11.5
      ],
      "texture": "#cable_core"
     },
@@ -51,8 +50,8 @@
      "uv": [
       0,
       0,
-      16,
-      16
+      11.5,
+      11.5
      ],
      "texture": "#cable_core"
     },
@@ -60,8 +59,8 @@
      "uv": [
       0,
       0,
-      16,
-      16
+      11.5,
+      11.5
      ],
      "texture": "#cable_core"
     },
@@ -69,8 +68,8 @@
      "uv": [
       0,
       0,
-      16,
-      16
+      11.5,
+      11.5
      ],
      "texture": "#cable_core"
     }

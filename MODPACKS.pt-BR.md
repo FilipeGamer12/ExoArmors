@@ -90,6 +90,7 @@ ServerEvents.recipes(event => {
 - `station`: 0 monta na bancada, 1 exige uma Fábrica Exo, 2 exige uma fábrica MK2. Sem ela, peças da MK2 e da MK3 pedem uma fábrica, e as da MK4 pedem uma fábrica MK2.
 - O id da receita acompanha o do item: `exoarmors:assembly/mk2_chestplate`, `exoarmors:assembly/module_battery`, `exoarmors:assembly/suitcase`.
 - A bancada, a Doca MK1, o cabo, a chave e o gerador são receitas comuns de bancada de trabalho: `exoarmors:exo_bench`, `exoarmors:suit_rack` e assim por diante.
+- Se o seu pack criar uma receita comum de bancada de trabalho para um item que a bancada monta, ela também aparece na bancada como alternativa, sem pesquisa nem custo de energia.
 
 Sem o KubeJS, as mesmas receitas funcionam num datapack, em `data/exoarmors/recipe/assembly/<nome>.json`. O formato está no [ADDONS.pt-BR.md](ADDONS.pt-BR.md#4-receitas-e-pesquisas).
 

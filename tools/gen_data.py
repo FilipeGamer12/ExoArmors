@@ -94,12 +94,19 @@ def fire(lit):
         for x in range(8, 25, 4): d.rectangle((x, 11, x+1, 24), fill=(255, 150, 44) if lit else (56, 48, 44))
         d.rectangle((6, 5, 25, 7), fill=(178, 136, 66))
     return f
+CF, CL, CD, CR, CW = (68, 74, 85), (90, 97, 110), (34, 38, 45), (80, 87, 100), (17, 25, 28) # moldura, brilho, sombra, anilha e vidro do cabo
 def cable_tex(d):
-    """Cabo com janela: molduras nas bordas, anilhas e o vao transparente por onde se ve a energia."""
-    d.rectangle((0, 0, 31, 31), fill=(46, 50, 58)); [d.rectangle((0, y, 31, y+2), fill=(66, 72, 83)) for y in (4, 25)]; d.line((0, 8, 31, 8), fill=(28, 31, 37)); d.line((0, 23, 31, 23), fill=(82, 89, 101)); d.rectangle((0, 9, 31, 22), fill=(0, 0, 0, 0)); [(d.rectangle((x, 4, x+2, 27), fill=(74, 81, 93)), d.line((x+2, 4, x+2, 27), fill=(40, 44, 52))) for x in (3, 14, 25)]
+    """Braco do cabo, 4 pixels por unidade: 20 de largura e 20 de comprimento, da emenda (x 0) ate o miolo. Igual dos dois lados do eixo, e com meia anilha na emenda: dois bracos se completam em qualquer posicao."""
+    d.rectangle((0, 0, 31, 31), fill=CF); [d.line((0, y, 31, y), fill=c) for y, c in ((0, CL), (3, CD), (16, CD), (19, CL))]; d.rectangle((3, 4, 16, 15), fill=CW); [d.line((3, y, 16, y), fill=(9, 14, 16)) for y in (4, 15)]
+    for a, b in ((0, 1), (18, 20)): d.rectangle((a, 0, b, 19), fill=CR)
+    for x in (2, 17): d.line((x, 0, x, 19), fill=CD)
+    d.line((3, 4, 3, 15), fill=(9, 14, 16)); d.line((16, 4, 16, 15), fill=(9, 14, 16))
 def cable_duct(d): d.rectangle((0, 0, 31, 31), fill=(46, 50, 58)); [d.rectangle((0, y, 31, y+2), fill=(66, 72, 83)) for y in (0, 29)]; d.rectangle((0, 12, 31, 19), fill=(26, 30, 36)); [d.rectangle((x, 9, x+2, 22), fill=(74, 81, 93)) for x in (3, 14, 25)]
-def cable_core(d): metal((86, 91, 101))(d); d.rectangle((7, 7, 24, 24), fill=(40, 44, 52)); d.rectangle((9, 9, 22, 22), fill=(17, 26, 28))
-TEX = dict(cable=cable_tex, cable_duct=cable_duct, cable_in=lambda d: d.rectangle((0, 0, 31, 31), fill=(17, 26, 28)), cable_core=cable_core, metal_dark=metal((58, 63, 73)), metal_light=metal((150, 157, 166)), metal_vent=metal((72, 78, 90), True), brass=metal((170, 130, 66)), copper=metal((164, 94, 62)), iron=metal((92, 88, 84)), screen=screen, desk=desk, pad=pad, fire_off=fire(False), fire_on=fire(True))
+def cable_core(d):
+    """Miolo: 23 pixels de lado, com a janela no mesmo lugar da dos bracos."""
+    d.rectangle((0, 0, 31, 31), fill=CR); d.rectangle((0, 0, 22, 22), outline=CL); d.rectangle((1, 1, 21, 21), outline=CF); d.rectangle((4, 4, 18, 18), outline=CD); d.rectangle((5, 5, 17, 17), fill=CW, outline=(9, 14, 16))
+    [d.point(q, fill=(40, 44, 52)) for q in ((2, 2), (20, 2), (2, 20), (20, 20))]
+TEX = dict(cable=cable_tex, cable_duct=cable_duct, cable_core=cable_core, metal_dark=metal((58, 63, 73)), metal_light=metal((150, 157, 166)), metal_vent=metal((72, 78, 90), True), brass=metal((170, 130, 66)), copper=metal((164, 94, 62)), iron=metal((92, 88, 84)), screen=screen, desk=desk, pad=pad)
 
 def cube(f, t, tex, emit=0, rot=None, **over):
     def uv(face):
@@ -156,9 +163,7 @@ def half(els, side):
     return out
 BT = T('metal_dark', 'metal_light', 'metal_vent', 'screen', 'desk', 'brass', 'copper', 'pad')
 MODELS['exo_bench'] = dict(textures=BT, elements=half(BENCH, 0)); MODELS['exo_bench_side'] = dict(textures=BT, elements=half(BENCH, 1))
-for lit in ('', '_on'):
-    MODELS['steam_generator'+lit] = dict(textures=T('iron', 'brass', 'copper', 'metal_vent', p='iron') | {'fire': X+'block/fire'+(lit or '_off')}, elements=[
-        cube([1, 0, 1], [15, 2, 15], 'iron'), cube([2, 2, 1], [14, 11, 15], 'iron', 0, north='fire'), cube([1, 4, 5], [15, 9, 13], 'copper'), cube([1, 11, 0], [15, 12.5, 15.5], 'brass'), cube([4, 12.5, 8], [8, 15, 12], 'iron'), cube([3.5, 15, 7.5], [8.5, 16, 12.5], 'brass'), cube([10, 12.5, 4], [12, 14.5, 6], 'copper')])
+# o Gerador a Vapor e feito por tools/generator.py
 
 def coplanar(name, els):
     """Recusa modelos com faces no mesmo plano (z-fighting)."""
@@ -217,14 +222,13 @@ ASM = [ # resultado, qtd, pesquisa, energia, ticks, ingredientes
 ]
 def shaped(pat, key, res, n=1): return {'type': 'minecraft:crafting_shaped', 'pattern': pat, 'key': {k: ({'tag': v[1:]} if v[0] == '#' else {'item': v}) for k, v in key.items()}, 'result': {'id': res, 'count': n}}
 def cable():
-    a, b = 5.5, 10.5; core = cube([a-.4]*3, [b+.4]*3, 'cable_core'); core['faces'] = {k: {'uv': [0, 0, 16, 16], 'texture': '#cable_core'} for k in core['faces']}
-    arm = cube([a, a, 0], [b, b, a-.4], 'cable'); arm['faces'] = {k: {'uv': [0, 5.5, 5, 10.5] if k in ('north', 'south') else [0, 2, 5.4, 14], 'texture': '#cable', **({'rotation': 90} if k in ('up', 'down') else {})} for k in arm['faces'] if k not in ('north', 'south')} # sem tampas: na emenda de dois cabos elas atravessavam a janela
-    
-    def ins(z0, z1, ends): # o fundo escuro, rente a janela para nao deixar fresta; so tem as pontas que alguem ve
-        q = cube([5.66, 5.66, z0], [10.34, 10.34, z1], 'cable_in'); q['faces'] = {k: v for k, v in q['faces'].items() if k not in ('north', 'south') or k in ends}; return q
-    lid = lambda e: {**e, 'faces': {**e['faces'], ('north' if e['from'][2] == 0 else 'south'): {'uv': [0, 0, 16, 16], 'texture': '#cable_core'}}}
-    TX = T('cable', 'cable_core', 'cable_in', p='cable_core'); w(A/'models/block/exo_cable.json', {'parent': 'minecraft:block/block', 'render_type': 'minecraft:cutout', 'textures': TX, 'elements': [core]}); w(A/'models/block/exo_cable_arm.json', {'render_type': 'minecraft:cutout', 'textures': TX, 'elements': [arm, ins(0, a-.4, ('north',))]})
-    back = {**arm, 'from': [a, a, b+.4], 'to': [b, b, 16]}; w(A/'models/item/exo_cable.json', {'parent': 'minecraft:block/block', 'textures': TX, 'render_type': 'minecraft:cutout', 'elements': [core, lid(arm), lid(back), ins(0, a-.4, ()), ins(b+.4, 16, ())], **DISP})
+    a, b = 5.5, 10.5; core = cube([a-.4]*3, [b+.4]*3, 'cable_core'); core['faces'] = {k: {'uv': [0, 0, 11.5, 11.5], 'texture': '#cable_core'} for k in core['faces']}
+    L = a-.4; side = {'east': ([L*2, 0, 0, 10], 0), 'west': ([0, 0, L*2, 10], 0), 'up': ([0, 0, L*2, 10], 90), 'down': ([L*2, 0, 0, 10], 90)} # u corre da emenda para o miolo em todas as faces
+    arm = {'from': [a, a, 0], 'to': [b, b, L], 'faces': {k: {'uv': u, 'texture': '#cable', **({'rotation': r} if r else {})} for k, (u, r) in side.items()}} # sem tampas: na emenda ninguem as ve
+    lid = lambda e, k: {**e, 'faces': {**e['faces'], k: {'uv': [0, 0, 11.5, 11.5], 'texture': '#cable_core'}}}
+    TX = T('cable', 'cable_core', p='cable_core'); w(A/'models/block/exo_cable.json', {'parent': 'minecraft:block/block', 'render_type': 'minecraft:solid', 'textures': TX, 'elements': [core]}); w(A/'models/block/exo_cable_arm.json', {'render_type': 'minecraft:solid', 'textures': TX, 'elements': [arm]})
+    flip = {'east': ([0, 0, L*2, 10], 0), 'west': ([L*2, 0, 0, 10], 0), 'up': ([L*2, 0, 0, 10], 90), 'down': ([0, 0, L*2, 10], 90)}; back = {'from': [a, a, b+.4], 'to': [b, b, 16], 'faces': {k: {'uv': u, 'texture': '#cable', **({'rotation': r} if r else {})} for k, (u, r) in flip.items()}}
+    w(A/'models/item/exo_cable.json', {'parent': 'minecraft:block/block', 'textures': TX, 'render_type': 'minecraft:solid', 'elements': [core, lid(arm, 'north'), lid(back, 'south')], **DISP})
     turn = dict(north={}, east={'y': 90}, south={'y': 180}, west={'y': 270}, up={'x': 270}, down={'x': 90})
     w(A/'blockstates/exo_cable.json', {'multipart': [{'apply': {'model': X+'block/exo_cable'}}]+[{'when': {k: 'true'}, 'apply': {'model': X+'block/exo_cable_arm', **v}} for k, v in turn.items()]})
     w(D/'exoarmors/loot_table/blocks/exo_cable.json', {'type': 'minecraft:block', 'pools': [{'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': X+'exo_cable'}]}]})
@@ -263,13 +267,13 @@ def lang():
         ('mk2.helmet', 'HUD tático, scanner e oxigênio', 'Tactical HUD, scanner and oxygen'), ('mk2.chestplate', 'Canhões iônicos, feixe carregado e asas', 'Ion cannons, charged beam and wings'), ('mk2.leggings', 'Servos de alta velocidade', 'High-speed servos'), ('mk2.boots', 'Propulsores de voo', 'Flight thrusters'),
         ('mk3.helmet', 'Consciência situacional completa', 'Full situational awareness'), ('mk3.chestplate', 'Plasma teleguiado, feixe, seis zangões e escudo', 'Homing plasma, beam, six drones and a shield'), ('mk3.leggings', 'Escamas adaptativas', 'Adaptive scales'), ('mk3.boots', 'Voo de alto desempenho', 'High-performance flight')): t('tooltip.exoarmors.'+k, pt, en)
     t('key.exoarmors.menu', 'Menu de habilidades (segurar)', 'Ability menu (hold)'); t('key.exoarmors.use', 'Usar habilidade selecionada', 'Use selected ability')
-    more(); docks(); extra.lang(t); v11.lang(t); b3.lang(t); b4.lang(t); b5.lang(t); b6.lang(t); b7.lang(t); b8.lang(t); b9.lang(t); b10.lang(t)
+    more(); docks(); extra.lang(t); v11.lang(t); b3.lang(t); b4.lang(t); b5.lang(t); b6.lang(t); b7.lang(t); b8.lang(t); b9.lang(t); b10.lang(t); b11.lang(t); b12.lang(t)
     for k, pt, en in (('researched', 'Pesquisa concluída: %s', 'Research complete: %s'), ('dock_linked', 'Doca vinculada a você (%s no total)', 'Dock linked to you (%s total)'), ('calling', 'Armadura a caminho', 'Suit inbound'), ('sending', 'Armadura voltando para a doca', 'Suit returning to dock'),
         ('mining.0', 'Mineração: desligada', 'Mining: off'), ('mining.1', 'Mineração: rápida', 'Mining: fast'), ('mining.2', 'Mineração: área 3x3', 'Mining: 3x3 area'), ('night_vision.on', 'Visão noturna ligada', 'Night vision on'), ('night_vision.off', 'Visão noturna desligada', 'Night vision off'), ('shield.on', 'Escudo ativo', 'Shield up'), ('shield.off', 'Escudo desligado', 'Shield down'),
         ('fail.locked', 'Pesquisa necessária na Bancada Exo', 'Research required at the Exo Bench'), ('fail.materials', 'Faltam materiais', 'Missing materials'), ('fail.parents', 'Pesquise os pré-requisitos primeiro', 'Research the prerequisites first'), ('fail.data', 'Dados insuficientes', 'Not enough data'), ('fail.energy', 'Energia insuficiente', 'Not enough energy'), ('fail.boots', 'Requer as botas do mesmo modelo', 'Requires the matching boots'), ('fail.need_mk3', 'Somente a MK3 tem escudo', 'Only the MK3 has a shield'),
         ('fail.no_dock', 'Nenhuma doca vinculada (agache e clique em uma)', 'No linked dock (sneak-click one)'), ('fail.dimension', 'A doca está fora de alcance', 'The dock is out of reach'), ('fail.dock_empty', 'Não há armadura compatível na doca', 'No callable suit in the dock'), ('fail.dock_full', 'A doca está ocupada', 'The dock is occupied')): t('message.exoarmors.'+k, pt, en)
     for k, pt, en in (('research', 'Pesquisa', 'Research'), ('assembly', 'Montagem', 'Assembly'), ('storage', 'Estoque', 'Storage'), ('data', 'DADOS', 'DATA'), ('energy', 'ENERGIA', 'ENERGY'), *((f'tier.{i}', *n) for i, n in enumerate(b4.DATA)), ('building', 'Montando %s%%', 'Building %s%%'), ('inputs', 'Materiais', 'Materials'), ('output', 'Saída', 'Output'),
-        ('research.hint', 'Selecione um projeto. Passe o mouse sobre os dados à esquerda para ver como consegui-los.', 'Pick a project. Hover the data on the left to see how to earn it.'),
+        ('research.hint', 'Selecione um projeto. Role para aproximar e arraste para mover. Passe o mouse sobre os dados à esquerda para ver como consegui-los.', 'Pick a project. Scroll to zoom and drag to move. Hover the data on the left to see how to earn it.'),
         ('done', 'Concluída', 'Complete'), *((f'cost.{i}', '%s '+a, '%s '+b) for i, (a, b) in enumerate(b4.DATA)), ('unlock', 'Pesquisar', 'Research'), ('build', 'Montar', 'Build'), ('needs', 'Requer: %s', 'Requires: %s'),
         ('hud', 'Editor do HUD', 'HUD Editor'), ('hud.help', 'Arraste para mover  |  Botão direito liga/desliga  |  Roda muda o tamanho', 'Drag to move  |  Right-click toggles  |  Wheel resizes'), ('reset', 'Restaurar', 'Reset'), ('advanced', 'Avançado...', 'Advanced...'), ('opacity', 'Opacidade: %s%%', 'Opacity: %s%%'), ('color', 'Cor do HUD', 'HUD color'), ('color.suit', 'Cor: armadura', 'Color: suit')): t('screen.exoarmors.'+k, pt, en)
     for k, pt, en in (('status', 'Status', 'Status'), ('compass', 'Bússola', 'Compass'), ('target', 'Scanner', 'Scanner'), ('flight', 'Voo', 'Flight'), ('abilities', 'Habilidades', 'Abilities'), ('alerts', 'Alertas', 'Alerts'), ('nominal', 'Sistemas normais', 'Systems nominal'), ('shield_on', 'Escudo ativo', 'Shield up'), ('mine_on', 'Mineração rápida', 'Fast mining'), ('mine_area', 'Mineração 3x3', '3x3 mining'), ('armor', 'Armadura %s', 'Armor %s'), ('slots', 'Itens: %s/%s espaços', 'Items: %s/%s slots'), ('altitude', 'ALT %s', 'ALT %s'), ('ground', 'SOLO %s m', 'GND %s m'), ('boosting', 'IMPULSO', 'BOOST'), ('hovering', 'PAIRANDO', 'HOVER'),
@@ -277,9 +281,9 @@ def lang():
     for k, pt, dp, en, de in (
         ('foundations', 'Fundamentos', 'Placas, servos, circuitos e núcleos de pressão.', 'Foundations', 'Plates, servos, circuits and pressure cores.'), ('mk1_frame', 'MK1 Ferrolho', 'Um escafandro de sucata movido a vapor. Pesado, barulhento e quase indestrutível.', 'MK1 Deadbolt', 'A steam-driven diving suit made of scrap. Heavy, loud and nearly indestructible.'),
         ('mk1_piston', 'Martelo-pistão', 'Libera a mineração rápida com as mãos.', 'Piston Hammer', 'Unlocks fast bare-handed mining.'), ('mk1_overpressure', 'Sobrepressão', 'O lança-chamas ganha pressão: mais dano, e fogo em alvos e blocos.', 'Overpressure', 'The flamethrower gains pressure: more damage, and fire on targets and blocks.'),
-        ('ion_theory', 'Teoria Iônica', 'Cerâmica, células iônicas e propulsores.', 'Ion Theory', 'Ceramics, ion cells and thrusters.'), ('mk2_frame', 'MK2 Ranger', 'Traje de piloto com voo, canhões iônicos e HUD tático.', 'MK2 Ranger', 'A pilot suit with flight, ion cannons and a tactical HUD.'),
+        ('ion_theory', 'Teoria Iônica', 'Cerâmica, células iônicas, propulsores e o Gerador MK2.', 'Ion Theory', 'Ceramics, ion cells, thrusters and the MK2 Generator.'), ('mk2_frame', 'MK2 Ranger', 'Traje de piloto com voo, canhões iônicos e HUD tático.', 'MK2 Ranger', 'A pilot suit with flight, ion cannons and a tactical HUD.'),
         ('mk2_afterburner', 'Pós-combustor', 'Corra enquanto voa para entrar em impulso.', 'Afterburner', 'Sprint while flying to boost.'), ('mk2_optics', 'Óptica de Varredura', 'Libera a visão noturna e o scanner: vida, energia, itens e fluidos do que você olha.', 'Scanning Optics', 'Unlocks night vision and the scanner: health, energy, items and fluids of what you look at.'), ('mk2_excavation', 'Escavação', 'Libera a mineração em área 3x3.', 'Excavation', 'Unlocks 3x3 area mining.'),
-        ('swarm_theory', 'Teoria de Enxame', 'Hexaliga, nanoenlaces e núcleos de enxame.', 'Swarm Theory', 'Hexalloy, nano links and swarm cores.'), ('mk3_frame', 'MK3 Enxame', 'Cada placa é autônoma. Plasma teleguiado e voo de alto desempenho.', 'MK3 Swarm', 'Every plate is autonomous. Homing plasma and high-performance flight.'),
+        ('swarm_theory', 'Teoria de Enxame', 'Hexaliga, nanoenlaces, núcleos de enxame e o Gerador MK3.', 'Swarm Theory', 'Hexalloy, nano links, swarm cores and the MK3 Generator.'), ('mk3_frame', 'MK3 Enxame', 'Cada placa é autônoma. Plasma teleguiado e voo de alto desempenho.', 'MK3 Swarm', 'Every plate is autonomous. Homing plasma and high-performance flight.'),
         ('mk3_recall', 'Chamada', 'As peças saem da doca e voam até você, de qualquer lugar.', 'Recall', 'The pieces leave the dock and fly to you, from anywhere.'), ('mk3_drones', 'Zangões', 'Lança seis zangões que caçam ameaças.', 'Drones', 'Launches six drones that hunt threats.'), ('mk3_shield', 'Escudo de Fase', 'Converte energia em bloqueio total de dano.', 'Phase Shield', 'Turns energy into full damage blocking.')):
         t('research.exoarmors.'+k, pt, en); t(f'research.exoarmors.{k}.desc', dp, de)
     names = dict(capacity='Capacidade por peça (FE)', chargeRate='Recarga (FE/t)', primaryDamage='Dano primário', primaryCost='Custo primário (FE)', primaryCooldown='Recarga primária (ticks)', secondaryDamage='Dano especial', secondaryCost='Custo especial (FE)', secondaryCooldown='Recarga especial (ticks)', damageReduction='Redução de dano', energyPerDamage='FE por dano', mineSpeed='Velocidade de mineração', mineTier='Nível de mineração', moveSpeed='Velocidade no chão', flightSpeed='Velocidade de voo', callable='Pode ser chamada',
@@ -359,7 +363,7 @@ def main():
     for n, m in MODELS.items(): w(A/f'models/block/{n}.json', {'parent': 'minecraft:block/block', 'render_type': 'minecraft:cutout', **m, **DISP})
     rot = dict(north=0, east=90, south=180, west=270)
     for n in ('exo_bench', 'suit_dock', 'suit_rack', 'steam_generator', 'nano_dock'):
-        w(A/f'models/item/{n}.json', {'parent': X+'block/'+n} if n not in ('suit_dock', 'suit_rack', 'nano_dock') else {'parent': 'minecraft:item/generated', 'textures': {'layer0': X+'item/'+n}})
+        if n != 'steam_generator': w(A/f'models/item/{n}.json', {'parent': X+'block/'+n} if n not in ('suit_dock', 'suit_rack', 'nano_dock') else {'parent': 'minecraft:item/generated', 'textures': {'layer0': X+'item/'+n}})
         v = {}
         if n == 'exo_bench': # no inventario aparece inteira
             v = {f'facing={f},side={str(q).lower()}': {'model': X+'block/exo_bench'+('_side' if q else ''), 'y': y} for f, y in rot.items() for q in (False, True)}
@@ -375,9 +379,9 @@ def main():
     w(D/'c/tags/item/plates.json', {'values': [X+'reinforced_plate']})
     for k, (icon, x, y, par, cost, items, fe, feats) in RESEARCH.items():
         w(D/f'exoarmors/exoarmors/research/{k}.json', dict(icon=icon if ':' in icon else X+icon, x=x, y=y, parents=[X+p for p in par], cost=cost, items=[ing(*i) for i in items], energy=fe, features=feats))
-    recipes(); extra.conditions(globals()); lang(); extra.advancements(globals()); extra.scenes(A); v11.files(globals()); b3.files(globals()); b5.files(globals()); b6.files(globals()); b7.files(globals()); b8.files(globals()); b9.files(globals()); b10.files(globals())
+    recipes(); extra.conditions(globals()); lang(); extra.advancements(globals()); extra.scenes(A); v11.files(globals()); b3.files(globals()); b5.files(globals()); b6.files(globals()); b7.files(globals()); b8.files(globals()); b9.files(globals()); b10.files(globals()); b11.files(globals())
     prev = Image.new('RGBA', ((len(PARTS)+12)*70, 90), (92, 104, 118, 255)); i = 0
     for n in list(PARTS)+[f'{m}_{p}' for m in ('mk1', 'mk2', 'mk3') for p in slots]: prev.alpha_composite(Image.open(A/f'textures/item/{n}.png').convert('RGBA').resize((64, 64), 0), (i*70+3, 13)); i += 1
     prev.convert('RGB').save(Path(sys.argv[1])/'icons.png'); print('ok', len(L), 'textos,', len(ASM), 'montagens,', len(RESEARCH), 'pesquisas')
-import extra, v11, b3, b4, b5, b6, b7, b8, b9, b10; v11.load(globals()); b3.load(globals()); b4.load(globals()); b5.load(globals()); b6.load(globals()); b7.load(globals()); b9.load(globals()); b10.load(globals()); extra.check(R.parent/'java/dev/exoarmors'); extra.load(globals()); b8.load(globals())
+import extra, v11, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12; v11.load(globals()); b3.load(globals()); b4.load(globals()); b5.load(globals()); b6.load(globals()); b7.load(globals()); b9.load(globals()); b10.load(globals()); b11.load(globals()); b12.load(globals()); extra.check(R.parent/'java/dev/exoarmors'); extra.load(globals()); b8.load(globals())
 main()

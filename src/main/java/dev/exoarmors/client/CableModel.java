@@ -30,7 +30,7 @@ final class CableModel extends BakedModelWrapper<BakedModel> {
             int m = CableBlock.mode(l, p, d); BlockPos n = p.relative(d); BlockState b = l.getBlockState(n);
             if (m == CableBlock.CUT) { float[] c = {8, 8, 8}; c[d.getAxis().ordinal()] += d.getAxisDirection().getStep() * 3.1f; CouplerModel.box(out, c, d.getAxis().ordinal(), .35f, 1.9f, 1.9f, CouplerModel.tex("metal_dark")); continue; } // tampa no lado desligado
             if (!s.getValue(PipeBlock.PROPERTY_BY_DIRECTION.get(d)) || b.getBlock() instanceof CableBlock || b.is(ExoNet.LINKABLE)) continue;
-            hidden |= 1 << d.ordinal(); CouplerModel.duct(out, l, b, n, d, 2.5f, 2, 3.7f, CouplerModel.tex(m == CableBlock.PULL ? "cable_pull" : m == CableBlock.PUSH ? "cable_push" : "copper"));
+            hidden |= 1 << d.ordinal(); CouplerModel.duct(out, l, b, n, d, 2.5f, 1.95f, 3.7f, CouplerModel.tex(m == CableBlock.PULL ? "cable_pull" : m == CableBlock.PUSH ? "cable_push" : "copper"));
         }
         return super.getModelData(l, p, trim(s, hidden), old).derive().with(SHAPE, new Shape(hidden, List.copyOf(extra))).build();
     }

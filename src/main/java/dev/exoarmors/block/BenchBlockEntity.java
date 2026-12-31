@@ -215,6 +215,14 @@ public class BenchBlockEntity extends BlockEntity implements MenuProvider {
         }
     }
 
+    /** As armaduras das docas ligadas que este jogador pode usar; as trancadas de outros ficam de fora. */
+    public Net.Suits suits(ServerPlayer p) {
+        List<Net.Stored> l = new ArrayList<>(); int n = 0; if (!(level instanceof ServerLevel w)) return new Net.Suits(l, 0); ExoNet.View v = net.get(w, worldPosition);
+        for (DockBlockEntity d : v.docks()) { if (d.isRemoved() || !d.owner.admits(p.getUUID())) continue; n++; for (int b = 0; b < d.bays && l.size() < 40; b++) if (d.pieces(b) > 0) { int k = b; l.add(new Net.Stored(d.title(), b + 1, java.util.stream.IntStream.range(0, 4).mapToObj(i -> d.get(k, i).copy()).toList())); } }
+        for (RackBlockEntity r : v.racks()) { if (r.isRemoved() || !r.owner.admits(p.getUUID())) continue; n++; if (r.kind() != null && l.size() < 40) l.add(new Net.Stored(Component.translatable("block.exoarmors.suit_rack"), 0, java.util.stream.IntStream.range(0, 4).mapToObj(i -> r.items.getStackInSlot(i).copy()).toList())); }
+        return new Net.Suits(l, n);
+    }
+
     // ---- Materiais ----
     private List<MaterialSource> sources(Player p) {
         List<MaterialSource> l = new ArrayList<>();
@@ -256,7 +264,7 @@ public class BenchBlockEntity extends BlockEntity implements MenuProvider {
 
     // ---- Acoes vindas da tela ----
     public void craft(ServerPlayer p, ResourceLocation id, int times) {
-        if (!(p.level().getRecipeManager().byKey(id).map(RecipeHolder::value).orElse(null) instanceof AssemblyRecipe r)) return; SuitType off = SuitType.of(r.result()); if (off != null && !off.enabled()) { fail(p, "suit_disabled"); return; }
+        var h = Variants.find(p.level(), id); if (h == null) return; AssemblyRecipe r = h.value(); SuitType off = SuitType.of(r.result()); if (off != null && !off.enabled()) { fail(p, "suit_disabled"); return; }
         if (r.research().isPresent() && !Research.unlocked(p, r.research().get())) { fail(p, "locked"); return; }
         int n = Mth.clamp(times, 1, r.result().getMaxStackSize() / r.result().getCount());
         if (order(p, r, n, true) || ask(p, r, n) || order(p, r, n, false)) Net.sendSupply(p, this);
@@ -272,7 +280,7 @@ public class BenchBlockEntity extends BlockEntity implements MenuProvider {
         p.displayClientMessage(Component.translatable("message.exoarmors.ordered", n).withColor(n == 4 ? 0x46D6C4 : 0xFFC23C), true);
         Net.sendSupply(p, this);
     }
-    private static List<AssemblyRecipe> recipes(Player p) { return AssemblyRecipe.all(p.level()).stream().map(RecipeHolder::value).toList(); }
+    private static List<AssemblyRecipe> recipes(Player p) { return Variants.plans(p.level(), Research.of(p)); }
     private boolean order(ServerPlayer p, AssemblyRecipe r, int times, boolean quiet) {
         if (orders.size() >= MAX_ORDERS) { if (!quiet) fail(p, "queue"); return false; }
         if (!served(r.station())) { if (!quiet) fail(p, r.station() == 2 ? "station2" : "station"); return false; }
